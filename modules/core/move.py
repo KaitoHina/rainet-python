@@ -1,0 +1,67 @@
+"""Immutable move commands and the state needed to reverse them."""
+
+from dataclasses import dataclass
+from typing import Optional, Tuple
+
+from .const import COL2FILE, ROW2RANK
+
+Position = Tuple[int, int]
+
+
+@dataclass(frozen=True)
+class Move:
+  """A move intent containing only its start and end coordinates."""
+
+  start: Position
+  end: Position
+
+  def __post_init__(self):
+    for field_name in ('start', 'end'):
+      position = getattr(self, field_name)
+      if (not isinstance(position, (tuple, list)) or len(position) != 2 or
+          any(type(value) is not int for value in position)):
+        raise ValueError('Move positions must contain two integer coordinates')
+      object.__setattr__(self, field_name, tuple(position))
+
+  @property
+  def start_row(self) -> int:
+    return self.start[0]
+
+  @property
+  def start_col(self) -> int:
+    return self.start[1]
+
+  @property
+  def end_row(self) -> int:
+    return self.end[0]
+
+  @property
+  def end_col(self) -> int:
+    return self.end[1]
+
+  @property
+  def move_id(self) -> int:
+    return (self.start_row * 1000 + self.start_col * 100 +
+            self.end_row * 10 + self.end_col)
+
+  @property
+  def notation(self) -> str:
+    start = COL2FILE[self.start_col] + ROW2RANK[self.start_row]
+    end = COL2FILE[self.end_col] + ROW2RANK[self.end_row]
+    return start + end
+
+
+@dataclass(frozen=True)
+class MoveUndo:
+  """Snapshot of the state changed by one applied move."""
+
+  move: Move
+  moved_piece: object
+  captured_piece: Optional[object]
+  entered_server: bool
+  player_link_enter: int
+  player_virus_enter: int
+  player_link_eat: int
+  player_virus_eat: int
+  player_lb_used: bool
+  enemy_lb_used: bool
