@@ -1,7 +1,7 @@
 import random
-from modules.main import Main
+from modules.ui.main import Main
 from modules.AI.BattleArray import *
-from modules.player import Player
+from modules.core.player import Player
 from modules.AI.randomAI import RamdomMove
 from modules.AI.recursion import Recursion
 

@@ -1,0 +1,174 @@
+import sys, os
+import pygame as py
+from typing import Literal
+from pygame.locals import *
+
+from ..core.const import *
+from .console import print_board
+from .render import RenderGame
+from .human_input import HumanInput
+
+class Main:
+  def __init__(self, yellow: object, blue: object,
+               view: Literal['god', 'yellow', 'blue']='god', cheat=False) -> None:
+    if yellow is None or blue is None or yellow.color == blue.color:
+      raise ValueError('Invalid Player, please try again')
+
+    py.init()
+    self.screen = py.display.set_mode((750, 960), RESIZABLE)
+    py.display.set_caption('Rai-Net')
+    self.clock = py.time.Clock()
+
+    getcontext().prec = 6
+
+    self.view = view
+    self.cheat = cheat
+
+    self.game = RenderGame(yellow, blue, view)
+    self.human_input = HumanInput(self.game)
+
+    # only do this once, before the while loop
+    self.game.loadImages()
+
+  def Gback(self):
+    os.system('clear')
+    while True:
+      game = self.game
+      ai_at_start = not game.player.isHuman
+      turn_at_start = game.turn
+      reset_this_frame = False
+      for event in py.event.get():
+        if self._handle_event(event):
+          reset_this_frame = True
+
+      if not game.gameOver:
+        if (ai_at_start and not reset_this_frame and game.turn == turn_at_start
+            and not game.player.isHuman and not game.moveMade and not game.skillUsed):
+          self._run_ai_turn()
+        self._finish_action()
+
+      game.DrawGameState(self.screen)
+      game.drawText(self.screen, game.message)
+      winner = game.check_game_over()
+      if winner is not None:
+        game.message = winner + ' wins'
+        game.gameOver = True
+      self.clock.tick(MAX_FPS)
+      py.display.flip()
+
+  def _handle_event(self, event):
+    if event.type == py.QUIT:
+      py.quit()
+      sys.exit()
+    if event.type == py.MOUSEBUTTONDOWN:
+      self.human_input.handle_click(event.pos, self.view)
+    elif event.type == py.KEYDOWN:
+      return self._handle_key(event.key)
+    return False
+
+  def _handle_key(self, key):
+    game = self.game
+    if key == py.K_z:
+      original_turn = game.turn
+      for _ in range(2 if not game.Yellow.isHuman or not game.Blue.isHuman else 1):
+        game.undo()
+      if game.turn != original_turn:
+        game.gameOver = False
+      game.animate = False
+      game.move = None
+      game.moveMade = False
+      game.skillUsed = False
+      game.useSkill = False
+      game.whichSkill = None
+      game.displayOption = False
+      if game.clicker.selected_piece:
+        game.clicker.unselectPiece()
+      game.clicker.claerPlayerClicks()
+      return False
+    if key == py.K_r:
+      game.reset(game.Yellow, game.Blue)
+      os.system('clear')
+      return True
+    if key == py.K_c:
+      self.cheat = not self.cheat
+      print('Game mode ->', 'cheat' if self.cheat else 'normal')
+      if not self.cheat and self.view == 'god':
+        self.view = self._next_view(VIEWS)
+      return False
+    if key == py.K_v:
+      views = VIEWS if self.cheat or self.view == 'god' else AVIEWS
+      self.view = self._next_view(views)
+      return False
+    if key == py.K_SPACE:
+      os.system('clear')
+    elif key == py.K_b:
+      print_board(game, self.view)
+    elif key == py.K_i:
+      self._print_game_info()
+    return False
+
+  def _next_view(self, views):
+    return views[(views.index(self.view) + 1) % len(views)]
+
+  def _print_game_info(self):
+    game = self.game
+    print('-------------------------------------')
+    print('Turn', game.turn, '| player:', game.player.name, '| enemy:', game.enemy.name)
+    print('Game log:')
+    for turn, action in game.gamelog.items():
+      entry = action if action in SKILLS else action.move_id
+      print(f'{turn}.{entry}', end='\n' if turn % 5 == 0 else ' ')
+    print()
+    print(game.player.name, ':', game.player.skills['lb'].log)
+    print(game.enemy.name, ':', game.enemy.skills['lb'].log)
+    print('-------------------------------------')
+
+  def _run_ai_turn(self):
+    game = self.game
+    winner = game.check_game_over()
+    if winner is not None:
+      game.message = winner + ' wins'
+      game.gameOver = True
+      return
+    game.animate = True
+    decisions = game.player.decision(game)
+    skill_choice = decisions['skill']
+    if skill_choice is not None:
+      game.whichSkill = skill_choice[0]
+      target0 = game.board.position_of(skill_choice[1])
+      if game.whichSkill == '404':
+        target1 = game.board.position_of(skill_choice[2])
+        game.skillUsed = game.apply_skill('404', target0, target1, skill_choice[3])
+      else:
+        game.skillUsed = game.apply_skill(game.whichSkill, target0)
+      game.whichSkill = None
+      if not game.skillUsed:
+        game.animate = False
+      return
+
+    move = decisions['move']
+    if move is None:
+      game.animate = False
+      return
+    piece = game.board.squares[move.start_row][move.start_col].piece
+    if game.apply_move(move):
+      game.move = move
+      game.move_piece = piece
+      game.moveMade = True
+    else:
+      game.animate = False
+
+  def _finish_action(self):
+    game = self.game
+    if game.moveMade:
+      if game.animate:
+        game.animateMove(self.screen, game.move, game.move_piece)
+      game.move = None
+      game.move_piece = None
+      game.animate = False
+      game.moveMade = False
+    elif game.skillUsed:
+      game.whichSkill = None
+      game.useSkill = False
+      game.undoSkill = False
+      game.skillUsed = False
