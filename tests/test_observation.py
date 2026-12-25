@@ -1,0 +1,93 @@
+import unittest
+
+from modules.AI.recursion import Recursion
+from modules.core.game import Game
+from modules.core.move import Move
+from modules.core.piece import Unknown
+from modules.core.player import Player
+
+
+class ObservationTests(unittest.TestCase):
+  def make_game(self):
+    return Game(Player('yellow', 'vvvvllll'),
+                Player('blue', 'llllvvvv'))
+
+  def test_observe_masks_unchecked_enemy_pieces_and_server_stack(self):
+    game = self.make_game()
+    enemy_piece = game.board.squares[1][0].piece
+    own_piece = game.board.squares[8][0].piece
+    enemy_piece.lb = True
+    game.Yellow.serverStack.append(enemy_piece)
+    game.Blue.serverStack.append(own_piece)
+
+    observed = game.observe('yellow')
+    board_piece = observed.board.squares[1][0].piece
+    server_piece = observed.Yellow.serverStack[-1]
+    own_server_piece = observed.Blue.serverStack[-1]
+
+    self.assertIsInstance(board_piece, Unknown)
+    self.assertEqual((board_piece.color, board_piece.lb), ('blue', True))
+    self.assertIsInstance(server_piece, Unknown)
+    self.assertEqual(server_piece.color, 'blue')
+    self.assertEqual(own_server_piece.name, 'virus')
+    self.assertEqual(own_server_piece.color, 'yellow')
+    self.assertEqual(observed.board.squares[8][0].piece.name, 'virus')
+    self.assertIsNot(observed.board.squares[8][0].piece,
+                     game.board.squares[8][0].piece)
+
+  def test_observe_keeps_checked_enemy_kind(self):
+    game = self.make_game()
+    enemy_piece = game.board.squares[1][0].piece
+    enemy_piece.checked = True
+
+    observed = game.observe('yellow')
+
+    self.assertEqual(observed.board.squares[1][0].piece.name,
+                     enemy_piece.name)
+    self.assertTrue(observed.board.squares[1][0].piece.checked)
+
+  def test_observe_drops_history_that_could_reveal_hidden_piece_kinds(self):
+    game = self.make_game()
+    yellow_first = game.board.squares[8][0].piece
+    yellow_second = game.board.squares[8][1].piece
+    self.assertTrue(game.apply_skill('404', (8, 0), (8, 1), True))
+    self.assertTrue(game.Yellow.skills['404'].log)
+
+    observed = game.observe('blue')
+
+    self.assertEqual(observed.gamelog, {})
+    self.assertEqual(observed._move_history, [])
+    self.assertEqual(observed.Yellow.skills['404'].log, [])
+    self.assertIsNot(observed.board.squares[8][0].piece, yellow_first)
+    self.assertIsNot(observed.board.squares[8][1].piece, yellow_second)
+    self.assertIsInstance(observed.board.squares[8][0].piece, Unknown)
+
+  def test_search_uses_copy_and_returns_live_move(self):
+    search = Recursion('yellow', 'vvvvllll', depth=1)
+    game = Game(search, Player('blue', 'llllvvvv'))
+    before = (
+      game.turn,
+      dict(game.gamelog),
+      [(square.piece.name if square.piece else None,
+        square.piece.color if square.piece else None)
+       for row in game.board.squares for square in row],
+    )
+
+    search.findBestMove(game)
+
+    after = (
+      game.turn,
+      dict(game.gamelog),
+      [(square.piece.name if square.piece else None,
+        square.piece.color if square.piece else None)
+       for row in game.board.squares for square in row],
+    )
+    self.assertEqual(after, before)
+    self.assertIsNotNone(search.bestMove)
+    self.assertIsNotNone(game.board.squares[search.bestMove.start_row]
+                         [search.bestMove.start_col].piece)
+    self.assertTrue(game.apply_move(search.bestMove))
+
+
+if __name__ == '__main__':
+  unittest.main()

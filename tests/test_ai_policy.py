@@ -1,0 +1,53 @@
+import unittest
+from unittest.mock import Mock
+
+from modules.AI.randomAI import RamdomMove, RandomMove
+from modules.AI.random_policy import RandomPolicy
+from modules.AI.recursion import Recursion
+from modules.AI.search_policy import SearchPolicy
+from modules.core.game import Game
+from modules.core.player import Player
+
+
+class AiPolicyTests(unittest.TestCase):
+  def test_search_depth_must_be_a_positive_integer(self):
+    for depth in (0, -1, 1.5, True):
+      with self.subTest(depth=depth), self.assertRaises(ValueError):
+        SearchPolicy(depth=depth)
+
+    policy = SearchPolicy(depth=2)
+    with self.assertRaises(ValueError):
+      policy.depth = 1.5
+    game = Game(Player('yellow', 'vvvvllll'), Player('blue', 'llllvvvv'))
+    with self.assertRaises(ValueError):
+      policy.search_alpha_beta('yellow', game, 1.5, float('-inf'), float('inf'))
+
+  def test_ai_players_compose_their_decision_policy(self):
+    random_ai = RamdomMove('yellow', 'vvvvllll')
+    search_ai = Recursion('blue', 'vvvvllll', depth=1)
+
+    self.assertIsInstance(random_ai.policy, RandomPolicy)
+    self.assertIsInstance(search_ai.policy, SearchPolicy)
+    self.assertIs(RandomMove, RamdomMove)
+
+  def test_decision_delegates_to_policy(self):
+    game = Mock()
+    random_ai = RamdomMove('yellow', 'vvvvllll')
+    random_result = {'move': None, 'skill': None}
+    random_ai.policy.decide = Mock(return_value=random_result)
+    self.assertIs(random_ai.decision(game), random_result)
+    random_ai.policy.decide.assert_called_once_with(random_ai, game)
+
+    search_ai = Recursion('blue', 'vvvvllll', depth=1)
+    search_result = {'move': None, 'skill': None}
+    search_ai.policy.decide = Mock(return_value=search_result)
+    self.assertIs(search_ai.decision(game), search_result)
+    search_ai.policy.decide.assert_called_once_with(search_ai, game)
+
+  def test_empty_move_selection_returns_no_action(self):
+    self.assertIsNone(RamdomMove('yellow', 'vvvvllll').findRandomMove([]))
+    self.assertIsNone(Recursion('blue', 'vvvvllll').findRandomMove([]))
+
+
+if __name__ == '__main__':
+  unittest.main()
