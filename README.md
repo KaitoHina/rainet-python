@@ -1,124 +1,41 @@
 # Rai-Net Access Battlers
 
-Used for studying and developed based on pygame
+Rai-Net 是以 pygame 呈現的棋盤對戰遊戲。遊戲規則、AI 決策與視窗介面各有自己的模組。
 
-## Description
+## 執行
 
-Learning python for interest, hope I can add a AI engine in the future
-
-### AI
-
-* `RandomMove`
-* `Recursion`
-
-## File structure
+安裝 pygame 後，在專案根目錄執行：
 
 ```bash
-├── assets
-│   ├── font
-│   ├── images
-│   └── screenshots
-├── modules
-│   ├── AI
-│   │   ├── BattleArray.py
-│   │   ├── randomAI.py
-│   │   ├── recursion.py
-│   │   └── 阵型筛选器.xlsx
-│   ├── board.py
-│   ├── clicker.py
-│   ├── const.py
-│   ├── game.py
-│   ├── main.py
-│   ├── move.py
-│   ├── piece.py
-│   ├── player.py
-│   ├── skill.py
-│   ├── square.py
-│   └── utils.py
-├── Rai-Net.py
+python Rai-Net.py
 ```
 
-Game images stored at folder `/assets/images/`;
-
-libraries stored at folder `/modules/`;
-
-## Getting Started
-
-### Dependencies
-
-`pygame`
-
-`numpy` -> not must
-
-### Executing program
-
-start by simpely running `Rai-Net.py`
+`Rai-Net.py` 預設建立人類黃方與 Recursion 藍方。`Main` 接受兩個玩家物件；傳入兩個 `Player` 可進行 PvP，將其中一方換成 `RamdomMove` 或 `Recursion` 可進行 PvE：
 
 ```python
-# run game
-if __name__ == '__main__':
-  # use random piece init from database
-  yellowInit = battleArraies[random.randint(0, len(battleArraies)-1)]
-  blueInit = battleArraies[random.randint(0, len(battleArraies)-1)]
-  
-  # verse AI that search the future steps
-  Yellow = Player('yellow', yellowInit, name='Okabe')
-  Blue = Recursion('blue', blueInit, name='Daru', depth=4)
-  
-  # random choose a piece move to Exit
-  # Yellow = RamdomMove('yellow', yellowInit, name='Okabe', mode='Random', virusProb=0.4)
-  # Blue = RamdomMove('blue', blueInit, name='Daruu', mode='Exit', virusProb=0.4)
-  
-  main = Main (Yellow, Blue, view='yellow', cheat=False)
-  main.Gback()
+from modules.core.player import Player
+from modules.AI.recursion import Recursion
+from modules.ui.main import Main
+
+yellow = Player('yellow', 'vvvvllll', name='Human')
+blue = Recursion('blue', 'llllvvvv', name='CPU', depth=4)
+Main(yellow, blue, view='yellow').Gback()
 ```
 
-<!-- ### Functions Introduction
+## 程式結構
 
-```python
+- `modules/core/`：`Game` 管理回合、合法動作、勝負與復原；`Board` 管理棋盤與同步的佔用 bit masks；`Move` 只保存座標。
+- `modules/skills/`：各技能繼承共同的 `Skill` 基底類別，分別處理 `lb`、`fw`、`vc` 與 `404`。
+- `modules/AI/`：隨機與遞迴搜尋玩家，決策邏輯分別放在 policy 模組。
+- `modules/ui/`：pygame 顯示、輸入與遊戲迴圈。規則核心不依賴 pygame。
+- `tests/`：規則、AI、技能、棋盤與 UI 輸入測試。
 
-``` -->
+所有移動與技能都透過 `Game.apply_move()` 或 `Game.apply_skill()` 執行。`Game.observe(color)` 提供隱藏對手未查明棋子種類的觀測副本。棋盤仍以 `Square` 為規則狀態來源，同時維護 80 格的 bit masks 供快速佔用查詢。
 
-## Authors
+## 測試
 
-^_*
+```bash
+python -m unittest discover -s tests -v
+```
 
-## Version History
-
-* 1.3 Add function - aniamteMove
-* 1.1 Add a random move AI - Okabe (without skills)
-* 1.0
-* 0.1 - 0.9
-  * Initial Release
-  * Various bug fixes and optimizations
-  * See [commit change](https://github.com/GodLightdesu/Rai-Net/commits/main/)
-  <!--or See [release history]() -->
-  
-## To do
-
-* [✓] get all possible valid moves
-  * [✓] get non lb-installed pieces' valid moves
-  * [✓] get lb-installed pieces' valid moves
-* [✓] add skills' function (include undo)
-  * [✓] line boost
-  * [✓] fire wall
-  * [✓] virus check
-  * [✓] 404
-* [ ] add a AI
-  * [✓] random move / random choose a piece move to exit (there is some bugs, see description)
-  * Daru
-  * Christina
-  * Faris
-  * etc...
-
-## Acknowledgments
-
-Inspiration, code snippets, images source, etc.
-
-[雷net联机对战群](https://tieba.baidu.com/p/7218028207)
-
-[Coding Spot](https://www.youtube.com/watch?v=OpL0Gcfn4B4&t=15084P)
-
-[Creating a Chess Engine in Python](https://youtube.com/playlist?list=PLBwF487qi8MGU81nDGaeNE1EnNEPYWKY_&si=L7rxLYA93rwiaS)
-
-[Images source](https://github.com/FourProbiotics/RainetByCCC/blob/mybranch/assets/resources/Texture/Tex1.png)
+參見 [架構說明](docs/ARCHITECTURE.md)。
