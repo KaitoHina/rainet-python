@@ -99,6 +99,28 @@ def exercise_wall_and_log():
   assert '2.a8 → a7' in output.getvalue()
 
 
+def exercise_ai_zero_day():
+  from modules.AI.recursion import Recursion
+  from modules.core.piece import Virus
+  from modules.core.player import Player
+  from modules.ui.main import Main
+
+  main = Main(Recursion('yellow', 'llllvvvv', depth=1, ruleset='modern'),
+              Player('blue', 'vvvvllll', ruleset='modern'), view='yellow')
+  game = main.game
+  for row in game.board.squares:
+    for square in row:
+      if square.has_ally_piece('yellow'):
+        square.piece = None
+  game.board.squares[8][0].piece = Virus('yellow', sb=True, sb_captured=True)
+  game.board.squares[6][0].piece = Virus('blue')
+
+  main._run_ai_turn()
+  assert game.skillUsed
+  assert game.Yellow.skills['za'].used
+  assert game.turn == 2
+
+
 class ModernUiTests(unittest.TestCase):
   def _run_case(self, name):
     env = os.environ.copy()
@@ -118,6 +140,9 @@ class ModernUiTests(unittest.TestCase):
   def test_modern_wall_click_render_and_coordinate_log(self):
     self._run_case('wall')
 
+  def test_modern_recursion_zero_day_reaches_game_core(self):
+    self._run_case('ai-za')
+
 
 if __name__ == '__main__':
   sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -127,5 +152,7 @@ if __name__ == '__main__':
     exercise_wall_and_log()
   elif len(sys.argv) == 2 and sys.argv[1] == 'launcher':
     exercise_launcher()
+  elif len(sys.argv) == 2 and sys.argv[1] == 'ai-za':
+    exercise_ai_zero_day()
   else:
     unittest.main()

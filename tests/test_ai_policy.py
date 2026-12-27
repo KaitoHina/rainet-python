@@ -7,6 +7,7 @@ from modules.AI.recursion import Recursion
 from modules.AI.search_policy import SearchPolicy
 from modules.core.game import Game
 from modules.core.player import Player
+from modules.core.piece import Virus
 
 
 class AiPolicyTests(unittest.TestCase):
@@ -47,6 +48,38 @@ class AiPolicyTests(unittest.TestCase):
   def test_empty_move_selection_returns_no_action(self):
     self.assertIsNone(RamdomMove('yellow', 'vvvvllll').findRandomMove([]))
     self.assertIsNone(Recursion('blue', 'vvvvllll').findRandomMove([]))
+
+  def test_modern_recursion_uses_za_when_sandbox_blocks_all_moves(self):
+    ai = Recursion('yellow', 'llllvvvv', depth=1, ruleset='modern')
+    game = Game(ai, Player('blue', 'vvvvllll', ruleset='modern'))
+    for row in game.board.squares:
+      for square in row:
+        if square.has_ally_piece('yellow'):
+          square.piece = None
+    game.board.squares[8][0].piece = Virus('yellow', sb=True,
+                                           sb_captured=True)
+    game.board.squares[6][0].piece = Virus('blue')
+
+    self.assertEqual(game.legal_moves(), [])
+    self.assertIsNone(game.winner())
+    decision = ai.decision(game)
+    self.assertEqual(decision['skill'], ['za', (8, 0), (6, 0)])
+    self.assertTrue(game.apply_skill(*decision['skill']))
+    self.assertTrue(game.Yellow.skills['za'].used)
+
+  def test_modern_recursion_can_capture_a_checked_link_with_za(self):
+    ai = Recursion('yellow', 'llllvvvv', depth=1, ruleset='modern')
+    game = Game(ai, Player('blue', 'llllvvvv', ruleset='modern'))
+    target = game.board.squares[1][0].piece
+    game.board.squares[1][0].piece = None
+    target.checked = True
+    game.board.squares[6][0].piece = target
+
+    self.assertTrue(game.legal_moves())
+    decision = ai.decision(game)
+    self.assertEqual(decision['skill'], ['za', (8, 0), (6, 0)])
+    self.assertTrue(game.apply_skill(*decision['skill']))
+    self.assertEqual(game.Yellow.link_eat, 1)
 
 
 if __name__ == '__main__':

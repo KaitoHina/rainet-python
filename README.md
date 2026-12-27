@@ -30,6 +30,8 @@ python Rai-Net.py
 
 直接執行 `Rai-Net.py` 時，修改檔案開頭的 `GAME_MODE = 'modern'` 或 `'classic'` 即可切換規則；兩個版本都由 Recursion 擔任 PvE 對手。
 
+Recursion 可在新版規則下完成對局，並會在已知 Link 吃子機會或沒有普通合法步時使用 ZA。它目前主要搜尋普通移動，尚未主動規劃 FW、SB、RV 的用法。
+
 使用指令列切換規則與對手，無須修改原始碼：
 
 ```bash

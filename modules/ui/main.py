@@ -136,10 +136,13 @@ class Main:
     skill_choice = decisions['skill']
     if skill_choice is not None:
       game.whichSkill = skill_choice[0]
-      target0 = game.board.position_of(skill_choice[1])
+      target0 = self._skill_target_position(skill_choice[1])
       if game.whichSkill == '404':
-        target1 = game.board.position_of(skill_choice[2])
+        target1 = self._skill_target_position(skill_choice[2])
         game.skillUsed = game.apply_skill('404', target0, target1, skill_choice[3])
+      elif game.whichSkill == 'za':
+        target1 = self._skill_target_position(skill_choice[2])
+        game.skillUsed = game.apply_skill('za', target0, target1)
       else:
         game.skillUsed = game.apply_skill(game.whichSkill, target0)
       game.whichSkill = None
@@ -158,6 +161,12 @@ class Main:
       game.moveMade = True
     else:
       game.animate = False
+
+  def _skill_target_position(self, target):
+    if (isinstance(target, (tuple, list)) and len(target) == 2 and
+        all(type(value) is int for value in target)):
+      return tuple(target)
+    return self.game.board.position_of(target)
 
   def _finish_action(self):
     game = self.game

@@ -50,6 +50,15 @@ class SearchPolicy:
     enemy_pieces = [piece for piece in game.board.pieces_for(game.enemy.color)
                     if not piece.sb]
     decisions = {'move': None, 'skill': None}
+    if game.ruleset.name == 'modern':
+      legal_moves = game.legal_moves()
+      zero_day = self._modern_zero_day(player, game,
+                                       forced=not legal_moves)
+      if zero_day is not None:
+        decisions['skill'] = zero_day
+        return decisions
+      if not legal_moves:
+        return decisions
     checked_piece = next(
       (piece for piece in ally_pieces if piece.checked and not piece.sb), None)
 
@@ -96,6 +105,36 @@ class SearchPolicy:
       self.best_move = None
 
     return decisions
+
+  def _modern_zero_day(self, player, game, *, forced):
+    """Use ZA for a known Link gain or when it is the only way to move."""
+    if 'za' not in player.skills or player.skills['za'].used:
+      return None
+    observed = game.observe(player.color)
+    direction = -1 if player.color == 'yellow' else 1
+    candidates = []
+    for row in observed.board.squares:
+      for square in row:
+        if not square.has_ally_piece(player.color):
+          continue
+        start = (square.row, square.col)
+        for distance in range(1, 4):
+          end = (square.row + direction * distance, square.col)
+          if not observed.is_skill_legal('za', start, end):
+            continue
+          destination = observed.board.squares[end[0]][end[1]]
+          priority = 0
+          if square.piece.name == 'link' and destination.is_ally_exit(player.color):
+            priority = 2
+          elif (destination.has_enemy_piece(player.color) and
+                destination.piece.checked and destination.piece.name == 'link'):
+            priority = 1
+          if priority or forced:
+            candidates.append((priority, distance, start, end))
+    if not candidates:
+      return None
+    _, _, start, end = max(candidates)
+    return ['za', start, end]
 
   def find_best_move(self, player, game):
     self.counter = 0
