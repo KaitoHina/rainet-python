@@ -3,6 +3,7 @@ import unittest
 from modules.core.game import Game
 from modules.core.move import Move
 from modules.core.player import Player
+from modules.core.piece import Virus
 from modules.skills.firewall import FireWall
 
 
@@ -129,6 +130,53 @@ class ModernRulesTests(unittest.TestCase):
     game.undo()
     self.assertTrue(enemy.sb)
     self.assertFalse(enemy.checked)
+
+  def test_locked_sandbox_virus_can_use_zero_day_as_its_only_action(self):
+    game = self.game()
+    for row in game.board.squares:
+      for square in row:
+        if square.has_ally_piece('yellow'):
+          square.piece = None
+    locked = Virus('yellow', sb=True, sb_captured=True)
+    game.board.squares[8][0].piece = locked
+    game.board.squares[6][0].piece = Virus('blue')
+
+    self.assertEqual(game.legal_moves(), [])
+    self.assertTrue(game.is_skill_legal('za', (8, 0), (6, 0)))
+    self.assertIsNone(game.winner())
+    self.assertTrue(game.apply_skill('za', (8, 0), (6, 0)))
+    self.assertIs(game.board.squares[6][0].piece, locked)
+    self.assertEqual(game.Yellow.virus_eat, 1)
+    game.undo()
+    self.assertIs(game.board.squares[8][0].piece, locked)
+    self.assertFalse(game.Yellow.skills['za'].used)
+
+  def test_modern_wall_protects_own_piece_and_can_be_removed(self):
+    game = self.game()
+    start = game.board.squares[8][0]
+    self.assertTrue(game.apply_skill('fw', (8, 0)))
+    self.assertIsNotNone(start.fw)
+    self.assertTrue(start.has_ally_piece('yellow'))
+    attacker = game.board.squares[1][0].piece
+    game.board.squares[1][0].piece = None
+    game.board.squares[7][0].piece = attacker
+    self.assertNotIn(Move((7, 0), (8, 0)), game.legal_moves_from((7, 0)))
+    game.next_player()
+    self.assertTrue(game.apply_skill('fw', (8, 0)))
+    self.assertIsNone(start.fw)
+    self.assertIn(Move((7, 0), (8, 0)), game.legal_moves_from((7, 0)))
+
+  def test_modern_score_and_skill_selection_still_use_shared_core(self):
+    game = self.game(('lb', 'fw', 'rv', 'za', 'sb'),
+                     ('lb', 'fw', 'vc', '404', 'sb'))
+    self.assertNotEqual(tuple(game.Yellow.skills), tuple(game.Blue.skills))
+    game.Yellow.link_eat = 3
+    game.Yellow.link_enter = 1
+    self.assertIs(game.winner(), game.Yellow)
+    game.Yellow.link_eat = game.Yellow.link_enter = 0
+    game.Yellow.virus_eat = 3
+    game.Yellow.virus_enter = 1
+    self.assertIs(game.winner(), game.Blue)
 
 
 if __name__ == '__main__':

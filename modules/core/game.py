@@ -60,7 +60,17 @@ class Game:
     elif bLink >= 4 or yVirus >= 4: return self.Blue
     elif yPieces == 0: return self.Blue
     elif bPieces == 0: return self.Yellow
-    elif not (self.legal_moves() if valid_moves is None else valid_moves): return self.enemy
+    elif not (self.legal_moves() if valid_moves is None else valid_moves):
+      # A captured SB Virus has no ordinary move, but modern ZA may still
+      # move it. Do not end the game before that explicitly legal action.
+      za = self.player.skills.get('za')
+      if za is not None:
+        for row in self.board.squares:
+          for square in row:
+            if (square.has_ally_piece(self.player.color) and
+                za.is_legal(self, (square.row, square.col))):
+              return None
+      return self.enemy
     else: return None
 
   def _switch_player(self):
