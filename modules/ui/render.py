@@ -64,20 +64,51 @@ class RenderGame(Game):
           IMAGES[key] = py.transform.scale(py.image.load(path),
                                            (PIECE_SIZE, PIECE_SIZE))
         else:
-          icon = py.Surface((PIECE_SIZE, PIECE_SIZE), py.SRCALPHA)
-          icon.fill((246, 218, 118) if player.color == 'yellow'
-                    else (117, 189, 249))
-          label = py.font.SysFont('Arial', 26, bold=True).render(
-            skill.upper(), True, (20, 27, 38))
-          icon.blit(label, label.get_rect(center=icon.get_rect().center))
-          IMAGES[key] = icon
+          IMAGES[key] = self._make_skill_icon(player.color, skill)
+
+  @staticmethod
+  def _make_skill_icon(color, skill):
+    """Draw modern skill cards when the original art has no matching image."""
+    icon = py.Surface((PIECE_SIZE, PIECE_SIZE), py.SRCALPHA)
+    accent = (255, 208, 79) if color == 'yellow' else (113, 204, 255)
+    icon.fill((18, 40, 65))
+    py.draw.rect(icon, accent, icon.get_rect().inflate(-3, -3), 2,
+                 border_radius=7)
+    if skill == 'za':
+      py.draw.polygon(icon, accent,
+                      ((34, 7), (18, 32), (30, 32), (23, 49),
+                       (47, 22), (34, 22)))
+    elif skill == 'sb':
+      py.draw.rect(icon, accent, (16, 14, 31, 29), 3,
+                   border_radius=3)
+      for x, y in ((23, 24), (36, 20), (30, 33), (41, 34)):
+        py.draw.circle(icon, accent, (x, y), 2)
+    elif skill == 'rv':
+      py.draw.circle(icon, accent, (31, 31), 15, 3)
+      py.draw.line(icon, accent, (22, 20), (19, 8), 4)
+      py.draw.line(icon, accent, (39, 20), (43, 8), 4)
+      py.draw.circle(icon, accent, (26, 30), 2)
+      py.draw.circle(icon, accent, (36, 30), 2)
+    label = py.font.Font(None, 16).render(skill.upper(), True, accent)
+    icon.blit(label, label.get_rect(center=(31, 53)))
+    return icon
 
   def drawText(self, surface, text:str):
-    font = py.font.SysFont("font/SoukouMincho.ttf", 40, False, False)
-    # font = py.font.SysFont("arial", 40, False, False)
-    textObject = font.render(text, 0, py.Color('white'))
-    textLocation = py.Rect(0, 0, WIDTH, 70).move(WIDTH/2 - textObject.get_width()/2, 70/2 - textObject.get_height()/2)
-    surface.blit(textObject, textLocation)
+    panel = py.Surface((730, 58), py.SRCALPHA)
+    panel.fill((13, 24, 47, 215))
+    py.draw.rect(panel, (244, 193, 72), panel.get_rect(), 2,
+                 border_radius=10)
+    surface.blit(panel, (10, 8))
+    if not text:
+      text = f'Turn {self.turn} · {self.player.name}'
+    size = 28
+    while size > 15:
+      font = py.font.Font(None, size)
+      rendered = font.render(text, True, (248, 247, 237))
+      if rendered.get_width() <= 700:
+        break
+      size -= 2
+    surface.blit(rendered, rendered.get_rect(center=(375, 37)))
 
   def DrawGameState(self, surface, exceptPiece:object=None, Srow=None, Scol=None):
     self.drawBoard(surface)
@@ -259,8 +290,20 @@ class RenderGame(Game):
     for player in (Yellow, Blue):
       for board_row, name in skill_slots(player).items():
         screen_row = 9 - board_row if self.view == 'blue' else board_row
+        x, y = 38+9*SQ_SIZE, 103+screen_row*SQ_SIZE
         surface.blit(IMAGES[player.color + '_' + name],
-                     (38+9*SQ_SIZE, 103.5+screen_row*SQ_SIZE))
+                     (x, y))
+        border = (255, 211, 85) if (player is self.player and
+                                    self.useSkill and self.whichSkill == name) else None
+        if border:
+          py.draw.rect(surface, border, (x-3, y-3, PIECE_SIZE+6,
+                                         PIECE_SIZE+6), 3,
+                       border_radius=8)
+        if player.skills[name].used:
+          py.draw.line(surface, (39, 48, 62), (x+8, y+8),
+                       (x+PIECE_SIZE-8, y+PIECE_SIZE-8), 3)
+          py.draw.line(surface, (39, 48, 62), (x+PIECE_SIZE-8, y+8),
+                       (x+8, y+PIECE_SIZE-8), 3)
 
   def showMoves(self, surface):
     '''
@@ -269,16 +312,29 @@ class RenderGame(Game):
     if self.clicker.selected_piece:
       r = self.clicker.initial_row
       c = self.clicker.initial_col
-
-      s = py.Surface((PIECE_SIZE, PIECE_SIZE))
-      s.set_alpha(100)  # transperancy value -> 0 transparent; 255 opaque
-      s.fill(py.Color('white'))
-      # loop all valid moves
+      screen_start = 9-r if self.view == 'blue' else r
+      py.draw.rect(surface, (255, 207, 69),
+                   (29+c*SQ_SIZE, 95+screen_start*SQ_SIZE, SQ_SIZE, SQ_SIZE),
+                   3, border_radius=8)
       for move in self.clicker.legal_moves:
         if move.start == (r, c):
-          if self.view == 'blue': row = self.clicker.convertBlueRow(move.end_row)
-          else: row = move.end_row
-          surface.blit(s, (32.5+move.end_col*SQ_SIZE, 98+row*SQ_SIZE))
+          row = 9-move.end_row if self.view == 'blue' else move.end_row
+          center = (64+move.end_col*SQ_SIZE, 130+row*SQ_SIZE)
+          occupied = self.board.squares[move.end_row][move.end_col].has_piece()
+          color = (255, 112, 92) if occupied else (126, 236, 204)
+          py.draw.circle(surface, color, center, 15, 3)
+          py.draw.circle(surface, color, center, 5)
+
+    if self.useSkill and self.whichSkill == 'za':
+      for row in self.board.squares:
+        for square in row:
+          start = (square.row, square.col)
+          if not self.is_skill_legal('za', start):
+            continue
+          screen_row = 9-square.row if self.view == 'blue' else square.row
+          py.draw.rect(surface, (255, 207, 69),
+                       (29+square.col*SQ_SIZE, 95+screen_row*SQ_SIZE,
+                        SQ_SIZE, SQ_SIZE), 3, border_radius=8)
 
     if self.displayOption:
       font = py.font.SysFont(os.path.join('assets/font/SoukouMincho.ttf'), 45, True, False)
@@ -296,22 +352,24 @@ class RenderGame(Game):
       blueInfo = font.render(text, 1, py.Color('black'))
       surface.blit(blueInfo, (32.5+4*SQ_SIZE, 98+5*SQ_SIZE))
 
-  def animateMove(self, surface, move, piece):
-
-    if self.view == 'blue': dR = BROW[move.end_row] - BROW[move.start_row]
-    else: dR = move.end_row - move.start_row
+  def animateMove(self, surface, move, piece, rush=False):
+    start_row = BROW[move.start_row] if self.view == 'blue' else move.start_row
+    end_row = BROW[move.end_row] if self.view == 'blue' else move.end_row
+    dR = end_row - start_row
     dC = move.end_col - move.start_col
-
-    framesPerSquare = 5 # frames to move one squares
-    frameCount = (abs(dR) + abs(dC)) * framesPerSquare
-
-    for frame in range(frameCount + 1):
-      if self.view == 'blue':
-        r, c = (BROW[move.start_row] + dR * frame/frameCount, move.start_col + dC * frame/frameCount)
-      else: r, c = (move.start_row + dR * frame/frameCount, move.start_col + dC * frame/frameCount)
-
-      # draw piece
+    frame_count = max(1, (abs(dR) + abs(dC)) * (5 if rush else 8))
+    clock = py.time.Clock()
+    for frame in range(frame_count + 1):
+      t = frame / frame_count
+      progress = t if rush else t*t*(3-2*t)
+      r = start_row + dR * progress
+      c = move.start_col + dC * progress
       self.DrawGameState(surface, piece, r, c)
-
+      if rush:
+        glow = py.Surface((750, HEIGHT), py.SRCALPHA)
+        center = (int(64+c*SQ_SIZE), int(130+r*SQ_SIZE))
+        py.draw.circle(glow, (255, 197, 53, 88), center, 37, 5)
+        surface.blit(glow, (0, 0))
+      self.drawText(surface, self.message)
       py.display.flip()
-      py.time.Clock().tick(60)
+      clock.tick(60)
