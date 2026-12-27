@@ -128,7 +128,7 @@ class HumanInput:
 
       move = Move(start, (row, col))
       if game.apply_move(move):
-        game.move = move
+        game.move = game.gamelog[game.turn - 1]
         game.move_piece = piece
         game.animate = True
         game.moveMade = True

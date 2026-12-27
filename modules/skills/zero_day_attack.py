@@ -41,7 +41,8 @@ class ZeroDayAttack(Skill):
     from ..core.move import Move
 
     destination = self._destination(game, target0, target1)
-    record = game.board._apply_move(game, Move(target0, destination))
+    record = game.board._apply_move(
+      game, Move(target0, destination), rabbit_absorb=False)
     self.log.append(record)
     self.used = True
 

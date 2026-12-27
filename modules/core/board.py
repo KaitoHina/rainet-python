@@ -102,15 +102,18 @@ class Board:
     if enemy_piece.name == 'link': player.link_eat += 1
     elif enemy_piece.name == 'virus': player.virus_eat += 1
 
-  def _apply_move(self, game: object, move: Move) -> MoveUndo:
+  def _apply_move(self, game: object, move: Move,
+                  *, rabbit_absorb: bool = True) -> MoveUndo:
     """Apply a legal move and return the exact state needed to reverse it."""
     player = game.player
     enemy = game.enemy
     start_square = self.squares[move.start_row][move.start_col]
-    end_square = self.squares[move.end_row][move.end_col]
     piece = start_square.piece
     if piece is None:
       raise ValueError('Cannot apply a move from an empty square')
+    if rabbit_absorb:
+      move = self._rabbit_redirect(move, piece)
+    end_square = self.squares[move.end_row][move.end_col]
 
     enters_server = self._is_enter_server(player, end_square)
     record = MoveUndo(
@@ -147,6 +150,26 @@ class Board:
       piece.checked = True
       piece.sb_captured = True
     return record
+
+  def _rabbit_redirect(self, move: Move, piece: object) -> Move:
+    """Resolve hidden RV absorption only when a boosted move is executed."""
+    if not (piece.lb or (piece.sb and not piece.sb_captured)):
+      return move
+    row_delta = move.end_row - move.start_row
+    col_delta = move.end_col - move.start_col
+    crossed = ()
+    if abs(row_delta) + abs(col_delta) == 2 and (
+        row_delta == 0 or col_delta == 0):
+      crossed = ((move.start_row + row_delta // 2,
+                  move.start_col + col_delta // 2),)
+    elif abs(row_delta) == abs(col_delta) == 1:
+      crossed = ((move.end_row, move.start_col),
+                 (move.start_row, move.end_col))
+    for row, col in crossed:
+      square = self.squares[row][col]
+      if square.rv is not None and square.can_pass(piece.color):
+        return Move(move.start, (row, col))
+    return move
 
   def _undo_move(self, game: object, record: MoveUndo) -> None:
     """Restore the state captured by :meth:`apply_move`."""
@@ -203,8 +226,7 @@ class Board:
       if boosted and not self.squares[nearRow][nearCol].isBlocked(piece.color):
         farRow, farCol = row + 2 * dRow, col + 2 * dCol
         if self._can_enter(piece.color, farRow, farCol):
-          if self.squares[nearRow][nearCol].rv is None:
-            yield farRow, farCol
+          yield farRow, farCol
 
     if not boosted:
       return
@@ -216,10 +238,7 @@ class Board:
       blocked = sum(self.on_board(r, c) and self.squares[r][c].isBlocked(piece.color)
                     for r, c in sides)
       if blocked <= 1:
-        traps = [position for position in sides
-                 if self.squares[position[0]][position[1]].rv is not None
-                 and self._can_enter(piece.color, *position)]
-        yield traps[0] if traps else (endRow, endCol)
+        yield endRow, endCol
 
   # other method
   def on_board(self, row, col) -> bool:

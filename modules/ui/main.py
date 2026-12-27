@@ -152,7 +152,7 @@ class Main:
       return
     piece = game.board.squares[move.start_row][move.start_col].piece
     if game.apply_move(move):
-      game.move = move
+      game.move = game.gamelog[game.turn - 1]
       game.move_piece = piece
       game.moveMade = True
     else:

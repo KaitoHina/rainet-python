@@ -120,9 +120,10 @@ class Game:
 
   def _apply_legal_move(self, move: Move) -> None:
     """Apply a move already returned by :meth:`legal_moves`."""
-    self._move_history.append(self.board._apply_move(self, move))
-    self.message = f'{self.player.name} Moved: {move.move_id}'
-    self.gamelog[self.turn] = move
+    record = self.board._apply_move(self, move)
+    self._move_history.append(record)
+    self.message = f'{self.player.name} Moved: {record.move.move_id}'
+    self.gamelog[self.turn] = record.move
     self.next_player()
 
   def apply_skill(self, which, target0, target1=None, swap=None) -> bool:

@@ -64,9 +64,9 @@ class ModernRulesTests(unittest.TestCase):
     board.squares[1][0].piece = None
     enemy = board.squares[8][0].piece
     enemy.lb = True
-    self.assertIn(Move((8, 0), (7, 0)), game.legal_moves_from((8, 0)))
-    self.assertNotIn(Move((8, 0), (6, 0)), game.legal_moves_from((8, 0)))
-    self.assertTrue(game.apply_move(Move((8, 0), (7, 0))))
+    self.assertIn(Move((8, 0), (6, 0)), game.legal_moves_from((8, 0)))
+    self.assertTrue(game.apply_move(Move((8, 0), (6, 0))))
+    self.assertEqual(game.gamelog[2], Move((8, 0), (7, 0)))
     self.assertTrue(enemy.checked)
     self.assertFalse(enemy.lb)
     game.undo()
@@ -119,8 +119,9 @@ class ModernRulesTests(unittest.TestCase):
     enemy = board.squares[7][0].piece
     enemy.sb = True
     self.assertIn(Move((7, 0), (6, 0)), game.legal_moves_from((7, 0)))
-    self.assertNotIn(Move((7, 0), (6, 1)), game.legal_moves_from((7, 0)))
-    self.assertTrue(game.apply_move(Move((7, 0), (6, 0))))
+    self.assertIn(Move((7, 0), (6, 1)), game.legal_moves_from((7, 0)))
+    self.assertTrue(game.apply_move(Move((7, 0), (6, 1))))
+    self.assertEqual(game.gamelog[2], Move((7, 0), (6, 0)))
     self.assertFalse(enemy.sb)
     self.assertTrue(enemy.checked)
     game.undo()
