@@ -35,6 +35,16 @@ class SkillStructureTests(unittest.TestCase):
     self.assertFalse(game.apply_skill('404', (8, 0), (8, 1), 'false'))
     self.assertIs(game.board.squares[8][0].piece, before)
 
+  def test_virus_check_only_targets_unrevealed_enemy(self):
+    game = Game(Player('classic', None, 'yellow', 'vvvvllll'),
+                Player('classic', None, 'blue', 'llllvvvv'))
+    enemy = game.board.squares[1][0].piece
+    self.assertTrue(game.is_skill_legal('vc', (1, 0)))
+    enemy.checked = True
+    self.assertFalse(game.is_skill_legal('vc', (1, 0)))
+    self.assertFalse(game.apply_skill('vc', (1, 0)))
+    self.assertFalse(game.Yellow.skills['vc'].used)
+
   def test_404_undo_preserves_pieces_used_by_earlier_moves(self):
     for swap in (False, True):
       with self.subTest(swap=swap):
