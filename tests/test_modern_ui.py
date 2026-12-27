@@ -10,6 +10,7 @@ import unittest
 
 
 def exercise_launcher():
+  import runpy
   from unittest.mock import patch
   from tools import play
 
@@ -30,6 +31,14 @@ def exercise_launcher():
 
     with patch.object(sys, 'argv', argv), patch.object(play.Main, 'Gback', check_game):
       play.main()
+
+  def check_entry(main):
+    assert main.game.ruleset.name == 'modern'
+    assert main.game.Yellow.ruleset == main.game.Blue.ruleset
+    main.game.DrawGameState(main.screen)
+
+  with patch.object(play.Main, 'Gback', check_entry):
+    runpy.run_path('Rai-Net.py', run_name='__main__')
 
 
 def exercise_skill_bar():

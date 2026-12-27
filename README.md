@@ -22,11 +22,13 @@ conda activate rainet-python
 python -m pip install -r requirements.txt
 ```
 
-啟動通常版 PvE：
+啟動預設新版 PvE：
 
 ```bash
 python Rai-Net.py
 ```
+
+直接執行 `Rai-Net.py` 時，修改檔案開頭的 `GAME_MODE = 'modern'` 或 `'classic'` 即可切換規則；兩個版本都由 Recursion 擔任 PvE 對手。
 
 使用指令列切換規則與對手，無須修改原始碼：
 
