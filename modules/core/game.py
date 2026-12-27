@@ -132,7 +132,7 @@ class Game:
     """Apply a move already returned by :meth:`legal_moves`."""
     record = self.board._apply_move(self, move)
     self._move_history.append(record)
-    self.message = f'{self.player.name} Moved: {record.move.move_id}'
+    self.message = f'{self.player.name} Moved: {record.move.coordinate_label}'
     self.gamelog[self.turn] = record.move
     self.next_player()
 

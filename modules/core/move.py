@@ -50,6 +50,11 @@ class Move:
     end = COL2FILE[self.end_col] + ROW2RANK[self.end_row]
     return start + end
 
+  @property
+  def coordinate_label(self) -> str:
+    """Human-readable, fixed-board coordinates for the UI and game log."""
+    return f'{self.notation[:2]} → {self.notation[2:]}'
+
 
 @dataclass(frozen=True)
 class MoveUndo:

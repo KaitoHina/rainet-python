@@ -4,6 +4,7 @@ from typing import Literal
 from pygame.locals import *
 
 from ..core.const import *
+from ..core.move import Move
 from .console import print_board
 from .render import RenderGame
 from .human_input import HumanInput
@@ -116,7 +117,7 @@ class Main:
     print('Turn', game.turn, '| player:', game.player.name, '| enemy:', game.enemy.name)
     print('Game log:')
     for turn, action in game.gamelog.items():
-      entry = action if action in SKILLS else action.move_id
+      entry = action.coordinate_label if isinstance(action, Move) else action
       print(f'{turn}.{entry}', end='\n' if turn % 5 == 0 else ' ')
     print()
     for player in game.players:

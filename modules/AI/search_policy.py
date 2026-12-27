@@ -115,7 +115,7 @@ class SearchPolicy:
     print('Depth:', self.depth)
     print(f'Runtime: {round(stop - start, 4)} s')
     print('Evaluated:', self.counter, 'moves')
-    print('bestMove:', self.best_move.move_id if self.best_move else None)
+    print('bestMove:', self.best_move.coordinate_label if self.best_move else None)
     print(player.name + "'s score :", score)
     print('-------------------------------------')
     return score
@@ -152,7 +152,7 @@ class SearchPolicy:
         max_score = score
         if depth == self.depth:
           self.best_move = move
-          print(game.player.name + ':', move.move_id, score)
+          print(game.player.name + ':', move.coordinate_label, score)
     return max_score
 
   def search_alpha_beta(self, player, game, depth, alpha, beta):
@@ -175,11 +175,11 @@ class SearchPolicy:
       if score >= beta:
         if depth == self.depth:
           self.best_move = move
-          print(game.player.name + ':', move.move_id, score)
+          print(game.player.name + ':', move.coordinate_label, score)
         return score
       if score > alpha:
         alpha = score
         if depth == self.depth:
           self.best_move = move
-          print(game.player.name + ':', move.move_id, score)
+          print(game.player.name + ':', move.coordinate_label, score)
     return alpha
