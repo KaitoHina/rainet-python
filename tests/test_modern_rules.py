@@ -59,6 +59,8 @@ class ModernRulesTests(unittest.TestCase):
     self.assertTrue(game.apply_skill('rv', (7, 0)))
     self.assertIsNone(game.observe('blue').board.squares[7][0].rv)
     self.assertIsNotNone(game.observe('yellow').board.squares[7][0].rv)
+    self.assertIsNone(game.observe('blue').Yellow.pieceInit)
+    self.assertEqual(game.observe('blue').Yellow.skills['rv'].log, [])
     board.squares[7][0].piece = None
     board.squares[8][0].piece = board.squares[1][0].piece
     board.squares[1][0].piece = None

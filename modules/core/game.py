@@ -222,6 +222,10 @@ class Game:
     for player in observed.players:
       if '404' in player.skills:
         player.skills['404'].log.clear()
+      if player.color != color:
+        player.pieceInit = None
+        if 'rv' in player.skills:
+          player.skills['rv'].log.clear()
     for row in observed.board.squares:
       for square in row:
         if square.rv is not None and square.rv.color != color:
