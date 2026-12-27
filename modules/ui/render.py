@@ -7,6 +7,7 @@ from ..core.const import *
 from ..core.game import Game
 from ..core.piece import Unknown
 from .clicker import Clicker
+from .skill_slots import skill_slots
 
 
 class RenderGame(Game):
@@ -53,11 +54,23 @@ class RenderGame(Game):
     IMAGES['checked'].set_alpha(150)
 
     # init skills' image
-    for skill in SKILLS:
-      IMAGES['blue_' + skill] = py.transform.scale(py.image.load('assets/images/blue_' + skill + '.png'), (PIECE_SIZE, PIECE_SIZE))
-      IMAGES['yellow_' + skill] = py.transform.scale(py.image.load('assets/images/yellow_' + skill + '.png'), (PIECE_SIZE, PIECE_SIZE))
-      IMAGES['blue_' + skill].convert()
-      IMAGES['yellow_' + skill].convert()
+    for player in self.players:
+      for skill in player.selected_skills:
+        key = player.color + '_' + skill
+        if key in IMAGES:
+          continue
+        path = f'assets/images/{key}.png'
+        if os.path.exists(path):
+          IMAGES[key] = py.transform.scale(py.image.load(path),
+                                           (PIECE_SIZE, PIECE_SIZE))
+        else:
+          icon = py.Surface((PIECE_SIZE, PIECE_SIZE), py.SRCALPHA)
+          icon.fill((246, 218, 118) if player.color == 'yellow'
+                    else (117, 189, 249))
+          label = py.font.SysFont('Arial', 26, bold=True).render(
+            skill.upper(), True, (20, 27, 38))
+          icon.blit(label, label.get_rect(center=icon.get_rect().center))
+          IMAGES[key] = icon
 
   def drawText(self, surface, text:str):
     font = py.font.SysFont("font/SoukouMincho.ttf", 40, False, False)
@@ -175,6 +188,10 @@ class RenderGame(Game):
     if drawStatus:
       if piece.lb:
         surface.blit(IMAGES['LB'], (38+col*SQ_SIZE, 103.5+row*SQ_SIZE))
+      if piece.sb:
+        label = py.font.SysFont('Arial', 19, bold=True).render(
+          'SB', True, (255, 190, 40))
+        surface.blit(label, (42+col*SQ_SIZE, 109+row*SQ_SIZE))
       if piece.checked:
         surface.blit(IMAGES['checked'], (38+col*SQ_SIZE, 103.5+row*SQ_SIZE))
 
@@ -211,6 +228,12 @@ class RenderGame(Game):
     # draw board
     for row in range(ROWS):
       for col in range(COLS):
+        square = board[row][col]
+        if (square.rv is not None and
+            (self.view == 'god' or square.rv.color == self.view)):
+          marker = py.font.SysFont('Arial', 18, bold=True).render(
+            'RV', True, (238, 65, 92))
+          surface.blit(marker, (37+col*SQ_SIZE, 101+row*SQ_SIZE))
         # draw fire wall
         if board[row][col].has_fw():
           fw = board[row][col].fw
@@ -226,48 +249,18 @@ class RenderGame(Game):
       self.drawPiece(surface, Srow, Scol, exceptPiece, drawStatus=True)
 
   def setSkillAlpha(self):
-    if self.players[0].skills['lb'].used: IMAGES['yellow_lb'].set_alpha(100)
-    else: IMAGES['yellow_lb'].set_alpha(255)
-
-    if self.players[0].skills['fw'].used: IMAGES['yellow_fw'].set_alpha(100)
-    else: IMAGES['yellow_fw'].set_alpha(255)
-
-    if self.players[1].skills['lb'].used: IMAGES['blue_lb'].set_alpha(100)
-    else: IMAGES['blue_lb'].set_alpha(255)
-
-    if self.players[1].skills['fw'].used: IMAGES['blue_fw'].set_alpha(100)
-    else: IMAGES['blue_fw'].set_alpha(255)
+    for player in self.players:
+      for name, skill in player.skills.items():
+        IMAGES[player.color + '_' + name].set_alpha(
+          100 if skill.used else 255)
 
   def drawSkills(self, surface, Yellow:object, Blue:object):
     self.setSkillAlpha()
-
-    if self.view == 'god' or self.view == 'yellow':
-      # will display constantly
-      surface.blit(IMAGES['blue_fw'], (38+9*SQ_SIZE, 103.5+3*SQ_SIZE))
-      surface.blit(IMAGES['blue_lb'], (38+9*SQ_SIZE, 103.5+4*SQ_SIZE))
-
-      surface.blit(IMAGES['yellow_lb'], (38+9*SQ_SIZE, 103.5+5*SQ_SIZE))
-      surface.blit(IMAGES['yellow_fw'], (38+9*SQ_SIZE, 103.5+6*SQ_SIZE))
-
-      if not Yellow.skills['vc'].used: surface.blit(IMAGES['yellow_vc'], (38+9*SQ_SIZE, 103.5+7*SQ_SIZE))
-      if not Yellow.skills['404'].used: surface.blit(IMAGES['yellow_404'], (38+9*SQ_SIZE, 103.5+8*SQ_SIZE))
-
-      if not Blue.skills['vc'].used: surface.blit(IMAGES['blue_vc'], (38+9*SQ_SIZE, 103.5+2*SQ_SIZE))
-      if not Blue.skills['404'].used: surface.blit(IMAGES['blue_404'], (38+9*SQ_SIZE, 103.5+1*SQ_SIZE))
-
-    elif self.view == 'blue':
-    # will display constantly
-      surface.blit(IMAGES['blue_fw'], (38+9*SQ_SIZE, 103.5+6*SQ_SIZE))
-      surface.blit(IMAGES['blue_lb'], (38+9*SQ_SIZE, 103.5+5*SQ_SIZE))
-
-      surface.blit(IMAGES['yellow_lb'], (38+9*SQ_SIZE, 103.5+4*SQ_SIZE))
-      surface.blit(IMAGES['yellow_fw'], (38+9*SQ_SIZE, 103.5+3*SQ_SIZE))
-
-      if not Yellow.skills['vc'].used: surface.blit(IMAGES['yellow_vc'], (38+9*SQ_SIZE, 103.5+2*SQ_SIZE))
-      if not Yellow.skills['404'].used: surface.blit(IMAGES['yellow_404'], (38+9*SQ_SIZE, 103.5+1*SQ_SIZE))
-
-      if not Blue.skills['vc'].used: surface.blit(IMAGES['blue_vc'], (38+9*SQ_SIZE, 103.5+7*SQ_SIZE))
-      if not Blue.skills['404'].used: surface.blit(IMAGES['blue_404'], (38+9*SQ_SIZE, 103.5+8*SQ_SIZE))
+    for player in (Yellow, Blue):
+      for board_row, name in skill_slots(player).items():
+        screen_row = 9 - board_row if self.view == 'blue' else board_row
+        surface.blit(IMAGES[player.color + '_' + name],
+                     (38+9*SQ_SIZE, 103.5+screen_row*SQ_SIZE))
 
   def showMoves(self, surface):
     '''

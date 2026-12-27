@@ -119,8 +119,8 @@ class Main:
       entry = action if action in SKILLS else action.move_id
       print(f'{turn}.{entry}', end='\n' if turn % 5 == 0 else ' ')
     print()
-    print(game.player.name, ':', game.player.skills['lb'].log)
-    print(game.enemy.name, ':', game.enemy.skills['lb'].log)
+    for player in game.players:
+      print(player.name, ':', {name: skill.log for name, skill in player.skills.items()})
     print('-------------------------------------')
 
   def _run_ai_turn(self):

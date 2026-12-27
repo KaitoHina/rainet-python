@@ -1,7 +1,8 @@
 """Human input handling for a live game."""
 
-from ..core.const import BSKILLSROW, ROWS, YSKILLSROW
+from ..core.const import ROWS
 from ..core.move import Move
+from .skill_slots import skill_slots
 
 
 class HumanInput:
@@ -41,15 +42,17 @@ class HumanInput:
       clicker.claerPlayerClicks()
       if clicker.selected_piece:
         clicker.unselectPiece()
-      skills_by_row = YSKILLSROW if game.player.color == 'yellow' else BSKILLSROW
-      game.whichSkill = skills_by_row.get(row)
+      game.whichSkill = skill_slots(game.player).get(row)
       game.useSkill = game.whichSkill is not None
       if game.useSkill:
         game.message = {
           'lb': 'Select a ally piece to use LineBoost',
           'fw': 'Select a square to use FireWall',
           'vc': 'Select a enemy piece to check',
-          '404': 'Select 2 ally pieces to swap'
+          '404': 'Select 2 ally pieces to swap',
+          'rv': 'Select an ally piece to place Rabbit Virus',
+          'sb': 'Select a piece with LB to use Sand Box',
+          'za': 'Select your piece, then a forward destination (1-3 squares)',
         }[game.whichSkill]
       return True
 
@@ -59,7 +62,7 @@ class HumanInput:
       return True
 
     clicker.savePlayerClicks(row, col)
-    if game.whichSkill != '404':
+    if game.whichSkill not in ('404', 'za'):
       game.skillUsed = game.apply_skill(game.whichSkill, board_pos)
       clicker.claerPlayerClicks()
       if not game.skillUsed:
@@ -67,6 +70,16 @@ class HumanInput:
       return True
 
     clicks = clicker.playerClicks
+    if game.whichSkill == 'za':
+      if len(clicks) == 1:
+        if not game.board.squares[row][col].has_ally_piece(game.player.color):
+          self._cancel_skill()
+        return True
+      game.skillUsed = game.apply_skill('za', clicks[0], clicks[1])
+      clicker.claerPlayerClicks()
+      if not game.skillUsed:
+        self._cancel_skill()
+      return True
     if len(clicks) == 1:
       return True
     if len(clicks) == 2:

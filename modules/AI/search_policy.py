@@ -47,16 +47,25 @@ class SearchPolicy:
 
   def decide(self, player, game):
     ally_pieces = game.board.pieces_for(game.player.color)
-    enemy_pieces = game.board.pieces_for(game.enemy.color)
+    enemy_pieces = [piece for piece in game.board.pieces_for(game.enemy.color)
+                    if not piece.sb]
     decisions = {'move': None, 'skill': None}
     checked_piece = next(
-      (piece for piece in ally_pieces if piece.checked), None)
+      (piece for piece in ally_pieces if piece.checked and not piece.sb), None)
 
-    lb_prob = (0.7 if not player.skills['lb'].used else 0.01) if ally_pieces else 0
-    vc_prob = 0.1 if enemy_pieces and not player.skills['vc'].used else 0
+    lb_candidates = [piece for piece in ally_pieces if not piece.sb]
+    can_lb = ('lb' in player.skills and not player.skills['lb'].used and
+              bool(lb_candidates))
+    can_vc = 'vc' in player.skills and not player.skills['vc'].used
+    can_swap = ('404' in player.skills and
+                not player.skills['404'].used)
+
+    lb_prob = 0.7 if can_lb else 0
+    vc_prob = 0.1 if enemy_pieces and can_vc else 0
     swap_prob = (
-      0.1 if (checked_piece is not None and len(ally_pieces) > 1 and
-              not player.skills['404'].used) else 0
+      0.1 if (checked_piece is not None and
+              any(piece is not checked_piece and not piece.sb
+                  for piece in ally_pieces) and can_swap) else 0
     )
     actions = ['lb', 'vc', '404', 'move']
     weights = [lb_prob, vc_prob, swap_prob,
@@ -64,12 +73,13 @@ class SearchPolicy:
     action = random.choices(actions, weights=weights, k=1)[0]
 
     if action == 'lb':
-      decisions['skill'] = ['lb', self.random_piece(ally_pieces, 0.7)]
+      decisions['skill'] = ['lb', self.random_piece(lb_candidates, 0.7)]
     elif action == 'vc':
       decisions['skill'] = ['vc', self.random_enemy_piece(enemy_pieces)]
     elif action == '404':
       swap_piece = self.random_enemy_piece(
-        [piece for piece in ally_pieces if piece is not checked_piece])
+        [piece for piece in ally_pieces
+         if piece is not checked_piece and not piece.sb])
       decisions['skill'] = [
         '404', checked_piece, swap_piece, random.choice((True, False))]
     else:

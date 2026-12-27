@@ -44,8 +44,10 @@ class RandomPolicy:
     ally_pieces = game.board.pieces_for(game.player.color)
     valid_moves = game.legal_moves()
 
-    if not player.skills['lb'].used:
-      piece = self.random_piece(ally_pieces)
+    lb = player.skills.get('lb')
+    lb_candidates = [piece for piece in ally_pieces if not piece.sb]
+    if lb is not None and not lb.used and lb_candidates:
+      piece = self.random_piece(lb_candidates)
       decisions['skill'] = ['lb', piece]
     elif self.mode == 'Exit':
       decisions['move'] = self.find_move_to_exit(
