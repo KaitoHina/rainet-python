@@ -1,41 +1,73 @@
 # Rai-Net Access Battlers
 
-Rai-Net 是以 pygame 呈現的棋盤對戰遊戲。遊戲規則、AI 決策與視窗介面各有自己的模組。
+以 pygame 遊玩的雙人棋盤遊戲。`modules/core/` 與 `modules/skills/` 處理規則，`modules/ui/` 處理畫面與輸入，`modules/AI/` 提供 PvE 對手。規則核心不依賴 pygame。
 
-## 執行
+## 安裝與執行
 
-安裝 pygame 後，在專案根目錄執行：
+需要 Python 3.13。在專案根目錄選一種方式安裝。
+
+使用 uv：
+
+```bash
+uv venv --python 3.13
+source .venv/bin/activate
+uv pip install -r requirements.txt
+```
+
+使用 Conda：
+
+```bash
+conda create -n rainet-python python=3.13 -y
+conda activate rainet-python
+python -m pip install -r requirements.txt
+```
+
+啟動通常版 PvE：
 
 ```bash
 python Rai-Net.py
 ```
 
-`Rai-Net.py` 預設建立人類黃方與 Recursion 藍方。`Main` 接受兩個玩家物件；傳入兩個 `Player` 可進行 PvP，將其中一方換成 `RamdomMove` 或 `Recursion` 可進行 PvE：
+使用指令列切換規則與對手，無須修改原始碼：
 
-```python
-from modules.core.player import Player
-from modules.AI.recursion import Recursion
-from modules.ui.main import Main
-
-yellow = Player('yellow', 'vvvvllll', name='Human')
-blue = Recursion('blue', 'llllvvvv', name='CPU', depth=4)
-Main(yellow, blue, view='yellow').Gback()
+```bash
+python -m tools.play --ruleset classic --opponent human
+python -m tools.play --ruleset modern --opponent human
+python -m tools.play --ruleset modern --opponent recursion --depth 2
+python -m tools.play --ruleset modern --skills lb,fw,rv,za,sb --opponent random
 ```
+
+`--opponent human` 是 PvP，`recursion` 或 `random` 是 PvE。未指定時為 `classic` 與 `recursion`。`--skills` 是雙方共同選用的五技能組；在程式中建立 `Player` 時也能讓雙方各選不同的五個技能。
+
+測試（含無視窗的 pygame 操作）：
+
+```bash
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m unittest discover -s tests -q
+```
+
+## 規則與操作
+
+每方各有 4 個 Link 和 4 個 Virus。普通移動為上下左右一格，走到敵棋所在格可吃子。吃掉或送入對方伺服器的 Link 合計 4 個即勝；Virus 合計 4 個則敗。完整對照及新增技能說明見 [可切換規則版本](docs/RULESETS.md)，原文見 [白話文規則](docs/白话文版雷net规则（看三遍必会）.docx)。
+
+| 版本 | 技能 | FW 放置 |
+| --- | --- | --- |
+| `classic` | LB、FW、VC、404，全部可用 | 空格 |
+| `modern`（Ver 1.32） | 七選五，預設 LB、FW、SB、ZA、404 | 空格或己方棋子所在格 |
+
+滑鼠先點己方棋子，再點目的地移動；點右側技能格，再點目標使用技能。ZA 需先點己方棋子，再點前方 1 至 3 格的目的地。`Z` 悔棋、`R` 重開、`V` 切換視角、`B` 在終端顯示棋盤、`I` 顯示行動紀錄。RV 對設置方可見，對敵方隱藏。
+
+### 棋盤座標
+
+公開座標固定以**黃方視角**標示，與目前顯示的視角無關。由左至右為 `a` 至 `h`；由下至上為 `0` 至 `9`。藍方視角只把畫面上下翻轉，座標名稱不變。例如黃方左下的起始棋子在 `a1`，它往前一格是 `a2`；畫面訊息 `e7 → e5` 表示同一顆棋子從 `e7` 走到 `e5`。
+
+程式內部使用 `(row, col)`：`row=0` 是最上方，`row=9` 是最下方；`col=0` 是左方，`col=7` 是右方。因此 `(8, 0)` 對應 `a1`，`(2, 4)` 對應 `e7`。`Move((2, 4), (4, 4)).notation` 是 `e7e5`，畫面顯示為 `e7 → e5`。內部數字 `move_id` 僅供相容舊程式使用。
 
 ## 程式結構
 
-- `modules/core/`：`Game` 管理回合、合法動作、勝負與復原；`Board` 管理棋盤與同步的佔用 bit masks；`Move` 只保存座標。
-- `modules/skills/`：各技能繼承共同的 `Skill` 基底類別，分別處理 `lb`、`fw`、`vc` 與 `404`。
-- `modules/AI/`：隨機與遞迴搜尋玩家，決策邏輯分別放在 policy 模組。
-- `modules/ui/`：pygame 顯示、輸入與遊戲迴圈。規則核心不依賴 pygame。
-- `tests/`：規則、AI、技能、棋盤與 UI 輸入測試。
+- `modules/core/`：`Game` 管理回合、動作驗證、勝負與 undo；`Board` 管理棋盤、移動、吃子、伺服器及同步的 bit masks；`Move` 保存不可變的座標動作。
+- `modules/skills/`：各技能繼承 `Skill`，各自判斷合法性、套用及 undo。
+- `modules/AI/`：隨機與遞迴搜尋對手。
+- `modules/ui/`：pygame 顯示、輸入及遊戲迴圈。
+- `tests/`：核心、規則、AI 及介面測試。
 
-所有移動與技能都透過 `Game.apply_move()` 或 `Game.apply_skill()` 執行。`Game.observe(color)` 提供隱藏對手未查明棋子種類的觀測副本。棋盤仍以 `Square` 為規則狀態來源，同時維護 80 格的 bit masks 供快速佔用查詢。
-
-## 測試
-
-```bash
-python -m unittest discover -s tests -v
-```
-
-參見 [架構說明](docs/ARCHITECTURE.md)。
+人類與 AI 都透過 `Game.apply_move()` 或 `Game.apply_skill()` 提交動作。`Game.observe(color)` 提供隱藏敵方未查明棋子的觀測副本。棋盤以 `Square` 為規則狀態來源，80 格 bit masks 供快速佔用查詢。資料流見 [架構說明](docs/ARCHITECTURE.md)。
