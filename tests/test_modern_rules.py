@@ -1,0 +1,132 @@
+import unittest
+
+from modules.core.game import Game
+from modules.core.move import Move
+from modules.core.player import Player
+from modules.skills.firewall import FireWall
+
+
+class ModernRulesTests(unittest.TestCase):
+  def game(self, yellow_skills=None, blue_skills=None):
+    return Game(
+      Player('yellow', 'llllvvvv', ruleset='modern',
+             selected_skills=yellow_skills),
+      Player('blue', 'vvvvllll', ruleset='modern',
+             selected_skills=blue_skills),
+    )
+
+  def test_selection_and_firewall_versions(self):
+    game = self.game()
+    self.assertEqual(set(game.Yellow.skills), {'lb', 'fw', 'sb', 'za', '404'})
+    self.assertTrue(game.is_skill_legal('fw', (8, 0)))
+    classic = Game(Player('yellow', 'llllvvvv'),
+                   Player('blue', 'vvvvllll'))
+    self.assertFalse(classic.is_skill_legal('fw', (8, 0)))
+    self.assertTrue(classic.is_skill_legal('fw', (5, 0)))
+    with self.assertRaises(ValueError):
+      Player('yellow', 'llllvvvv', ruleset='modern',
+             selected_skills=['lb'] * 5)
+
+  def test_sandbox_consumes_boost_and_limits_piece_after_capture(self):
+    game = self.game()
+    board = game.board
+    board.squares[6][0].piece = board.squares[1][0].piece
+    board.squares[1][0].piece = None
+    self.assertTrue(game.apply_skill('lb', (8, 0)))
+    game.next_player()
+    self.assertTrue(game.apply_skill('sb', (8, 0)))
+    piece = board.squares[8][0].piece
+    self.assertTrue(piece.sb)
+    self.assertFalse(piece.lb)
+    self.assertFalse(game.Yellow.skills['lb'].used)
+    self.assertFalse(game.is_skill_legal('lb', (8, 0)))
+    game.next_player()
+    self.assertTrue(game.apply_move(Move((8, 0), (7, 0))))
+    game.next_player()
+    self.assertTrue(game.apply_move(Move((7, 0), (6, 0))))
+    self.assertTrue(piece.checked)
+    self.assertEqual(len(game.legal_moves_from((6, 0))), 0)  # next player
+    game.undo()
+    self.assertFalse(piece.checked)
+    self.assertIs(board.squares[7][0].piece, piece)
+
+  def test_rabbit_trap_is_hidden_and_absorbs_two_square_move(self):
+    skills = ('lb', 'fw', 'rv', 'za', 'sb')
+    game = self.game(skills, skills)
+    board = game.board
+    board.squares[7][0].piece = board.squares[8][0].piece
+    board.squares[8][0].piece = None
+    self.assertTrue(game.apply_skill('rv', (7, 0)))
+    self.assertIsNone(game.observe('blue').board.squares[7][0].rv)
+    self.assertIsNotNone(game.observe('yellow').board.squares[7][0].rv)
+    board.squares[7][0].piece = None
+    board.squares[8][0].piece = board.squares[1][0].piece
+    board.squares[1][0].piece = None
+    enemy = board.squares[8][0].piece
+    enemy.lb = True
+    self.assertIn(Move((8, 0), (7, 0)), game.legal_moves_from((8, 0)))
+    self.assertNotIn(Move((8, 0), (6, 0)), game.legal_moves_from((8, 0)))
+    self.assertTrue(game.apply_move(Move((8, 0), (7, 0))))
+    self.assertTrue(enemy.checked)
+    self.assertFalse(enemy.lb)
+    game.undo()
+    self.assertFalse(enemy.checked)
+    self.assertTrue(enemy.lb)
+
+  def test_zero_day_attack_captures_first_enemy_through_firewall(self):
+    game = self.game()
+    board = game.board
+    board.squares[5][0].piece = board.squares[1][0].piece
+    board.squares[1][0].piece = None
+    board.squares[6][0].fw = FireWall('blue')
+    start = board.squares[8][0].piece
+    self.assertTrue(game.apply_skill('za', (8, 0)))
+    self.assertIs(board.squares[5][0].piece, start)
+    self.assertEqual(game.Yellow.virus_eat, 1)
+    game.undo()
+    self.assertIs(board.squares[8][0].piece, start)
+    self.assertEqual(game.Yellow.virus_eat, 0)
+    self.assertFalse(game.Yellow.skills['za'].used)
+
+  def test_sandbox_can_target_enemy_boost_and_keeps_prior_reveal(self):
+    skills = ('lb', 'fw', 'sb', 'vc', '404')
+    game = self.game(skills, skills)
+    enemy = game.board.squares[1][0].piece
+    enemy.lb = True
+    enemy.checked = True
+    game.Blue.skills['lb'].used = True
+    self.assertTrue(game.apply_skill('sb', (1, 0)))
+    self.assertTrue(enemy.sb)
+    self.assertTrue(enemy.checked)
+    self.assertFalse(enemy.sb_captured)
+    self.assertFalse(game.Blue.skills['lb'].used)
+    game.undo()
+    self.assertTrue(enemy.lb)
+    self.assertFalse(enemy.sb)
+    self.assertTrue(enemy.checked)
+    self.assertTrue(game.Blue.skills['lb'].used)
+
+  def test_rabbit_absorbs_diagonal_boost_and_removes_sandbox(self):
+    skills = ('lb', 'fw', 'rv', 'za', 'sb')
+    game = self.game(skills, skills)
+    board = game.board
+    board.squares[6][0].piece = board.squares[8][0].piece
+    board.squares[8][0].piece = None
+    self.assertTrue(game.apply_skill('rv', (6, 0)))
+    board.squares[6][0].piece = None
+    board.squares[7][0].piece = board.squares[1][0].piece
+    board.squares[1][0].piece = None
+    enemy = board.squares[7][0].piece
+    enemy.sb = True
+    self.assertIn(Move((7, 0), (6, 0)), game.legal_moves_from((7, 0)))
+    self.assertNotIn(Move((7, 0), (6, 1)), game.legal_moves_from((7, 0)))
+    self.assertTrue(game.apply_move(Move((7, 0), (6, 0))))
+    self.assertFalse(enemy.sb)
+    self.assertTrue(enemy.checked)
+    game.undo()
+    self.assertTrue(enemy.sb)
+    self.assertFalse(enemy.checked)
+
+
+if __name__ == '__main__':
+  unittest.main()

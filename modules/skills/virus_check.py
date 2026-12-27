@@ -7,7 +7,7 @@ class VirusCheck(Skill):
       return False
     row, col = target0
     square = game.board.squares[row][col]
-    return square.has_enemy_piece(game.player.color)
+    return square.has_enemy_piece(game.player.color) and not square.piece.sb
 
   def _apply(self, game, target0, target1=None, swap=None):
     row, col = target0

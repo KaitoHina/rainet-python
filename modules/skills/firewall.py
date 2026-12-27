@@ -28,7 +28,9 @@ class FirewallSkill(Skill):
       return bool(self.log) and target0 == self.log[-1]
     return (not self.used and target0 not in NONFWPOS and
             not board.squares[row][col].has_fw() and
-            not board.squares[row][col].has_enemy_piece(player.color))
+            not board.squares[row][col].has_enemy_piece(player.color) and
+            (game.ruleset.firewall_on_piece or
+             not board.squares[row][col].has_piece()))
 
   def _apply(self, game, target0, target1=None, swap=None):
     player = game.player

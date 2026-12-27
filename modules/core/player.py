@@ -1,9 +1,11 @@
 from ..skills import FirewallSkill, LineBoost, Skill404, VirusCheck
+from .rules import resolve_ruleset
 
 
 class Player:
 
-  def __init__(self, color: str, pieceInit: str, name: str=None) -> None:
+  def __init__(self, color: str, pieceInit: str, name: str=None, *,
+               ruleset='classic', selected_skills=None) -> None:
     '''
     ID is sugggested to be less or equal to 7 characters
 
@@ -22,24 +24,31 @@ class Player:
     self.name = color if name is None else name
 
     self.pieceInit = pieceInit
+    self.ruleset = resolve_ruleset(ruleset)
+    self.selected_skills = self.ruleset.select_skills(selected_skills)
 
     self.link_eat = 0
     self.link_enter = 0
     self.virus_eat = 0
     self.virus_enter = 0
     # skill
-    self.skills = {
+    skill_types = {
       'lb': LineBoost(),
       'fw': FirewallSkill(),
       'vc': VirusCheck(),
       '404': Skill404(),
     }
+    if self.ruleset.name == 'modern':
+      from ..skills import RabbitVirus, ZeroDayAttack, SandBox
+      skill_types.update(rv=RabbitVirus(), za=ZeroDayAttack(), sb=SandBox())
+    self.skills = {name: skill_types[name] for name in self.selected_skills}
 
     # server
     self.serverStack = []
 
   def reset(self):
-    self.__init__(self.color, self.pieceInit, self.name)
+    self.__init__(self.color, self.pieceInit, self.name,
+                  ruleset=self.ruleset, selected_skills=self.selected_skills)
 
   def checkPieceInit(self, pieceInit: str):
     if len(pieceInit) != 8 or any(piece not in 'vl' for piece in pieceInit):

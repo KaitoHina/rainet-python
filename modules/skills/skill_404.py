@@ -13,7 +13,8 @@ class Skill404(Skill):
     square1 = board.squares[target1[0]][target1[1]]
     return (not self.used and target0 != target1 and
             square0.has_ally_piece(player.color) and
-            square1.has_ally_piece(player.color))
+            square1.has_ally_piece(player.color) and
+            not square0.piece.sb and not square1.piece.sb)
 
   def _apply(self, game, target0, target1=None, swap=None):
     board = game.board

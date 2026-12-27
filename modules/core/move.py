@@ -65,3 +65,7 @@ class MoveUndo:
   player_virus_eat: int
   player_lb_used: bool
   enemy_lb_used: bool
+  moved_piece_lb: bool = False
+  moved_piece_sb: bool = False
+  moved_piece_sb_captured: bool = False
+  moved_piece_checked: bool = False

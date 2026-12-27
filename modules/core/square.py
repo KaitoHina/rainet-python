@@ -1,7 +1,7 @@
 class Square:
 
   def __init__(self, row:int, col:int, piece:object=None, fw:object=None,
-               exit:object=None, board:object=None) -> None:
+               exit:object=None, board:object=None, rv:object=None) -> None:
     self.row = row
     self.col = col
     self._board = board
@@ -15,6 +15,7 @@ class Square:
     self.fw = fw
 
     self.exit = exit
+    self.rv = rv
     self.boundary = False
 
   @property

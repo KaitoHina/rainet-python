@@ -23,6 +23,9 @@ class Game:
 
     self.Yellow, self.Blue = ((yellow, blue) if yellow.color == 'yellow'
                               else (blue, yellow))
+    if self.Yellow.ruleset != self.Blue.ruleset:
+      raise ValueError('Players must use the same ruleset')
+    self.ruleset = self.Yellow.ruleset
     self.players = [self.Yellow, self.Blue]
     self.player = self.players[(self.turn + 1) % 2]
     self.enemy = self.players[self.turn % 2]
@@ -215,12 +218,18 @@ class Game:
     # snapshots can retain the real kinds of pieces that are now hidden.
     observed.gamelog = {}
     observed._move_history = []
-    observed.Yellow.skills['404'].log.clear()
-    observed.Blue.skills['404'].log.clear()
+    for player in observed.players:
+      if '404' in player.skills:
+        player.skills['404'].log.clear()
+    for row in observed.board.squares:
+      for square in row:
+        if square.rv is not None and square.rv.color != color:
+          square.rv = None
 
     return observed
 
   @staticmethod
   def _hidden_piece(piece):
     """Keep public status flags while removing a piece's private kind."""
-    return Unknown(piece.color, lb=piece.lb, checked=piece.checked)
+    return Unknown(piece.color, lb=piece.lb, checked=piece.checked,
+                   sb=piece.sb, sb_captured=piece.sb_captured)

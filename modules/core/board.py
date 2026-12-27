@@ -86,7 +86,7 @@ class Board:
     return end_square.is_ally_exit(player.color)
 
   def _enter_server(self, player: object, enemy: object, piece: object):
-    if piece.lb:
+    if piece.lb and 'lb' in player.skills:
       player.skills['lb'].used = False
 
     # non lb piece
@@ -96,7 +96,7 @@ class Board:
     enemy.serverStack.append(piece)
 
   def _capture_piece(self, player: object, enemy: object, enemy_piece: object):
-    if enemy_piece.lb:
+    if enemy_piece.lb and 'lb' in enemy.skills:
       enemy.skills['lb'].used = False
 
     if enemy_piece.name == 'link': player.link_eat += 1
@@ -122,8 +122,12 @@ class Board:
       player_virus_enter=player.virus_enter,
       player_link_eat=player.link_eat,
       player_virus_eat=player.virus_eat,
-      player_lb_used=player.skills['lb'].used,
-      enemy_lb_used=enemy.skills['lb'].used,
+      player_lb_used=player.skills['lb'].used if 'lb' in player.skills else False,
+      enemy_lb_used=enemy.skills['lb'].used if 'lb' in enemy.skills else False,
+      moved_piece_lb=piece.lb,
+      moved_piece_sb=piece.sb,
+      moved_piece_sb_captured=piece.sb_captured,
+      moved_piece_checked=piece.checked,
     )
     if enters_server:
       self._enter_server(player, enemy, piece)
@@ -132,6 +136,16 @@ class Board:
 
     start_square.piece = None
     end_square.piece = None if enters_server else piece
+    if not enters_server and end_square.rv is not None:
+      piece.checked = True
+      piece.lb = False
+      piece.sb = False
+      piece.sb_captured = False
+      if 'lb' in player.skills:
+        player.skills['lb'].used = False
+    elif not enters_server and record.captured_piece is not None and piece.sb:
+      piece.checked = True
+      piece.sb_captured = True
     return record
 
   def _undo_move(self, game: object, record: MoveUndo) -> None:
@@ -151,8 +165,14 @@ class Board:
     player.virus_enter = record.player_virus_enter
     player.link_eat = record.player_link_eat
     player.virus_eat = record.player_virus_eat
-    player.skills['lb'].used = record.player_lb_used
-    enemy.skills['lb'].used = record.enemy_lb_used
+    if 'lb' in player.skills:
+      player.skills['lb'].used = record.player_lb_used
+    if 'lb' in enemy.skills:
+      enemy.skills['lb'].used = record.enemy_lb_used
+    record.moved_piece.lb = record.moved_piece_lb
+    record.moved_piece.sb = record.moved_piece_sb
+    record.moved_piece.sb_captured = record.moved_piece_sb_captured
+    record.moved_piece.checked = record.moved_piece_checked
 
   def legal_moves_from(self, start: tuple[int, int]) -> list[Move]:
     """Return legal moves from one occupied square without changing state."""
@@ -172,17 +192,21 @@ class Board:
     return self.on_board(row, col) and self.squares[row][col].can_pass(color)
 
   def _legal_targets(self, piece: object, row: int, col: int):
+    if piece.sb and piece.sb_captured and piece.name == 'virus':
+      return
+    boosted = piece.lb or (piece.sb and not piece.sb_captured)
     for dRow, dCol in ((-1, 0), (1, 0), (0, -1), (0, 1)):
       nearRow, nearCol = row + dRow, col + dCol
       if not self._can_enter(piece.color, nearRow, nearCol):
         continue
       yield nearRow, nearCol
-      if piece.lb and not self.squares[nearRow][nearCol].isBlocked(piece.color):
+      if boosted and not self.squares[nearRow][nearCol].isBlocked(piece.color):
         farRow, farCol = row + 2 * dRow, col + 2 * dCol
         if self._can_enter(piece.color, farRow, farCol):
-          yield farRow, farCol
+          if self.squares[nearRow][nearCol].rv is None:
+            yield farRow, farCol
 
-    if not piece.lb:
+    if not boosted:
       return
     for dRow, dCol in ((-1, 1), (1, 1), (1, -1), (-1, -1)):
       endRow, endCol = row + dRow, col + dCol
@@ -192,7 +216,10 @@ class Board:
       blocked = sum(self.on_board(r, c) and self.squares[r][c].isBlocked(piece.color)
                     for r, c in sides)
       if blocked <= 1:
-        yield endRow, endCol
+        traps = [position for position in sides
+                 if self.squares[position[0]][position[1]].rv is not None
+                 and self._can_enter(piece.color, *position)]
+        yield traps[0] if traps else (endRow, endCol)
 
   # other method
   def on_board(self, row, col) -> bool:

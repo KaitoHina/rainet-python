@@ -10,7 +10,8 @@ class LineBoost(Skill):
     if self.used:
       return board.line_boost_position(player.color) == target0
     row, col = target0
-    return board.squares[row][col].has_ally_piece(player.color)
+    square = board.squares[row][col]
+    return square.has_ally_piece(player.color) and not square.piece.sb
 
   def _apply(self, game, target0, target1=None, swap=None):
     player = game.player
