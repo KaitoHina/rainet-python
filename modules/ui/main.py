@@ -140,9 +140,6 @@ class Main:
       if game.whichSkill == '404':
         target1 = self._skill_target_position(skill_choice[2])
         game.skillUsed = game.apply_skill('404', target0, target1, skill_choice[3])
-      elif game.whichSkill == 'za':
-        target1 = self._skill_target_position(skill_choice[2])
-        game.skillUsed = game.apply_skill('za', target0, target1)
       else:
         game.skillUsed = game.apply_skill(game.whichSkill, target0)
       game.whichSkill = None
@@ -178,7 +175,13 @@ class Main:
       game.animate = False
       game.moveMade = False
     elif game.skillUsed:
+      # apply_skill advances the turn; the player who just used ZA is enemy.
+      if game.animate and game.gamelog.get(game.turn - 1) == 'za':
+        record = game.enemy.skills['za'].log[-1]
+        game.animateMove(self.screen, record.move, record.moved_piece,
+                         rush=True)
       game.whichSkill = None
       game.useSkill = False
       game.undoSkill = False
       game.skillUsed = False
+      game.animate = False

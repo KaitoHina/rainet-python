@@ -4,19 +4,12 @@ from .base import Skill
 
 
 class ZeroDayAttack(Skill):
-  def _destination(self, game, start, target=None):
+  def _destination(self, game, start):
     board = game.board
     row, col = start
     direction = -1 if game.player.color == 'yellow' else 1
-    if target is not None:
-      if (not self.valid_position(game, target) or target[1] != col or
-          not 1 <= (target[0] - row) * direction <= 3):
-        return None
-      limit = (target[0] - row) * direction
-    else:
-      limit = 3
     destination = None
-    for distance in range(1, limit + 1):
+    for distance in range(1, 4):
       next_row = row + direction * distance
       if not board.on_board(next_row, col):
         break
@@ -28,19 +21,23 @@ class ZeroDayAttack(Skill):
       destination = (next_row, col)
       if square.has_enemy_piece(game.player.color) or square.is_ally_exit(game.player.color):
         break
-    return destination if target is None or destination == tuple(target) else None
+    return destination
 
   def is_legal(self, game, target0, target1=None, swap=None):
     if self.used or not self.valid_position(game, target0):
       return False
     square = game.board.squares[target0[0]][target0[1]]
+    destination = self._destination(game, target0)
     return (square.has_ally_piece(game.player.color) and
-            self._destination(game, target0, target1) is not None)
+            destination is not None and
+            (target1 is None or
+             (self.valid_position(game, target1) and
+              tuple(target1) == destination)))
 
   def _apply(self, game, target0, target1=None, swap=None):
     from ..core.move import Move
 
-    destination = self._destination(game, target0, target1)
+    destination = self._destination(game, target0)
     record = game.board._apply_move(
       game, Move(target0, destination), rabbit_absorb=False)
     self.log.append(record)

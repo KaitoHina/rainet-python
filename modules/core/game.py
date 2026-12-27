@@ -148,7 +148,10 @@ class Game:
     if not skill.use(self, target0, target1, swap):
       return False
 
-    targets = str(target0) if target1 is None else f'{target0} and {target1}'
+    if which == 'za':
+      targets = skill.log[-1].move.coordinate_label
+    else:
+      targets = str(target0) if target1 is None else f'{target0} and {target1}'
     self.message = f'{self.player.name} Used: {which} in {targets}'
     self.gamelog[self.turn] = which
     self.next_player()

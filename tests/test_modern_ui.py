@@ -64,9 +64,10 @@ def exercise_skill_bar():
 
   main.human_input.handle_click((670, 698), 'yellow')  # ZA
   main.human_input.handle_click((40, 663), 'yellow')   # a1
-  main.human_input.handle_click((40, 523), 'yellow')   # a3
-  assert game.board.squares[6][0].piece is not None
+  assert game.board.squares[5][0].piece is not None
   assert game.Yellow.skills['za'].used
+  main._finish_action()
+  assert not game.animate
   game.DrawGameState(main.screen)
 
 

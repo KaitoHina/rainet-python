@@ -63,7 +63,7 @@ class AiPolicyTests(unittest.TestCase):
     self.assertEqual(game.legal_moves(), [])
     self.assertIsNone(game.winner())
     decision = ai.decision(game)
-    self.assertEqual(decision['skill'], ['za', (8, 0), (6, 0)])
+    self.assertEqual(decision['skill'], ['za', (8, 0)])
     self.assertTrue(game.apply_skill(*decision['skill']))
     self.assertTrue(game.Yellow.skills['za'].used)
 
@@ -77,7 +77,7 @@ class AiPolicyTests(unittest.TestCase):
 
     self.assertTrue(game.legal_moves())
     decision = ai.decision(game)
-    self.assertEqual(decision['skill'], ['za', (8, 0), (6, 0)])
+    self.assertEqual(decision['skill'], ['za', (8, 0)])
     self.assertTrue(game.apply_skill(*decision['skill']))
     self.assertEqual(game.Yellow.link_eat, 1)
 

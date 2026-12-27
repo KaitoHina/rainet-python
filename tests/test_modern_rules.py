@@ -91,6 +91,18 @@ class ModernRulesTests(unittest.TestCase):
     self.assertEqual(game.Yellow.virus_eat, 0)
     self.assertFalse(game.Yellow.skills['za'].used)
 
+  def test_zero_day_auto_rushes_three_squares_without_target_click(self):
+    game = self.game()
+    piece = game.board.squares[8][0].piece
+    self.assertTrue(game.is_skill_legal('za', (8, 0)))
+    self.assertFalse(game.is_skill_legal('za', (8, 0), (7, 0)))
+    self.assertFalse(game.apply_skill('za', (8, 0), (7, 0)))
+    self.assertTrue(game.apply_skill('za', (8, 0)))
+    self.assertIs(game.board.squares[5][0].piece, piece)
+    self.assertIn('a1 → a4', game.message)
+    game.undo()
+    self.assertIs(game.board.squares[8][0].piece, piece)
+
   def test_sandbox_can_target_enemy_boost_and_keeps_prior_reveal(self):
     skills = ('lb', 'fw', 'sb', 'vc', '404')
     game = self.game(skills, skills)
@@ -144,7 +156,7 @@ class ModernRulesTests(unittest.TestCase):
     self.assertEqual(game.legal_moves(), [])
     self.assertTrue(game.is_skill_legal('za', (8, 0), (6, 0)))
     self.assertIsNone(game.winner())
-    self.assertTrue(game.apply_skill('za', (8, 0), (6, 0)))
+    self.assertTrue(game.apply_skill('za', (8, 0)))
     self.assertIs(game.board.squares[6][0].piece, locked)
     self.assertEqual(game.Yellow.virus_eat, 1)
     game.undo()

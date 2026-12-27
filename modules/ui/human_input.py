@@ -52,7 +52,7 @@ class HumanInput:
           '404': 'Select 2 ally pieces to swap',
           'rv': 'Select an ally piece to place Rabbit Virus',
           'sb': 'Select a piece with LB to use Sand Box',
-          'za': 'Select your piece, then a forward destination (1-3 squares)',
+          'za': 'Select your piece to rush forward up to 3 squares',
         }[game.whichSkill]
       return True
 
@@ -62,24 +62,16 @@ class HumanInput:
       return True
 
     clicker.savePlayerClicks(row, col)
-    if game.whichSkill not in ('404', 'za'):
+    if game.whichSkill != '404':
       game.skillUsed = game.apply_skill(game.whichSkill, board_pos)
       clicker.claerPlayerClicks()
       if not game.skillUsed:
         self._cancel_skill()
+      elif game.whichSkill == 'za':
+        game.animate = True
       return True
 
     clicks = clicker.playerClicks
-    if game.whichSkill == 'za':
-      if len(clicks) == 1:
-        if not game.board.squares[row][col].has_ally_piece(game.player.color):
-          self._cancel_skill()
-        return True
-      game.skillUsed = game.apply_skill('za', clicks[0], clicks[1])
-      clicker.claerPlayerClicks()
-      if not game.skillUsed:
-        self._cancel_skill()
-      return True
     if len(clicks) == 1:
       return True
     if len(clicks) == 2:

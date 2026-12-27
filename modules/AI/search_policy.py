@@ -133,8 +133,8 @@ class SearchPolicy:
             candidates.append((priority, distance, start, end))
     if not candidates:
       return None
-    _, _, start, end = max(candidates)
-    return ['za', start, end]
+    _, _, start, _ = max(candidates)
+    return ['za', start]
 
   def find_best_move(self, player, game):
     self.counter = 0
