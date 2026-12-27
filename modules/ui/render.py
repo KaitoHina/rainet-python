@@ -52,6 +52,8 @@ class RenderGame(Game):
     IMAGES['LB'].set_alpha(170)
     IMAGES['checked'].convert()
     IMAGES['checked'].set_alpha(150)
+    IMAGES['za_particle'] = py.image.load(
+      'assets/reference_apk/particle_zda.png').convert_alpha()
 
     # init skills' image
     for player in self.players:
@@ -60,6 +62,10 @@ class RenderGame(Game):
         if key in IMAGES:
           continue
         path = f'assets/images/{key}.png'
+        modern_cards = {'za': 'zeroDayAttack', 'sb': 'sandbox'}
+        if skill in modern_cards:
+          prefix = 'G' if player.color == 'yellow' else 'B'
+          path = f'assets/reference_apk/{prefix}{modern_cards[skill]}.png'
         if os.path.exists(path):
           IMAGES[key] = py.transform.scale(py.image.load(path),
                                            (PIECE_SIZE, PIECE_SIZE))
@@ -368,6 +374,9 @@ class RenderGame(Game):
       if rush:
         glow = py.Surface((750, HEIGHT), py.SRCALPHA)
         center = (int(64+c*SQ_SIZE), int(130+r*SQ_SIZE))
+        particle = py.transform.smoothscale(IMAGES['za_particle'], (82, 82))
+        particle.set_alpha(140)
+        surface.blit(particle, particle.get_rect(center=center))
         py.draw.circle(glow, (255, 197, 53, 88), center, 37, 5)
         surface.blit(glow, (0, 0))
       self.drawText(surface, self.message)

@@ -1,0 +1,12 @@
+# APK 圖像參考
+
+這些 PNG 從使用者提供的 `雷net·ai测试版20261124b.apk.1` 中的 Unity `Texture2D` 匯出。`G`、`B` 分別是黃、藍卡面；原始物件名稱保留在檔名中。只匯出圖像，未匯出 APK 的音訊。
+
+- `GzeroDayAttack`／`BzeroDayAttack`：ZA 技能卡。
+- `Gsandbox`／`Bsandbox`：SB 技能卡。
+- `GwormDiffusion`／`BwormDiffusion`、`Grandomverification`／`Brandomverification`：保留原名供核對技能對應，目前未當作 RV 卡面使用。
+- `particle_zda`、`particle_rv` 等：特效使用的靜態粒子貼圖，並非完整動畫。
+- `sandboxLock`、`sandboxUnlock`、`sandboxTag`、`vc_tag`：狀態標記圖。
+- `contact-sheet.png`：方便檢視上述貼圖的縮圖索引。
+
+APK 中的 `Tex1` 圖集與專案既有 `assets/images/Tex1.png` 像素相同，因此沒有重複加入。
