@@ -26,15 +26,14 @@ def main():
     args.skills.lower().split(',') if args.skills else None)
   yellow_setup = random.choice(battleArraies)
   blue_setup = random.choice(battleArraies)
-  shared = {'ruleset': ruleset, 'selected_skills': selected}
-  yellow = Player('yellow', yellow_setup, name='Yellow', **shared)
+  yellow = Player(ruleset, 'Yellow', 'yellow', yellow_setup, selected)
   if args.opponent == 'human':
-    blue = Player('blue', blue_setup, name='Blue', **shared)
+    blue = Player(ruleset, 'Blue', 'blue', blue_setup, selected)
   elif args.opponent == 'random':
-    blue = RamdomMove('blue', blue_setup, name='Random', **shared)
+    blue = RamdomMove(ruleset, 'Random', 'blue', blue_setup, selected)
   else:
-    blue = Recursion('blue', blue_setup, name='Recursion',
-                     depth=args.depth, **shared)
+    blue = Recursion(ruleset, 'Recursion', 'blue', blue_setup, selected,
+                     depth=args.depth)
   Main(yellow, blue, view='yellow').Gback()
 
 

@@ -43,6 +43,13 @@ python -m tools.play --ruleset modern --skills lb,fw,rv,za,sb --opponent random
 
 `--opponent human` 是 PvP，`recursion` 或 `random` 是 PvE。未指定時為 `classic` 與 `recursion`。`--skills` 是雙方共同選用的五技能組；在程式中建立 `Player` 時也能讓雙方各選不同的五個技能。
 
+建立玩家時的參數依序為 `ruleset, name, color, pieceInit, selected_skills`；`selected_skills` 可省略，名稱不需要時傳入 `None`。例如：
+
+```python
+yellow = Player('modern', 'Okabe', 'yellow', 'llllvvvv')
+blue = Recursion('modern', 'Daru', 'blue', 'vvvvllll', depth=2)
+```
+
 測試（含無視窗的 pygame 操作）：
 
 ```bash

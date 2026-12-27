@@ -9,7 +9,7 @@ from modules.core.player import Player
 
 class GameApiTests(unittest.TestCase):
   def make_game(self):
-    return Game(Player('yellow', 'vvvvllll'), Player('blue', 'vvvvllll'))
+    return Game(Player('classic', None, 'yellow', 'vvvvllll'), Player('classic', None, 'blue', 'vvvvllll'))
 
   def test_apply_move_accepts_legal_current_player_move(self):
     game = self.make_game()

@@ -16,7 +16,7 @@ class RandomStateTests(unittest.TestCase):
       from modules.ui.main import Main
       from modules.ui.render import RenderGame
 
-    game = RenderGame(Player('yellow', 'vvvvllll'), Player('blue', 'vvvvllll'))
+    game = RenderGame(Player('classic', None, 'yellow', 'vvvvllll'), Player('classic', None, 'blue', 'vvvvllll'))
     original_state = random.getstate()
     self.addCleanup(random.setstate, original_state)
     random.seed(12345)

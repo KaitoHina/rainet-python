@@ -14,27 +14,27 @@ from modules.core.utils import score_board
 
 class CoreTests(unittest.TestCase):
   def test_player_setup_and_default_name(self):
-    player = Player('yellow', 'vvvvllll')
+    player = Player('classic', None, 'yellow', 'vvvvllll')
     self.assertEqual(player.name, 'yellow')
     for setup in ('xvvvvllll', 'vvvvllllx', 'vvvlllll', 'VVVVllll'):
       with self.subTest(setup=setup), self.assertRaises(ValueError):
-        Player('yellow', setup)
+        Player('classic', None, 'yellow', setup)
     with self.assertRaises(ValueError):
-      Player('red', 'vvvvllll')
+      Player('classic', None, 'red', 'vvvvllll')
 
   def test_game_initializes_players_by_color(self):
-    yellow = Player('yellow', 'vvvvllll')
-    blue = Player('blue', 'llllvvvv')
+    yellow = Player('classic', None, 'yellow', 'vvvvllll')
+    blue = Player('classic', None, 'blue', 'llllvvvv')
     game = Game(blue, yellow)
     self.assertIs(game.Yellow, yellow)
     self.assertIs(game.Blue, blue)
     self.assertEqual(game.board.squares[8][0].piece.name, 'virus')
     self.assertEqual(game.board.squares[1][0].piece.name, 'link')
     with self.assertRaises(ValueError):
-      Game(yellow, Player('yellow', 'llllvvvv'))
+      Game(yellow, Player('classic', None, 'yellow', 'llllvvvv'))
 
   def test_move_generation_undo_and_no_move_outcome(self):
-    game = Game(Player('yellow', 'vvvvllll'), Player('blue', 'vvvvllll'))
+    game = Game(Player('classic', None, 'yellow', 'vvvvllll'), Player('classic', None, 'blue', 'vvvvllll'))
     moves = game.legal_moves()
     piece = game.board.squares[moves[0].start_row][moves[0].start_col].piece
     self.assertFalse(hasattr(piece, 'moves'))
@@ -82,22 +82,22 @@ class CoreTests(unittest.TestCase):
                ('vc', ((1, 0),)), ('404', ((8, 0), (8, 1), True)))
     for skill, targets in actions:
       with self.subTest(skill=skill):
-        game = Game(Player('yellow', 'vvvvllll'), Player('blue', 'vvvvllll'))
+        game = Game(Player('classic', None, 'yellow', 'vvvvllll'), Player('classic', None, 'blue', 'vvvvllll'))
         self.assertTrue(game.apply_skill(skill, *targets))
         game.undo()
         self.assertEqual(game.turn, 1)
         self.assertFalse(game.Yellow.skills[skill].used)
         self.assertFalse(game.gamelog)
-    game = Game(Player('yellow', 'vvvvllll'), Player('blue', 'vvvvllll'))
+    game = Game(Player('classic', None, 'yellow', 'vvvvllll'), Player('classic', None, 'blue', 'vvvvllll'))
     self.assertTrue(game.apply_skill('fw', (5, 0)))
     self.assertFalse(game.apply_skill('fw', (5, 0)))
     self.assertEqual(game.board.squares[5][0].fw.color, 'yellow')
-    game = Game(Player('yellow', 'vvvvllll'), Player('blue', 'vvvvllll'))
+    game = Game(Player('classic', None, 'yellow', 'vvvvllll'), Player('classic', None, 'blue', 'vvvvllll'))
     self.assertFalse(game.apply_skill('404', (8, 0), (8, 0), True))
     self.assertFalse(game.apply_skill('404', (8, 0)))
 
   def test_skills_belong_to_each_player_and_reset(self):
-    game = Game(Player('yellow', 'vvvvllll'), Player('blue', 'vvvvllll'))
+    game = Game(Player('classic', None, 'yellow', 'vvvvllll'), Player('classic', None, 'blue', 'vvvvllll'))
     yellow_lb = game.Yellow.skills['lb']
     self.assertIsNot(yellow_lb, game.Blue.skills['lb'])
     self.assertTrue(game.apply_skill('lb', (8, 0)))
@@ -111,7 +111,7 @@ class CoreTests(unittest.TestCase):
     self.assertFalse(game.Yellow.skills['lb'].used)
 
   def test_line_boost_state_survives_capture_and_server_undo(self):
-    game = Game(Player('yellow', 'vvvvllll'), Player('blue', 'vvvvllll'))
+    game = Game(Player('classic', None, 'yellow', 'vvvvllll'), Player('classic', None, 'blue', 'vvvvllll'))
     yellow_piece = game.board.squares[8][0].piece
     blue_piece = game.board.squares[1][0].piece
     game.board.squares[8][0].piece = None
@@ -129,7 +129,7 @@ class CoreTests(unittest.TestCase):
     self.assertTrue(game.Yellow.skills['lb'].used)
     self.assertTrue(game.board.squares[5][3].piece.lb)
 
-    game = Game(Player('yellow', 'vvvvllll'), Player('blue', 'vvvvllll'))
+    game = Game(Player('classic', None, 'yellow', 'vvvvllll'), Player('classic', None, 'blue', 'vvvvllll'))
     piece = game.board.squares[8][0].piece
     game.board.squares[8][0].piece = None
     game.board.squares[1][3].piece = piece
@@ -143,7 +143,7 @@ class CoreTests(unittest.TestCase):
     self.assertIs(game.board.squares[1][3].piece, piece)
 
   def test_firewall_toggle_and_undo(self):
-    game = Game(Player('yellow', 'vvvvllll'), Player('blue', 'vvvvllll'))
+    game = Game(Player('classic', None, 'yellow', 'vvvvllll'), Player('classic', None, 'blue', 'vvvvllll'))
     self.assertTrue(game.apply_skill('fw', (5, 0)))
     self.assertTrue(game.apply_skill('lb', (1, 0)))
     self.assertTrue(game.apply_skill('fw', (5, 0)))
@@ -158,7 +158,7 @@ class CoreTests(unittest.TestCase):
     self.assertFalse(game.gamelog)
 
   def test_404_undo_restores_piece_status(self):
-    game = Game(Player('yellow', 'vvvvllll'), Player('blue', 'vvvvllll'))
+    game = Game(Player('classic', None, 'yellow', 'vvvvllll'), Player('classic', None, 'blue', 'vvvvllll'))
     first = game.board.squares[8][0].piece
     second = game.board.squares[8][5].piece
     first.lb = True
@@ -175,7 +175,7 @@ class CoreTests(unittest.TestCase):
     self.assertEqual(restored_second.name, 'link')
     self.assertTrue(restored_second.checked)
 
-    game = Game(Player('yellow', 'vvvvllll'), Player('blue', 'vvvvllll'))
+    game = Game(Player('classic', None, 'yellow', 'vvvvllll'), Player('classic', None, 'blue', 'vvvvllll'))
     original_first = game.board.squares[8][0].piece
     original_second = game.board.squares[8][5].piece
     original_second.checked = True
@@ -187,9 +187,9 @@ class CoreTests(unittest.TestCase):
     self.assertTrue(game.board.squares[8][5].piece.checked)
 
   def test_ai_handles_immobile_pieces_and_terminal_positions(self):
-    ai = RamdomMove('yellow', 'vvvvllll')
+    ai = RamdomMove('classic', 'Random', 'yellow', 'vvvvllll')
     immobile, mobile = Link('yellow'), Virus('yellow')
-    game = Game(Player('yellow', 'vvvvllll'), Player('blue', 'vvvvllll'))
+    game = Game(Player('classic', None, 'yellow', 'vvvvllll'), Player('classic', None, 'blue', 'vvvvllll'))
     for row in game.board.squares:
       for square in row:
         square.piece = None
@@ -199,13 +199,13 @@ class CoreTests(unittest.TestCase):
                   valid_moves[0])
     self.assertIsNone(ai.findMoveToExit(game, [], [immobile]))
 
-    search = Recursion('yellow', 'vvvvllll', depth=1)
-    game = Game(search, Player('blue', 'vvvvllll'))
+    search = Recursion('classic', 'Null', 'yellow', 'vvvvllll', depth=1)
+    game = Game(search, Player('classic', None, 'blue', 'vvvvllll'))
     with patch.object(game, 'legal_moves', return_value=[]):
       self.assertEqual(search.findBestMove(game), float('-inf'))
 
   def test_board_score_is_repeatable_without_changing_state(self):
-    game = Game(Player('yellow', 'vvvvllll'), Player('blue', 'llllvvvv'))
+    game = Game(Player('classic', None, 'yellow', 'vvvvllll'), Player('classic', None, 'blue', 'llllvvvv'))
     next(piece for piece in game.board.pieces_for('blue')
          if piece.name == 'link').checked = True
     before = (game.board.occupied_mask, game.turn, game.player.color)
@@ -215,14 +215,14 @@ class CoreTests(unittest.TestCase):
                      before)
 
   def test_unknown_server_piece_uses_neutral_expected_score(self):
-    game = Game(Player('yellow', 'vvvvllll'), Player('blue', 'llllvvvv'))
+    game = Game(Player('classic', None, 'yellow', 'vvvvllll'), Player('classic', None, 'blue', 'llllvvvv'))
     baseline = score_board(game)
     game.player.serverStack.append(Unknown('blue'))
 
     self.assertEqual(score_board(game) - baseline, -7.5)
 
   def test_score_board_returns_terminal_score_for_server_win(self):
-    game = Game(Player('yellow', 'vvvvllll'), Player('blue', 'llllvvvv'))
+    game = Game(Player('classic', None, 'yellow', 'vvvvllll'), Player('classic', None, 'blue', 'llllvvvv'))
     game.Yellow.link_enter = 4
 
     self.assertEqual(score_board(game), float('inf'))
@@ -237,16 +237,16 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(formation.count('l'), 4)
 
   def test_search_scores_winner_by_identity(self):
-    search = Recursion('yellow', 'vvvvllll', name='same', depth=1)
-    game = Game(search, Player('blue', 'vvvvllll', name='same'))
+    search = Recursion('classic', 'same', 'yellow', 'vvvvllll', depth=1)
+    game = Game(search, Player('classic', 'same', 'blue', 'vvvvllll'))
     game.Yellow.virus_eat = 4
     self.assertIs(game.winner(), game.Blue)
     self.assertEqual(game.check_game_over(), 'same')
     self.assertEqual(search.SearchAlphaBeta(game, 1, float('-inf'), float('inf')),
                      float('-inf'))
 
-    search = Recursion('yellow', 'vvvvllll', name='AI', depth=1)
-    game = Game(search, Player('blue', 'vvvvllll', name='Human'))
+    search = Recursion('classic', 'AI', 'yellow', 'vvvvllll', depth=1)
+    game = Game(search, Player('classic', 'Human', 'blue', 'vvvvllll'))
     game.Yellow.link_eat = 4
     self.assertIs(game.winner(), game.Yellow)
     self.assertEqual(game.check_game_over(), 'AI')

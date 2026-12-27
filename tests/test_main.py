@@ -23,8 +23,8 @@ def make_input(yellow, blue, view='yellow'):
 
 class HumanInputTests(unittest.TestCase):
   def test_piece_click_uses_game_move_entrypoint(self):
-    controller = make_input(Player('yellow', 'vvvvllll'),
-                            Player('blue', 'vvvvllll'))
+    controller = make_input(Player('classic', None, 'yellow', 'vvvvllll'),
+                            Player('classic', None, 'blue', 'vvvvllll'))
 
     controller.handle_click((40, 663), 'yellow')
     with patch.object(controller.game, 'apply_move',
@@ -36,8 +36,8 @@ class HumanInputTests(unittest.TestCase):
     self.assertEqual(controller.game.turn, 2)
 
   def test_mouse_input_stops_when_turn_passes_to_ai(self):
-    controller = make_input(Player('yellow', 'vvvvllll'),
-                            Recursion('blue', 'vvvvllll', depth=1))
+    controller = make_input(Player('classic', None, 'yellow', 'vvvvllll'),
+                            Recursion('classic', 'Null', 'blue', 'vvvvllll', depth=1))
     controller.handle_click((40, 663), 'yellow')  # yellow piece at (8, 0)
     controller.handle_click((40, 593), 'yellow')  # legal move to (7, 0)
     self.assertEqual(controller.game.turn, 2)
@@ -47,8 +47,8 @@ class HumanInputTests(unittest.TestCase):
     self.assertEqual(controller.game.turn, 2)
 
   def test_blue_view_404_uses_screen_choice(self):
-    controller = make_input(Player('yellow', 'vvvvllll'),
-                            Player('blue', 'vvvvllll'), view='blue')
+    controller = make_input(Player('classic', None, 'yellow', 'vvvvllll'),
+                            Player('classic', None, 'blue', 'vvvvllll'), view='blue')
     controller.game.next_player()
     controller.game.useSkill = True
     controller.game.whichSkill = '404'

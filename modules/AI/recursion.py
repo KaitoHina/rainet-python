@@ -3,10 +3,9 @@ from .search_policy import SearchPolicy
 
 class Recursion(Player):
   
-  def __init__(self, color: str, pieceInit: str, name='Null', depth: int=7,
-               *, ruleset='classic', selected_skills=None) -> None:
-    super().__init__(color, pieceInit, name, ruleset=ruleset,
-                     selected_skills=selected_skills)
+  def __init__(self, ruleset, name: str | None, color: str,
+               pieceInit: str, selected_skills=None, *, depth: int=7) -> None:
+    super().__init__(ruleset, name, color, pieceInit, selected_skills)
     self.isHuman = False
     self.policy = SearchPolicy(depth)
 
@@ -36,8 +35,8 @@ class Recursion(Player):
     self.policy.counter = value
     
   def reset(self):
-    self.__init__(self.color, self.pieceInit, self.name, self.DEPTH,
-                  ruleset=self.ruleset, selected_skills=self.selected_skills)
+    self.__init__(self.ruleset, self.name, self.color, self.pieceInit,
+                  self.selected_skills, depth=self.DEPTH)
   
   def randomPiece(self, allyPieces, virusProb):
     return self.policy.random_piece(allyPieces, virusProb)

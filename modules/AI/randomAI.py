@@ -4,11 +4,10 @@ from ..core.player import Player
 from .random_policy import RandomPolicy
 
 class RamdomMove(Player):
-  def __init__(self, color: str, pieceInit: str, name='Random', 
-               mode: Literal['Exit', 'Random']='Exit', virusProb=0.3,
-               *, ruleset='classic', selected_skills=None) -> None:
-    super().__init__(color, pieceInit, name, ruleset=ruleset,
-                     selected_skills=selected_skills)
+  def __init__(self, ruleset, name: str | None, color: str,
+               pieceInit: str, selected_skills=None, *,
+               mode: Literal['Exit', 'Random']='Exit', virusProb=0.3) -> None:
+    super().__init__(ruleset, name, color, pieceInit, selected_skills)
     self.isHuman = False
     self.policy = RandomPolicy(mode, virusProb)
 
@@ -40,9 +39,9 @@ class RamdomMove(Player):
     self.policy.set_link_prob(value)
     
   def reset(self):
-    self.__init__(self.color, self.pieceInit, self.name, self.mode,
-                  virusProb=self.virusProb, ruleset=self.ruleset,
-                  selected_skills=self.selected_skills)
+    self.__init__(self.ruleset, self.name, self.color, self.pieceInit,
+                  self.selected_skills, mode=self.mode,
+                  virusProb=self.virusProb)
     
   def setVirusProb(self, virusProb):
     self.policy.set_virus_prob(virusProb)

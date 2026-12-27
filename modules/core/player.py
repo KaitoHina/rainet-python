@@ -4,8 +4,8 @@ from .rules import resolve_ruleset
 
 class Player:
 
-  def __init__(self, color: str, pieceInit: str, name: str=None, *,
-               ruleset='classic', selected_skills=None) -> None:
+  def __init__(self, ruleset, name: str | None, color: str,
+               pieceInit: str, selected_skills=None) -> None:
     '''
     ID is sugggested to be less or equal to 7 characters
 
@@ -47,8 +47,8 @@ class Player:
     self.serverStack = []
 
   def reset(self):
-    self.__init__(self.color, self.pieceInit, self.name,
-                  ruleset=self.ruleset, selected_skills=self.selected_skills)
+    self.__init__(self.ruleset, self.name, self.color, self.pieceInit,
+                  self.selected_skills)
 
   def checkPieceInit(self, pieceInit: str):
     if len(pieceInit) != 8 or any(piece not in 'vl' for piece in pieceInit):

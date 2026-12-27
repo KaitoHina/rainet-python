@@ -11,7 +11,7 @@ class SkillStructureTests(unittest.TestCase):
     with self.assertRaises(TypeError):
       Skill()
 
-    player = Player('yellow', 'vvvvllll')
+    player = Player('classic', None, 'yellow', 'vvvvllll')
     self.assertEqual(set(player.skills), {'lb', 'fw', 'vc', '404'})
     for skill in player.skills.values():
       with self.subTest(skill=type(skill).__name__):
@@ -20,7 +20,7 @@ class SkillStructureTests(unittest.TestCase):
         self.assertEqual(skill.log, [])
 
   def test_line_boost_can_only_be_removed_from_its_piece(self):
-    game = Game(Player('yellow', 'vvvvllll'), Player('blue', 'vvvvllll'))
+    game = Game(Player('classic', None, 'yellow', 'vvvvllll'), Player('classic', None, 'blue', 'vvvvllll'))
     self.assertTrue(game.apply_skill('lb', (8, 0)))
     game.apply_move(game.legal_moves()[0])
 
@@ -28,7 +28,7 @@ class SkillStructureTests(unittest.TestCase):
     self.assertTrue(game.is_skill_legal('lb', (8, 0)))
 
   def test_404_rejects_non_boolean_swap_values(self):
-    game = Game(Player('yellow', 'vvvvllll'), Player('blue', 'vvvvllll'))
+    game = Game(Player('classic', None, 'yellow', 'vvvvllll'), Player('classic', None, 'blue', 'vvvvllll'))
     before = game.board.squares[8][0].piece
 
     self.assertFalse(game.is_skill_legal('404', (8, 0), (8, 1), 'false'))
@@ -38,8 +38,8 @@ class SkillStructureTests(unittest.TestCase):
   def test_404_undo_preserves_pieces_used_by_earlier_moves(self):
     for swap in (False, True):
       with self.subTest(swap=swap):
-        game = Game(Player('yellow', 'vvvvllll'),
-                    Player('blue', 'llllvvvv'))
+        game = Game(Player('classic', None, 'yellow', 'vvvvllll'),
+                    Player('classic', None, 'blue', 'llllvvvv'))
         piece = game.board.squares[8][5].piece
         move = Move((8, 5), (8, 4))
         self.assertIn(move, game.legal_moves())

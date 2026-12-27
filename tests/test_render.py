@@ -15,7 +15,7 @@ class RenderTests(unittest.TestCase):
 
     for entering_server in (False, True):
       with self.subTest(entering_server=entering_server):
-        game = RenderGame(Player('yellow', 'vvvvllll'), Player('blue', 'vvvvllll'))
+        game = RenderGame(Player('classic', None, 'yellow', 'vvvvllll'), Player('classic', None, 'blue', 'vvvvllll'))
         if entering_server:
           piece = Link('yellow')
           start = game.board.squares[1][3]

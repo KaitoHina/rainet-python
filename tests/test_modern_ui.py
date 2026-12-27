@@ -45,8 +45,8 @@ def exercise_skill_bar():
   from modules.core.player import Player
   from modules.ui.main import Main
 
-  main = Main(Player('yellow', 'llllvvvv', ruleset='modern'),
-              Player('blue', 'vvvvllll', ruleset='modern'),
+  main = Main(Player('modern', None, 'yellow', 'llllvvvv'),
+              Player('modern', None, 'blue', 'vvvvllll'),
               view='yellow')
   game = main.game
   main.human_input.handle_click((670, 488), 'yellow')  # LB
@@ -76,8 +76,8 @@ def exercise_wall_and_log():
   from modules.core.player import Player
   from modules.ui.main import Main
 
-  main = Main(Player('yellow', 'llllvvvv', ruleset='modern'),
-              Player('blue', 'vvvvllll', ruleset='modern'),
+  main = Main(Player('modern', None, 'yellow', 'llllvvvv'),
+              Player('modern', None, 'blue', 'vvvvllll'),
               view='yellow')
   game = main.game
   game.DrawGameState(main.screen)
@@ -106,8 +106,8 @@ def exercise_ai_zero_day():
   from modules.core.player import Player
   from modules.ui.main import Main
 
-  main = Main(Recursion('yellow', 'llllvvvv', depth=1, ruleset='modern'),
-              Player('blue', 'vvvvllll', ruleset='modern'), view='yellow')
+  main = Main(Recursion('modern', 'Null', 'yellow', 'llllvvvv', depth=1),
+              Player('modern', None, 'blue', 'vvvvllll'), view='yellow')
   game = main.game
   for row in game.board.squares:
     for square in row:

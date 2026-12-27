@@ -10,23 +10,20 @@ from modules.skills.firewall import FireWall
 class ModernRulesTests(unittest.TestCase):
   def game(self, yellow_skills=None, blue_skills=None):
     return Game(
-      Player('yellow', 'llllvvvv', ruleset='modern',
-             selected_skills=yellow_skills),
-      Player('blue', 'vvvvllll', ruleset='modern',
-             selected_skills=blue_skills),
+      Player('modern', None, 'yellow', 'llllvvvv', selected_skills=yellow_skills),
+      Player('modern', None, 'blue', 'vvvvllll', selected_skills=blue_skills),
     )
 
   def test_selection_and_firewall_versions(self):
     game = self.game()
     self.assertEqual(set(game.Yellow.skills), {'lb', 'fw', 'sb', 'za', '404'})
     self.assertTrue(game.is_skill_legal('fw', (8, 0)))
-    classic = Game(Player('yellow', 'llllvvvv'),
-                   Player('blue', 'vvvvllll'))
+    classic = Game(Player('classic', None, 'yellow', 'llllvvvv'),
+                   Player('classic', None, 'blue', 'vvvvllll'))
     self.assertFalse(classic.is_skill_legal('fw', (8, 0)))
     self.assertTrue(classic.is_skill_legal('fw', (5, 0)))
     with self.assertRaises(ValueError):
-      Player('yellow', 'llllvvvv', ruleset='modern',
-             selected_skills=['lb'] * 5)
+      Player('modern', None, 'yellow', 'llllvvvv', selected_skills=['lb'] * 5)
 
   def test_sandbox_consumes_boost_and_limits_piece_after_capture(self):
     game = self.game()

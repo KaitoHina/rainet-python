@@ -9,8 +9,8 @@ from modules.core.player import Player
 
 class ObservationTests(unittest.TestCase):
   def make_game(self):
-    return Game(Player('yellow', 'vvvvllll'),
-                Player('blue', 'llllvvvv'))
+    return Game(Player('classic', None, 'yellow', 'vvvvllll'),
+                Player('classic', None, 'blue', 'llllvvvv'))
 
   def test_observe_masks_unchecked_enemy_pieces_and_server_stack(self):
     game = self.make_game()
@@ -63,8 +63,8 @@ class ObservationTests(unittest.TestCase):
     self.assertIsInstance(observed.board.squares[8][0].piece, Unknown)
 
   def test_search_uses_copy_and_returns_live_move(self):
-    search = Recursion('yellow', 'vvvvllll', depth=1)
-    game = Game(search, Player('blue', 'llllvvvv'))
+    search = Recursion('classic', 'Null', 'yellow', 'vvvvllll', depth=1)
+    game = Game(search, Player('classic', None, 'blue', 'llllvvvv'))
     before = (
       game.turn,
       dict(game.gamelog),
