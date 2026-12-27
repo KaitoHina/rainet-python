@@ -62,6 +62,36 @@ class ObservationTests(unittest.TestCase):
     self.assertIsNot(observed.board.squares[8][1].piece, yellow_second)
     self.assertIsInstance(observed.board.squares[8][0].piece, Unknown)
 
+  def test_observe_drops_skill_snapshots_containing_hidden_kinds(self):
+    game = Game(Player('modern', None, 'yellow', 'vvvvllll'),
+                Player('modern', None, 'blue', 'llllvvvv'))
+    self.assertTrue(game.apply_skill('lb', (8, 0)))
+    self.assertTrue(game.apply_skill('lb', (1, 0)))
+    self.assertTrue(game.apply_skill('sb', (1, 0)))
+    self.assertEqual(game.Yellow.skills['sb'].log[-1][0].name, 'link')
+
+    observed = game.observe('yellow')
+    self.assertIsInstance(observed.board.squares[1][0].piece, Unknown)
+    self.assertEqual(observed.Yellow.skills['sb'].log, [])
+
+    game = Game(Player('modern', None, 'yellow', 'vvvvllll'),
+                Player('modern', None, 'blue', 'llllvvvv'))
+    self.assertTrue(game.apply_skill('lb', (8, 0)))
+    self.assertTrue(game.apply_skill('za', (1, 0)))
+    self.assertEqual(game.Blue.skills['za'].log[-1].moved_piece.name, 'link')
+    observed = game.observe('yellow')
+    self.assertEqual(observed.Blue.skills['za'].log, [])
+
+  def test_observe_can_still_remove_an_existing_firewall(self):
+    game = Game(Player('modern', None, 'yellow', 'vvvvllll'),
+                Player('modern', None, 'blue', 'llllvvvv'))
+    self.assertTrue(game.apply_skill('fw', (8, 0)))
+    self.assertTrue(game.apply_skill('lb', (1, 0)))
+    observed = game.observe('yellow')
+    self.assertTrue(observed.is_skill_legal('fw', (8, 0)))
+    self.assertTrue(observed.apply_skill('fw', (8, 0)))
+    self.assertIsNone(observed.board.squares[8][0].fw)
+
   def test_search_uses_copy_and_returns_live_move(self):
     search = Recursion('classic', 'Null', 'yellow', 'vvvvllll', depth=1)
     game = Game(search, Player('classic', None, 'blue', 'llllvvvv'))

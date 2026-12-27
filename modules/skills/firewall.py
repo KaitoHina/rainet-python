@@ -25,7 +25,7 @@ class FirewallSkill(Skill):
       return False
     row, col = target0
     if self.used:
-      return bool(self.log) and target0 == self.log[-1]
+      return board.squares[row][col].has_ally_fw(player.color)
     return (not self.used and target0 not in NONFWPOS and
             not board.squares[row][col].has_fw() and
             not board.squares[row][col].has_enemy_piece(player.color) and

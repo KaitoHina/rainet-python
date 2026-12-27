@@ -228,17 +228,15 @@ class Game:
         for piece in player.serverStack
       ]
 
-    # Search only needs history created on the observation copy. Old undo
-    # snapshots can retain the real kinds of pieces that are now hidden.
+    # Search only needs history created on the observation copy. Old move and
+    # skill undo snapshots can retain the real kinds of now-hidden pieces.
     observed.gamelog = {}
     observed._move_history = []
     for player in observed.players:
-      if '404' in player.skills:
-        player.skills['404'].log.clear()
+      for skill in player.skills.values():
+        skill.log.clear()
       if player.color != color:
         player.pieceInit = None
-        if 'rv' in player.skills:
-          player.skills['rv'].log.clear()
     for row in observed.board.squares:
       for square in row:
         if square.rv is not None and square.rv.color != color:
