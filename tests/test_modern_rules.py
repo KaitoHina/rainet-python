@@ -73,6 +73,25 @@ class ModernRulesTests(unittest.TestCase):
     self.assertFalse(enemy.checked)
     self.assertTrue(enemy.lb)
 
+  def test_rabbit_trap_is_consumed_on_entry_and_restored_by_undo(self):
+    skills = ('lb', 'fw', 'rv', 'za', 'sb')
+    game = self.game(skills, skills)
+    start = game.board.squares[8][0]
+    piece = start.piece
+    self.assertTrue(game.apply_skill('rv', (8, 0)))
+    self.assertTrue(game.apply_move(game.legal_moves()[0]))  # blue
+    self.assertTrue(game.apply_move(Move((8, 0), (7, 0))))
+    self.assertTrue(game.apply_move(game.legal_moves()[0]))  # blue
+
+    self.assertTrue(game.apply_move(Move((7, 0), (8, 0))))
+    self.assertIs(start.piece, piece)
+    self.assertTrue(piece.checked)
+    self.assertIsNone(start.rv)
+
+    game.undo()
+    self.assertIsNotNone(start.rv)
+    self.assertFalse(piece.checked)
+
   def test_zero_day_attack_captures_first_enemy_through_firewall(self):
     game = self.game()
     board = game.board

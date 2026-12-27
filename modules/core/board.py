@@ -131,6 +131,7 @@ class Board:
       moved_piece_sb=piece.sb,
       moved_piece_sb_captured=piece.sb_captured,
       moved_piece_checked=piece.checked,
+      consumed_rabbit_trap=end_square.rv if not enters_server else None,
     )
     if enters_server:
       self._enter_server(player, enemy, piece)
@@ -140,6 +141,7 @@ class Board:
     start_square.piece = None
     end_square.piece = None if enters_server else piece
     if not enters_server and end_square.rv is not None:
+      end_square.rv = None
       piece.checked = True
       piece.lb = False
       piece.sb = False
@@ -184,6 +186,8 @@ class Board:
 
     self.squares[move.start_row][move.start_col].piece = record.moved_piece
     self.squares[move.end_row][move.end_col].piece = record.captured_piece
+    if record.consumed_rabbit_trap is not None:
+      self.squares[move.end_row][move.end_col].rv = record.consumed_rabbit_trap
     player.link_enter = record.player_link_enter
     player.virus_enter = record.player_virus_enter
     player.link_eat = record.player_link_eat

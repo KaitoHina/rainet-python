@@ -74,3 +74,4 @@ class MoveUndo:
   moved_piece_sb: bool = False
   moved_piece_sb_captured: bool = False
   moved_piece_checked: bool = False
+  consumed_rabbit_trap: Optional[object] = None
