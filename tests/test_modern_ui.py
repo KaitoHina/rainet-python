@@ -9,6 +9,29 @@ import sys
 import unittest
 
 
+def exercise_launcher():
+  from unittest.mock import patch
+  from tools import play
+
+  for argv, ruleset, skills in (
+      (['play', '--ruleset', 'classic', '--opponent', 'human'],
+       'classic', ('lb', 'fw', 'vc', '404')),
+      (['play', '--ruleset', 'modern', '--opponent', 'human'],
+       'modern', ('lb', 'fw', 'sb', 'za', '404')),
+      (['play', '--ruleset', 'modern', '--opponent', 'recursion',
+        '--skills', 'lb,fw,rv,za,sb'],
+       'modern', ('lb', 'fw', 'rv', 'za', 'sb')),
+  ):
+    def check_game(main):
+      assert main.game.ruleset.name == ruleset
+      assert main.game.Yellow.selected_skills == skills
+      assert main.game.Blue.selected_skills == skills
+      main.game.DrawGameState(main.screen)
+
+    with patch.object(sys, 'argv', argv), patch.object(play.Main, 'Gback', check_game):
+      play.main()
+
+
 def exercise_skill_bar():
   from modules.core.player import Player
   from modules.ui.main import Main
@@ -80,6 +103,9 @@ class ModernUiTests(unittest.TestCase):
   def test_modern_skill_bar_routes_lb_sandbox_and_zero_day(self):
     self._run_case('skills')
 
+  def test_versioned_launcher_constructs_pvp_and_pve(self):
+    self._run_case('launcher')
+
   def test_modern_wall_click_render_and_coordinate_log(self):
     self._run_case('wall')
 
@@ -90,5 +116,7 @@ if __name__ == '__main__':
     exercise_skill_bar()
   elif len(sys.argv) == 2 and sys.argv[1] == 'wall':
     exercise_wall_and_log()
+  elif len(sys.argv) == 2 and sys.argv[1] == 'launcher':
+    exercise_launcher()
   else:
     unittest.main()
