@@ -114,6 +114,8 @@ class Main:
       return self._handle_key(py.K_c)
     if action == 'undo':
       return self._handle_key(py.K_z)
+    if action == 'restart':
+      return self._handle_key(py.K_r)
     if action == 'give_up' and not self.game.gameOver:
       humans = [player for player in self.game.players if player.isHuman]
       resigning = humans[0] if len(humans) == 1 else self.game.player

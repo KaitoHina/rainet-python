@@ -10,7 +10,7 @@ ACCENT = (244, 193, 72)
 OPTIONS_BUTTON_RECT = py.Rect(646, 8, 98, 48)
 SKILLS_BUTTON_RECT = py.Rect(632, 836, 112, 44)
 OPTION_ROW_HEIGHT = 42
-OPTION_ACTIONS = ('menu', 'view', 'cheat', 'undo', 'give_up')
+OPTION_ACTIONS = ('menu', 'view', 'cheat', 'undo', 'restart', 'give_up')
 OPTIONS_PANEL_RECT = py.Rect(486, 70, 258,
                              len(OPTION_ACTIONS) * OPTION_ROW_HEIGHT + 10)
 
@@ -63,7 +63,11 @@ class BattleControls:
     py.draw.rect(surface, ACCENT, panel, 2, border_radius=10)
     labels = ('Main menu', f'View: {view}',
               'Cheat: on' if cheat else 'Cheat: off',
-              'Undo last action', 'Give up')
+              'Undo last action', 'Restart game', 'Give up')
+    for row in range(1, len(labels)):
+      y = panel.top + row * OPTION_ROW_HEIGHT
+      py.draw.line(surface, (65, 78, 100),
+                   (panel.left + 13, y), (panel.right - 14, y))
     for row, label in enumerate(labels):
       rect = py.Rect(panel.left + 5, panel.top + row * OPTION_ROW_HEIGHT + 3,
                      panel.width - 10, OPTION_ROW_HEIGHT - 6)

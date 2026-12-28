@@ -81,7 +81,7 @@ class KeyboardTests(unittest.TestCase):
     def choose(row):
       self.main._handle_event(py.event.Event(
         py.MOUSEBUTTONDOWN, button=1, pos=OPTIONS_BUTTON_RECT.center))
-      self.main._handle_event(py.event.Event(
+      return self.main._handle_event(py.event.Event(
         py.MOUSEBUTTONDOWN, button=1,
         pos=(OPTIONS_PANEL_RECT.centerx, OPTIONS_PANEL_RECT.top + 21 +
              OPTION_ROW_HEIGHT * row)))
@@ -95,7 +95,13 @@ class KeyboardTests(unittest.TestCase):
     choose(3)
     self.assertEqual(game.turn, 1)
     self.assertIsNotNone(game.board.squares[8][0].piece)
-    choose(4)
+    self.assertTrue(game.apply_move(Move((8, 0), (7, 0))))
+    with patch('modules.ui.main.os.system'):
+      self.assertTrue(choose(4))
+    self.assertEqual(game.turn, 1)
+    self.assertIsNotNone(game.board.squares[8][0].piece)
+    self.assertFalse(game.gameOver)
+    choose(5)
     self.assertTrue(game.gameOver)
     self.assertIn('gave up', game.message)
     self.assertTrue(game.controls.skills_expanded)
