@@ -53,6 +53,13 @@ class LanguageTests(unittest.TestCase):
     self.assertGreater(py.Rect(SETTINGS_DEPTH_RECT).top,
                        language._row_rect(2).bottom)
 
+  def test_settings_dropdowns_use_equal_vertical_spacing(self):
+    tops = tuple(py.Rect(rect).top for rect in (
+      LANGUAGE_DROPDOWN_RECT, MODEL_CONFIG_RECT,
+      SETTINGS_DEPTH_RECT, SKILL_SCOPE_RECT))
+    self.assertEqual(tuple(b - a for a, b in zip(tops, tops[1:])),
+                     (120, 120, 120))
+
   def test_settings_language_switch_preserves_opening_and_skill_order(self):
     py.init()
     screen = py.display.set_mode((750, 890))
