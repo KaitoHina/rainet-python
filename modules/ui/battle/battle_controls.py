@@ -2,6 +2,7 @@
 
 import pygame as py
 from ..i18n import tr
+from ..model_labels import opponent_label
 from ..text import name_font
 from ..opening.dropdown import _fit_label
 
@@ -196,8 +197,14 @@ class BattleControls:
       selected = kind == self.model_kind and path == self.model_path
       if selected:
         py.draw.rect(surface, (53, 73, 103), rect, border_radius=5)
-      shown = tr(language, label) if path is None else label
-      image = font.render(_fit_label(shown, font, rect.width - 12), True, TEXT)
+      shown = opponent_label(language, kind, model_name=label if path else None)
+      choice_font = name_font(18)
+      for size in range(17, 13, -1):
+        if choice_font.size(shown)[0] <= rect.width - 12:
+          break
+        choice_font = name_font(size)
+      image = choice_font.render(_fit_label(shown, choice_font, rect.width - 12),
+                                 True, TEXT)
       surface.blit(image, image.get_rect(midleft=(rect.left + 6, rect.centery)))
 
   @staticmethod

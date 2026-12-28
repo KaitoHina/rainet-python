@@ -1,0 +1,16 @@
+"""Display AI types with the same names used by their players."""
+
+from ai.catalog import OPPONENT_NAMES
+from .i18n import tr
+
+
+OPPONENT_LABELS = {
+  'human': 'Human', 'random': 'Random',
+  'recursion': 'Recursion', 'model': 'Trained PPO',
+}
+
+
+def opponent_label(language, kind, *, model_name=None):
+  label = model_name if model_name is not None else tr(language, OPPONENT_LABELS[kind])
+  name = OPPONENT_NAMES.get(kind)
+  return f'{label} ({name})' if name is not None else label

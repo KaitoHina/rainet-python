@@ -9,6 +9,7 @@ from ...core.const import COL2FILE, POS_INIT, ROW2RANK
 from ...core.rules import resolve_ruleset
 from .dropdown import Dropdown
 from ..i18n import LANGUAGE_OPTIONS, UISettings, tr
+from ..model_labels import opponent_label
 from ..preferences import save_settings
 from .menu_tabs import draw_menu_tabs, page_at
 from ..skill_art import skill_art_path
@@ -71,10 +72,6 @@ SETTING_DROPDOWN_RECT = (386, 724, 326, 40)
 GAME_MODE_LABELS = {
   'classic': 'Classic (four fixed skills)',
   'modern': 'Modern (choose five of seven)',
-}
-OPPONENT_LABELS = {
-  'human': 'Human', 'random': 'Random',
-  'recursion': 'Recursion', 'model': 'Trained PPO',
 }
 SKILL_LABELS = {
   'lb': ('LB', 'Move farther'), 'fw': ('FW', 'Place a wall'),
@@ -476,7 +473,7 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
                              for value, label in GAME_MODE_LABELS.items()),
                        selection.ruleset.name)
   opponent_menu = Dropdown(OPPONENT_DROPDOWN_RECT,
-                           tuple((name, tr(settings.language, OPPONENT_LABELS[name]))
+                           tuple((name, opponent_label(settings.language, name))
                                  for name in opponents), initial_opponent)
   depth_options = lambda: tuple(
     (value, f'{tr(settings.language, "Depth")} {value}') for value in
@@ -486,7 +483,7 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
   language_menu = Dropdown(LANGUAGE_DROPDOWN_RECT, LANGUAGE_OPTIONS,
                            settings.language, open_down=True)
   model_config_options = lambda: tuple(
-    (name, tr(settings.language, OPPONENT_LABELS[name]))
+    (name, opponent_label(settings.language, name))
     for name in opponents if name != 'human')
   config_options = model_config_options()
   model_config_menu = Dropdown(MODEL_CONFIG_RECT, model_config_options(),
@@ -522,7 +519,7 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
     mode_menu.configure(tuple((value, tr(settings.language, label))
                               for value, label in GAME_MODE_LABELS.items()),
                         mode_menu.selected)
-    opponent_menu.configure(tuple((name, tr(settings.language, OPPONENT_LABELS[name]))
+    opponent_menu.configure(tuple((name, opponent_label(settings.language, name))
                                   for name in opponents), opponent_menu.selected)
     model_config_menu.configure(model_config_options(),
                                 model_config_menu.selected)

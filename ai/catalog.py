@@ -9,6 +9,9 @@ from .recursion import Recursion
 
 
 MODELS_DIR = Path(__file__).resolve().parent / 'models'
+OPPONENT_NAMES = {
+  'random': '鳳凰院凶真', 'recursion': '超級嗨客', 'model': '菲利斯喵喵',
+}
 
 
 def available_models():
@@ -25,15 +28,15 @@ def make_opponent(ruleset, kind, *, color='blue', depth=4, selected_skills=None,
     return Player(ruleset, color.title(), color,
                   selected_skills=selected_skills)
   if kind == 'random':
-    return RamdomMove(ruleset, '鳳凰院凶真', color,
+    return RamdomMove(ruleset, OPPONENT_NAMES[kind], color,
                       selected_skills=selected_skills)
   if kind == 'recursion':
-    return Recursion(ruleset, '超級嗨客', color,
+    return Recursion(ruleset, OPPONENT_NAMES[kind], color,
                      selected_skills=selected_skills, depth=depth,
                      skill_scope=skill_scope)
   if kind == 'model' and model_path is not None:
     from .rl_player import TrainedPlayer
-    player = TrainedPlayer.load(ruleset, '菲利斯喵喵', color,
+    player = TrainedPlayer.load(ruleset, OPPONENT_NAMES[kind], color,
                                 selected_skills=selected_skills,
                                 model_path=model_path)
     player.model_path = Path(model_path)

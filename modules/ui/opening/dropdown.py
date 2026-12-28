@@ -92,6 +92,10 @@ class Dropdown:
             else py.font.Font(None, 27))
     label = next(label for value, label in self.options
                  if value == self.selected)
+    for size in range(23, 19, -1):
+      if font.size(label)[0] <= self.rect.width - 62:
+        break
+      font = name_font(size)
     image = font.render(_fit_label(label, font, self.rect.width - 62),
                         True, TEXT)
     screen.blit(image, (self.rect.left + 14,
