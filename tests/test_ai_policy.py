@@ -32,6 +32,7 @@ class AiPolicyTests(unittest.TestCase):
     self.assertEqual(pieces.count('l'), 4)
     self.assertEqual(pieces.count('v'), 4)
     self.assertEqual(len(skills), 5)
+    self.assertEqual(skills[:2], ('lb', 'fw'))
     self.assertEqual(tuple(ai.skills), skills)
     self.assertEqual(ai.DEPTH, 2)
 
@@ -41,6 +42,18 @@ class AiPolicyTests(unittest.TestCase):
       choose_skills=False, rng=random.Random(8))
     self.assertEqual(skills, fixed)
     self.assertEqual(pieces.count('v'), 4)
+
+  def test_recursion_opening_keeps_base_skills_without_changing_fixed_choices(self):
+    for seed in range(20):
+      ai = Recursion('modern', 'AI', 'blue', depth=1)
+      _, skills = ai.choose_opening(rng=random.Random(seed))
+      self.assertEqual(skills[:2], ('lb', 'fw'))
+      self.assertEqual(len(set(skills)), 5)
+
+    fixed = ('vc', 'rv', 'za', 'sb', '404')
+    ai = Recursion('modern', 'AI', 'blue', selected_skills=fixed, depth=1)
+    _, skills = ai.choose_opening(choose_skills=False, rng=random.Random(7))
+    self.assertEqual(skills, fixed)
 
   def test_ai_defaults_use_catalog_formation_and_explicit_setup_stays_fixed(self):
     expected = random.Random(17).choice(battleArraies)

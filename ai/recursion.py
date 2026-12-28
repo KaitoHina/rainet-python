@@ -14,7 +14,8 @@ class Recursion(Player):
     self.policy = SearchPolicy(depth)
 
   def choose_opening(self, *, choose_skills=True, rng=None):
-    return choose_ai_opening(self, choose_skills=choose_skills, rng=rng)
+    return choose_ai_opening(self, choose_skills=choose_skills, rng=rng,
+                             required_skills=('lb', 'fw'))
 
   @property
   def DEPTH(self):
