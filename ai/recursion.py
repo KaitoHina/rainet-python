@@ -1,4 +1,4 @@
-from ..core.player import Player
+from modules.core.player import Player
 from .BattleArray import random_formation
 from .search_policy import SearchPolicy
 from .opening import choose_ai_opening

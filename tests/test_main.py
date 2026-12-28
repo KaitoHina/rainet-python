@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from modules.AI.recursion import Recursion
+from ai.recursion import Recursion
 from modules.ui.clicker import Clicker
 from modules.core.game import Game
 from modules.ui.human_input import HumanInput

@@ -1,4 +1,4 @@
-from modules.AI.BattleArray import battleArraies
+from ai.BattleArray import battleArraies
 
 def Evaluate(game: object) -> float:
   '''

@@ -170,7 +170,7 @@ def exercise_wall_and_log():
 
 
 def exercise_ai_zero_day():
-  from modules.AI.recursion import Recursion
+  from ai.recursion import Recursion
   from modules.core.piece import Virus
   from modules.core.player import Player
   from modules.ui.main import Main

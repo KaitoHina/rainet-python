@@ -1,6 +1,6 @@
 import unittest
 
-from modules.AI.recursion import Recursion
+from ai.recursion import Recursion
 from modules.core.game import Game
 from modules.core.move import Move
 from modules.core.piece import Unknown

@@ -1,7 +1,7 @@
 import unittest
 
-from modules.AI.randomAI import RamdomMove
-from modules.AI.selection import choose_piece
+from ai.randomAI import RamdomMove
+from ai.selection import choose_piece
 from modules.core.piece import Link, Virus
 
 

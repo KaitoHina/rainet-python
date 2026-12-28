@@ -2,11 +2,11 @@ import random
 import unittest
 from unittest.mock import Mock, patch
 
-from modules.AI.BattleArray import battleArraies, random_formation
-from modules.AI.randomAI import RamdomMove, RandomMove
-from modules.AI.random_policy import RandomPolicy
-from modules.AI.recursion import Recursion
-from modules.AI.search_policy import SearchPolicy
+from ai.BattleArray import battleArraies, random_formation
+from ai.randomAI import RamdomMove, RandomMove
+from ai.random_policy import RandomPolicy
+from ai.recursion import Recursion
+from ai.search_policy import SearchPolicy
 from modules.core.game import Game
 from modules.core.player import Player
 from modules.core.piece import Virus
@@ -45,9 +45,9 @@ class AiPolicyTests(unittest.TestCase):
   def test_ai_defaults_use_catalog_formation_and_explicit_setup_stays_fixed(self):
     expected = random.Random(17).choice(battleArraies)
     self.assertEqual(random_formation(random.Random(17)), expected)
-    with patch('modules.AI.recursion.random_formation', return_value=expected):
+    with patch('ai.recursion.random_formation', return_value=expected):
       search = Recursion('classic', 'Search', 'blue', depth=1)
-    with patch('modules.AI.randomAI.random_formation', return_value=expected):
+    with patch('ai.randomAI.random_formation', return_value=expected):
       random_ai = RamdomMove('classic', 'Random', 'yellow')
     self.assertEqual(search.pieceInit, expected)
     self.assertEqual(random_ai.pieceInit, expected)

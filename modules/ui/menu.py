@@ -1,42 +1,14 @@
 """Launch matches from the shared opening and opponent menu."""
 
-from importlib.util import find_spec
 from pathlib import Path
 
 import pygame as py
 
-from modules.AI.randomAI import RamdomMove
-from modules.AI.recursion import Recursion
+from ai.catalog import available_models, make_opponent
 from modules.core.player import Player
 from modules.core.rules import resolve_ruleset
 from .main import Main
 from .setup import choose_human_opening, choose_match_opening, wait_for_player
-
-
-MODELS_DIR = Path(__file__).resolve().parents[2] / 'ai' / 'models'
-
-
-def available_models():
-  if find_spec('modules.AI.rl_player') is None:
-    return ()
-  return tuple(sorted(MODELS_DIR.glob('*.zip')))
-
-
-def make_opponent(ruleset, kind, *, depth=4, selected_skills=None,
-                  model_path=None):
-  if kind == 'human':
-    return Player(ruleset, 'Blue', 'blue', selected_skills=selected_skills)
-  if kind == 'random':
-    return RamdomMove(ruleset, 'Random', 'blue', selected_skills=selected_skills)
-  if kind == 'recursion':
-    return Recursion(ruleset, 'Recursion', 'blue',
-                     selected_skills=selected_skills, depth=depth)
-  if kind == 'model' and model_path is not None:
-    from modules.AI.rl_player import TrainedPlayer
-    return TrainedPlayer.load(ruleset, 'RL Agent', 'blue',
-                              selected_skills=selected_skills,
-                              model_path=model_path)
-  raise ValueError(f'Unknown opponent: {kind}')
 
 
 def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=4,

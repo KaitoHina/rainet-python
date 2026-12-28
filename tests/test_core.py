@@ -1,9 +1,9 @@
 import unittest
 from unittest.mock import patch
 
-from modules.AI.randomAI import RamdomMove
-from modules.AI.recursion import Recursion
-from modules.AI.BattleArray import battleArraies
+from ai.randomAI import RamdomMove
+from ai.recursion import Recursion
+from ai.BattleArray import battleArraies
 from modules.core.board import Board
 from modules.core.game import Game
 from modules.core.move import Move

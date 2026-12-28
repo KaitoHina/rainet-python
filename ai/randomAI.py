@@ -1,6 +1,6 @@
 from typing import Literal
 
-from ..core.player import Player
+from modules.core.player import Player
 from .BattleArray import random_formation
 from .random_policy import RandomPolicy
 from .opening import choose_ai_opening

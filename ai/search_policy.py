@@ -3,8 +3,8 @@
 import random
 import timeit
 
-from ..core.const import WINNINGSCORE
-from ..core.utils import score_board
+from modules.core.const import WINNINGSCORE
+from modules.core.utils import score_board
 from .selection import choose_piece
 
 

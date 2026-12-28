@@ -6,7 +6,7 @@ state and the compatibility methods used by the rest of the application.
 
 import random
 
-from ..core.utils import distance_to_exit
+from modules.core.utils import distance_to_exit
 from .selection import choose_piece
 
 

@@ -2,7 +2,7 @@
 
 ## 動作流程
 
-`modules/ui/main.py` 負責 pygame 迴圈，`modules/ui/human_input.py` 將點擊轉成座標動作，`modules/ui/render.py` 負責顯示與動畫。人類和 AI 都透過 `Game` 提交動作：
+`modules/ui/menu.py` 負責開局主選單和對手建立流程，`modules/ui/main.py` 負責 pygame 對局迴圈，`modules/ui/human_input.py` 將點擊轉成座標動作，`modules/ui/render.py` 負責顯示與動畫。人類和 AI 都透過 `Game` 提交動作：
 
 ```text
 HumanInput / AI policy
@@ -22,7 +22,7 @@ RenderGame → pygame 顯示
 
 ## AI 與隱藏資訊
 
-`RandomPolicy` 和 `SearchPolicy` 處理決策，`RamdomMove` 和 `Recursion` 作為可傳入 UI 的玩家。搜尋透過遊戲核心套用與復原動作。`Game.observe(color)` 會深拷貝遊戲，並將未查明的敵方棋子轉為 `Unknown`，避免 AI 讀取隱藏種類。
+`ai/` 集中所有 AI 玩家；`ai/catalog.py` 提供對手建立與模型發現。`RandomPolicy` 和 `SearchPolicy` 處理決策，`RamdomMove` 和 `Recursion` 作為可傳入 UI 的玩家。搜尋透過遊戲核心套用與復原動作。`Game.observe(color)` 會深拷貝遊戲，並將未查明的敵方棋子轉為 `Unknown`，避免 AI 讀取隱藏種類。
 
 ## 驗證
 

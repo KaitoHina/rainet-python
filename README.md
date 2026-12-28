@@ -1,6 +1,6 @@
 # Rai-Net Access Battlers
 
-以 pygame 遊玩的雙人棋盤遊戲。`modules/core/` 與 `modules/skills/` 處理規則，`modules/ui/` 處理畫面與輸入，`modules/AI/` 提供 PvE 對手。規則核心不依賴 pygame。
+以 pygame 遊玩的雙人棋盤遊戲。`modules/core/` 與 `modules/skills/` 處理規則，`modules/ui/` 處理畫面與輸入，`ai/` 提供 PvE 對手。規則核心不依賴 pygame。
 
 ## 安裝與執行
 
@@ -28,11 +28,11 @@ python -m pip install -r requirements.txt
 python Rai-Net.py
 ```
 
-直接執行 `Rai-Net.py` 時，修改檔案開頭的 `GAME_MODE = 'modern'` 或 `'classic'` 即可切換規則；兩種規則都與 Recursion 對戰。遊戲開始前會在畫面選擇開局棋子與技能，AI 會自行選合法配置。
+直接執行 `Rai-Net.py` 時，修改檔案開頭的 `GAME_MODE = 'modern'` 或 `'classic'` 即可切換規則；兩種規則都會先顯示開局主選單，可選 Human、Random 或 Recursion 對手；`rl` 分支有可用模型時也可選 Trained PPO。遊戲開始前可在同一畫面選開局棋子與技能，AI 會自行選合法配置。
 
 點八個起始格設定棋子：第一次是 Link，第二次是 Virus，再點一次清空；某種棋已選滿四顆時會自動跳過該種類。需恰好四 Link、四 Virus 才能開始。格下方顯示固定棋盤座標。
 
-新版七選五還要點選五張技能卡，點已選卡可取消；選取順序會成為遊戲右側技能列順序。通常版固定使用 LB、FW、VC、404。確認後點「START GAME」或按 Enter。PvP 會先顯示交接畫面，再讓第二位玩家選自己的配置。
+新版七選五還要點選五張技能卡，點已選卡可取消；選取順序會成為遊戲右側技能列順序。通常版固定使用 LB、FW、VC、404。選好對手後點「START GAME」或按 Enter。PvP 會先顯示交接畫面，再讓第二位玩家選自己的配置；對局中按 `Q` 可回主選單重新選擇。
 
 使用指令列切換規則與對手，無須修改原始碼：
 
@@ -43,7 +43,7 @@ python -m tools.play --ruleset modern --opponent recursion --depth 2
 python -m tools.play --ruleset modern --skills lb,fw,rv,za,sb --opponent random
 ```
 
-`--opponent human` 是 PvP，`recursion` 或 `random` 是 PvE。未指定時為 `classic` 與 `recursion`。`--skills` 可固定 AI 技能組，並在人類玩家的畫面預選這五張卡。
+`--opponent human` 是 PvP，`recursion` 或 `random` 是 PvE；這些參數會預選主選單選項，仍可在畫面切換。未指定時為 `classic` 與 `recursion`。`--skills` 可固定 AI 技能組，並在人類玩家的畫面預選這五張卡。
 
 建立玩家時的參數依序為 `ruleset, name, color, pieceInit, selected_skills`；`selected_skills` 可省略，名稱不需要時傳入 `None`。例如：
 
@@ -67,7 +67,7 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m unittest discover -s tests
 | `classic` | LB、FW、VC、404，全部可用 | 空格 |
 | `modern`（Ver 1.32） | 七選五，預設 LB、FW、SB、ZA、404 | 空格或己方棋子所在格 |
 
-滑鼠先點己方棋子，再點目的地移動；點右側技能格，再點目標使用技能。ZA 只需選己方棋子，會自動向前突進最多三格，遇首個敵棋則吃子並停下。`Z` 悔棋、`R` 重開、`V` 切換視角、`B` 在終端顯示棋盤、`I` 顯示行動紀錄。RV 對設置方可見，對敵方隱藏。
+滑鼠先點己方棋子，再點目的地移動；點右側技能格，再點目標使用技能。ZA 只需選己方棋子，會自動向前突進最多三格，遇首個敵棋則吃子並停下。`Z` 悔棋、`R` 重開、`Q` 回主選單、`V` 切換視角、`B` 在終端顯示棋盤、`I` 顯示行動紀錄。RV 對設置方可見，對敵方隱藏。
 
 ### 棋盤座標
 
@@ -79,7 +79,7 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m unittest discover -s tests
 
 - `modules/core/`：`Game` 管理回合、動作驗證、勝負與 undo；`Board` 管理棋盤、移動、吃子、伺服器及同步的 bit masks；`Move` 保存不可變的座標動作。
 - `modules/skills/`：各技能繼承 `Skill`，各自判斷合法性、套用及 undo。
-- `modules/AI/`：隨機與遞迴搜尋對手。
+- `ai/`：隨機與遞迴搜尋對手、統一的對手建立入口；`ai/models/` 存放本機訓練模型，不納入 Git。
 - `modules/ui/`：pygame 顯示、輸入及遊戲迴圈。
 - `tests/`：核心、規則、AI 及介面測試。
 
