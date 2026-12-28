@@ -92,6 +92,51 @@ class ModernRulesTests(unittest.TestCase):
     self.assertIsNotNone(start.rv)
     self.assertFalse(piece.checked)
 
+  def test_rabbit_candidates_are_public_and_reversible(self):
+    skills = ('lb', 'fw', 'rv', '404', 'sb')
+    game = self.game(skills, skills)
+    board = game.board
+    self.assertTrue(game.apply_skill('rv', (8, 0)))
+    expected = board.rv_candidates['yellow']
+    self.assertEqual(len(expected), 8)
+    self.assertIn((8, 0), expected)
+    observed = game.observe('blue')
+    self.assertEqual(observed.board.rv_candidates['yellow'], expected)
+    self.assertIsNone(observed.board.squares[8][0].rv)
+
+    blue = board.squares[1][0].piece
+    board.squares[1][0].piece = None
+    board.squares[7][0].piece = blue
+    self.assertTrue(game.apply_move(Move((7, 0), (8, 0))))
+    self.assertEqual(board.rv_candidates['yellow'], ())
+    game.undo()
+    self.assertEqual(board.rv_candidates['yellow'], expected)
+    self.assertIsNotNone(board.squares[8][0].rv)
+    game.undo()
+    self.assertEqual(board.rv_candidates['yellow'], ())
+
+  def test_rabbit_unlock_icon_state_persists_until_404_and_undo_restores_it(self):
+    skills = ('lb', 'fw', 'rv', '404', 'sb')
+    game = self.game(skills, skills)
+    board = game.board
+    self.assertTrue(game.apply_skill('rv', (8, 0)))
+    blue = board.squares[1][0].piece
+    board.squares[1][0].piece = None
+    board.squares[7][0].piece = blue
+    blue.sb = True
+
+    self.assertTrue(game.apply_move(Move((7, 0), (8, 0))))
+    self.assertFalse(blue.sb)
+    self.assertTrue(blue.rv_unlocked)
+    game.next_player()  # Skip yellow to exercise blue's next action.
+    self.assertTrue(game.apply_skill('404', (8, 0), (1, 1), False))
+    self.assertFalse(blue.rv_unlocked)
+    game.undo()
+    self.assertTrue(blue.rv_unlocked)
+    game.undo()
+    self.assertFalse(blue.rv_unlocked)
+    self.assertTrue(blue.sb)
+
   def test_zero_day_attack_captures_first_enemy_through_firewall(self):
     game = self.game()
     board = game.board

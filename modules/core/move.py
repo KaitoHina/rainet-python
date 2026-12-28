@@ -74,4 +74,6 @@ class MoveUndo:
   moved_piece_sb: bool = False
   moved_piece_sb_captured: bool = False
   moved_piece_checked: bool = False
+  moved_piece_rv_unlocked: bool = False
   consumed_rabbit_trap: Optional[object] = None
+  consumed_rabbit_candidates: tuple[Position, ...] = ()

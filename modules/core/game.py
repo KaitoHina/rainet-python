@@ -248,4 +248,5 @@ class Game:
   def _hidden_piece(piece):
     """Keep public status flags while removing a piece's private kind."""
     return Unknown(piece.color, lb=piece.lb, checked=piece.checked,
-                   sb=piece.sb, sb_captured=piece.sb_captured)
+                   sb=piece.sb, sb_captured=piece.sb_captured,
+                   rv_unlocked=piece.rv_unlocked)

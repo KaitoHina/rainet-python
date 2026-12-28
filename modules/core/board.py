@@ -13,6 +13,9 @@ class Board:
     # These masks are an index for constant-time occupancy/color queries.
     self._piece_masks = {'yellow': 0, 'blue': 0}
     self._firewall_masks = {'yellow': 0, 'blue': 0}
+    # Public RV hints stay at their placement coordinates until triggered.
+    # The real trap remains private on Square.rv.
+    self.rv_candidates = {'yellow': (), 'blue': ()}
     self.squares = [[0, 0, 0, 0, 0, 0, 0, 0] for row in range(ROWS)]
     self._create()
     self._add_Piece('yellow')
@@ -131,7 +134,11 @@ class Board:
       moved_piece_sb=piece.sb,
       moved_piece_sb_captured=piece.sb_captured,
       moved_piece_checked=piece.checked,
+      moved_piece_rv_unlocked=piece.rv_unlocked,
       consumed_rabbit_trap=end_square.rv if not enters_server else None,
+      consumed_rabbit_candidates=(self.rv_candidates[end_square.rv.color]
+                                  if not enters_server and end_square.rv is not None
+                                  else ()),
     )
     if enters_server:
       self._enter_server(player, enemy, piece)
@@ -141,9 +148,12 @@ class Board:
     start_square.piece = None
     end_square.piece = None if enters_server else piece
     if not enters_server and end_square.rv is not None:
+      self.rv_candidates[end_square.rv.color] = ()
       end_square.rv = None
       piece.checked = True
       piece.lb = False
+      if piece.sb:
+        piece.rv_unlocked = True
       piece.sb = False
       piece.sb_captured = False
       if 'lb' in player.skills:
@@ -188,6 +198,8 @@ class Board:
     self.squares[move.end_row][move.end_col].piece = record.captured_piece
     if record.consumed_rabbit_trap is not None:
       self.squares[move.end_row][move.end_col].rv = record.consumed_rabbit_trap
+      self.rv_candidates[record.consumed_rabbit_trap.color] = (
+        record.consumed_rabbit_candidates)
     player.link_enter = record.player_link_enter
     player.virus_enter = record.player_virus_enter
     player.link_eat = record.player_link_eat
@@ -200,6 +212,7 @@ class Board:
     record.moved_piece.sb = record.moved_piece_sb
     record.moved_piece.sb_captured = record.moved_piece_sb_captured
     record.moved_piece.checked = record.moved_piece_checked
+    record.moved_piece.rv_unlocked = record.moved_piece_rv_unlocked
 
   def legal_moves_from(self, start: tuple[int, int]) -> list[Move]:
     """Return legal moves from one occupied square without changing state."""
