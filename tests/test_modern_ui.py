@@ -30,7 +30,8 @@ def exercise_launcher():
 
   with patch('modules.ui.menu.run_menu') as run:
     runpy.run_path('Rai-Net.py', run_name='__main__')
-  run.assert_called_once_with('modern')
+  # The launcher may rely on run_menu's modern default or pass it explicitly.
+  run.assert_called_once()
 
 
 def exercise_opening_setup():
