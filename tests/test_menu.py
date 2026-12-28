@@ -18,7 +18,8 @@ from modules.ui.main import Main
 from modules.ui.menu_tabs import PAGE_RECTS, page_at
 from modules.ui.menu import run_menu
 from modules.ui.render import _draw_score_name
-from modules.ui.setup import (COLOR_DROPDOWN_RECT, GAME_MODE_DROPDOWN_RECT,
+from modules.ui.setup import (BACK_RECT, COLOR_DROPDOWN_RECT,
+                              GAME_MODE_DROPDOWN_RECT,
                               MATCH_NAME_RECT, MATCH_RANDOM_RECT,
                               MENU_START_RECT, BACKGROUND, _draw,
                               OPPONENT_DROPDOWN_RECT, SETTING_DROPDOWN_RECT,
@@ -36,6 +37,42 @@ def dropdown_clicks(rect, row, visible):
 
 
 class MenuTests(unittest.TestCase):
+  def test_match_controls_clear_first_row_after_moving_down(self):
+    first_row = tuple(py.Rect(card) for card in slot_rects('blue')
+                      if card[1] == 174)
+    self.assertEqual(MATCH_NAME_RECT.top, 84)
+    self.assertEqual(MATCH_RANDOM_RECT.top, 130)
+    self.assertEqual(py.Rect(COLOR_DROPDOWN_RECT).top, 130)
+    for rect in (MATCH_NAME_RECT, MATCH_RANDOM_RECT,
+                 py.Rect(COLOR_DROPDOWN_RECT)):
+      self.assertTrue(all(not rect.colliderect(card) for card in first_row))
+
+  def test_second_player_back_returns_to_main_menu(self):
+    py.init()
+    screen = py.display.set_mode((750, 890))
+    opponent = Player('classic', 'Blue', 'blue')
+    with patch('pygame.event.get', return_value=[
+        py.event.Event(py.MOUSEBUTTONDOWN, button=1, pos=BACK_RECT.center)]):
+      self.assertIsNone(choose_human_opening(screen, opponent))
+
+    choices = iter((('llllvvvv', CLASSIC.available_skills,
+                     'human', None, CLASSIC, 'yellow'), SystemExit))
+    with patch('modules.ui.menu.choose_match_opening', side_effect=choices) as choose, \
+         patch('modules.ui.menu.choose_human_opening', return_value=None), \
+         patch('modules.ui.menu.wait_for_player'), \
+         patch('modules.ui.menu.Main') as game:
+      with self.assertRaises(SystemExit):
+        run_menu('classic')
+    self.assertEqual(choose.call_count, 2)
+    game.assert_not_called()
+
+  def test_direct_setup_back_exits_before_creating_game(self):
+    with patch('modules.ui.main.wait_for_player'), \
+         patch('modules.ui.main.choose_human_opening', return_value=None):
+      game = Main(Player('classic', 'Yellow', 'yellow'),
+                  Player('classic', 'Blue', 'blue'), setup=True)
+    self.assertEqual(game.Gback(), 'menu')
+
   def test_named_ai_opponents_fit_score_panels(self):
     py.init()
     surface = py.Surface((750, 890), py.SRCALPHA)

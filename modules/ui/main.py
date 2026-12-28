@@ -29,7 +29,9 @@ class Main:
     self.cheat = cheat
     self._return_to_menu = False
     if setup:
-      self._choose_openings(yellow, blue, auto_ai_skills)
+      if not self._choose_openings(yellow, blue, auto_ai_skills):
+        self._return_to_menu = True
+        return
 
     self.game = RenderGame(yellow, blue, view)
     self.human_input = HumanInput(self.game)
@@ -43,13 +45,19 @@ class Main:
         if player is blue and yellow.isHuman:
           wait_for_player(self.screen, player, self.clock)
         preset = player.selected_skills if not auto_ai_skills else None
-        pieces, skills = choose_human_opening(
+        opening = choose_human_opening(
           self.screen, player, self.clock, initial_skills=preset)
+        if opening is None:
+          return False
+        pieces, skills = opening
         player.configure_opening(pieces, skills)
       else:
         player.choose_opening(choose_skills=auto_ai_skills)
+    return True
 
   def Gback(self):
+    if self._return_to_menu:
+      return 'menu'
     os.system('clear')
     while True:
       game = self.game

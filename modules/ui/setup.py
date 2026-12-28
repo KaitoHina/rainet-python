@@ -52,11 +52,12 @@ SKILL_RECTS = tuple((38 + index % 4 * 174,
                      426 + index // 4 * 102, 152, 92)
                     for index in range(7))
 START_RECT = (267, 718, 216, 60)
+BACK_RECT = py.Rect(38, 782, 130, 44)
 MENU_START_RECT = (267, 778, 216, 48)
 GAME_MODE_DROPDOWN_RECT = (38, 652, 674, 42)
-MATCH_NAME_RECT = py.Rect(498, 72, 160, 40)
-MATCH_RANDOM_RECT = py.Rect(98, 118, 120, 40)
-COLOR_DROPDOWN_RECT = (498, 118, 160, 38)
+MATCH_NAME_RECT = py.Rect(498, 84, 160, 40)
+MATCH_RANDOM_RECT = py.Rect(98, 130, 120, 40)
+COLOR_DROPDOWN_RECT = (498, 130, 160, 38)
 COLOR_OPTIONS = (('yellow', 'Yellow'), ('blue', 'Blue'),
                  ('random', 'Random'))
 OPPONENT_DROPDOWN_RECT = (38, 724, 326, 40)
@@ -285,6 +286,9 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
   _label(screen, 'START GAME' if can_start else 'FINISH SETUP',
           py.Rect(start_rect).center, 31)
   if opponent_menu is None:
+    py.draw.rect(screen, PANEL, BACK_RECT, border_radius=10)
+    py.draw.rect(screen, LINK, BACK_RECT, 2, border_radius=10)
+    _label(screen, 'BACK', BACK_RECT.center, 26)
     _label(screen, error or footer, (375, 848), 24,
            RED if error else MUTED)
   if opponent_menu is not None:
@@ -298,7 +302,7 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
 
 def choose_human_opening(screen, player, clock=None, *,
                          initial_skills=None):
-  """Return (piece_init, skills) after an explicit, valid human choice."""
+  """Return a valid opening, or None when the player returns to the menu."""
   selection = OpeningSelection(player.ruleset, initial_skills, player.name)
   clock = clock or py.time.Clock()
   while True:
@@ -330,6 +334,9 @@ def choose_human_opening(screen, player, clock=None, *,
       pos = logical_pos(event.pos, screen)
       if pos is None:
         continue
+      if BACK_RECT.collidepoint(pos):
+        selection.focus_name(False)
+        return None
       if name_rect(player.color).collidepoint(pos):
         selection.focus_name(True)
         continue

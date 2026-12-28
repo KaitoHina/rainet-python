@@ -77,8 +77,11 @@ def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=4,
       continue
     if opponent.isHuman:
       wait_for_player(screen, opponent, clock)
-      pieces, skills = choose_human_opening(
+      opening = choose_human_opening(
         screen, opponent, clock, initial_skills=preset_skills)
+      if opening is None:
+        continue
+      pieces, skills = opening
       opponent.configure_opening(pieces, skills)
     else:
       opponent.choose_opening(choose_skills=preset_skills is None)
