@@ -26,6 +26,7 @@ class Main:
 
     self.view = view
     self.cheat = cheat
+    self._return_to_menu = False
     if setup:
       self._choose_openings(yellow, blue, auto_ai_skills)
 
@@ -57,6 +58,8 @@ class Main:
       for event in py.event.get():
         if self._handle_event(event):
           reset_this_frame = True
+      if self._return_to_menu:
+        return 'menu'
 
       if not game.gameOver:
         if (ai_at_start and not reset_this_frame and game.turn == turn_at_start
@@ -84,6 +87,9 @@ class Main:
     return False
 
   def _handle_key(self, key):
+    if key == py.K_q:
+      self._return_to_menu = True
+      return True
     game = self.game
     if key == py.K_z:
       original_turn = game.turn

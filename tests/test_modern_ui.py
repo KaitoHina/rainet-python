@@ -13,47 +13,24 @@ def exercise_launcher():
   import runpy
   from unittest.mock import patch
   from tools import play
-  from modules.AI.recursion import Recursion
 
-  def human_setup(screen, player, clock, *, initial_skills=None):
-    skills = initial_skills or player.ruleset.select_skills()
-    return 'vvvvllll', skills
-
-  for argv, ruleset, skills in (
+  for argv, ruleset, skills, opponent in (
       (['play', '--ruleset', 'classic', '--opponent', 'human'],
-       'classic', ('lb', 'fw', 'vc', '404')),
-      (['play', '--ruleset', 'modern', '--opponent', 'human'],
-       'modern', ('lb', 'fw', 'sb', 'za', '404')),
+       'classic', None, 'human'),
       (['play', '--ruleset', 'modern', '--opponent', 'recursion',
         '--skills', 'lb,fw,rv,za,sb'],
-       'modern', ('lb', 'fw', 'rv', 'za', 'sb')),
+       'modern', ('lb', 'fw', 'rv', 'za', 'sb'), 'recursion'),
   ):
-    def check_game(main):
-      assert main.game.ruleset.name == ruleset
-      assert main.game.Yellow.selected_skills == skills
-      assert main.game.Yellow.pieceInit == 'vvvvllll'
-      assert len(main.game.Blue.selected_skills) == main.game.ruleset.selected_count
-      if '--skills' in argv or ruleset == 'classic' or '--opponent' in argv and argv[-1] == 'human':
-        assert main.game.Blue.selected_skills == skills
-      main.game.DrawGameState(main.screen)
-
-    with patch.object(sys, 'argv', argv), \
-         patch.object(play.Main, 'Gback', check_game), \
-         patch('modules.ui.main.choose_human_opening', side_effect=human_setup), \
-         patch('modules.ui.main.wait_for_player'):
+    with patch.object(sys, 'argv', argv), patch.object(play, 'run_menu') as run:
       play.main()
+    args, kwargs = run.call_args
+    assert args[0].name == ruleset
+    assert kwargs['selected_skills'] == skills
+    assert kwargs['initial_opponent'] == opponent
 
-  def check_entry(main):
-    assert main.game.ruleset.name == 'modern'
-    assert main.game.Yellow.ruleset == main.game.Blue.ruleset
-    assert main.game.Yellow.pieceInit == 'vvvvllll'
-    assert len(main.game.Blue.selected_skills) == 5
-    assert isinstance(main.game.Blue, Recursion)
-    main.game.DrawGameState(main.screen)
-
-  with patch.object(play.Main, 'Gback', check_entry), \
-       patch('modules.ui.main.choose_human_opening', side_effect=human_setup):
+  with patch('modules.ui.menu.run_menu') as run:
     runpy.run_path('Rai-Net.py', run_name='__main__')
+  run.assert_called_once_with('modern')
 
 
 def exercise_opening_setup():

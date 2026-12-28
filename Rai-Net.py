@@ -1,8 +1,6 @@
-"""Start an interactive Rai-Net match."""
+"""Start Rai-Net with an opening and opponent menu."""
 
-from modules.AI.recursion import Recursion
-from modules.core.player import Player
-from modules.ui.main import Main
+from modules.ui.menu import run_menu
 
 
 # 'modern' is seven skills, choose five; 'classic' has four fixed skills.
@@ -10,6 +8,4 @@ GAME_MODE = 'modern'
 
 
 if __name__ == '__main__':
-  yellow = Player(GAME_MODE, 'Okabe', 'yellow')
-  blue = Recursion(GAME_MODE, 'Daru', 'blue', depth=4)
-  Main(yellow, blue, view='yellow', cheat=False, setup=True).Gback()
+  run_menu(GAME_MODE)
