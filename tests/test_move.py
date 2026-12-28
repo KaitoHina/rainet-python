@@ -15,6 +15,7 @@ class MoveValueTests(unittest.TestCase):
     self.assertEqual(move.move_id, 8070)
     self.assertEqual(move.notation, 'a1a2')
     self.assertEqual(move.coordinate_label, 'a1 → a2')
+    self.assertEqual(move.row_col_label, '(8, 0) → (7, 0)')
     self.assertEqual(Move((2, 4), (4, 4)).coordinate_label, 'e7 → e5')
     self.assertEqual(move, Move((8, 0), (7, 0)))
     with self.assertRaises(FrozenInstanceError):

@@ -161,12 +161,12 @@ def exercise_wall_and_log():
   game.DrawGameState(main.screen)
 
   assert game.apply_move(Move((1, 0), (2, 0)))
-  assert game.message == 'blue Moved: a8 → a7'
+  assert game.message == 'blue Moved: (1, 0) → (2, 0)'
   output = io.StringIO()
   with contextlib.redirect_stdout(output):
     main._print_game_info()
   assert '1.fw' in output.getvalue()
-  assert '2.a8 → a7' in output.getvalue()
+  assert '2.(1, 0) → (2, 0)' in output.getvalue()
 
 
 def exercise_ai_zero_day():

@@ -132,7 +132,7 @@ class Game:
     """Apply a move already returned by :meth:`legal_moves`."""
     record = self.board._apply_move(self, move)
     self._move_history.append(record)
-    self.message = f'{self.player.name} Moved: {record.move.coordinate_label}'
+    self.message = f'{self.player.name} Moved: {record.move.row_col_label}'
     self.gamelog[self.turn] = record.move
     self.next_player()
 
@@ -149,7 +149,7 @@ class Game:
       return False
 
     if which == 'za':
-      targets = skill.log[-1].move.coordinate_label
+      targets = skill.log[-1].move.row_col_label
     else:
       targets = str(target0) if target1 is None else f'{target0} and {target1}'
     self.message = f'{self.player.name} Used: {which} in {targets}'

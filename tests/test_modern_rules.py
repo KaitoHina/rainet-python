@@ -160,7 +160,7 @@ class ModernRulesTests(unittest.TestCase):
     self.assertFalse(game.apply_skill('za', (8, 0), (7, 0)))
     self.assertTrue(game.apply_skill('za', (8, 0)))
     self.assertIs(game.board.squares[5][0].piece, piece)
-    self.assertIn('a1 → a4', game.message)
+    self.assertIn('(8, 0) → (5, 0)', game.message)
     game.undo()
     self.assertIs(game.board.squares[8][0].piece, piece)
 

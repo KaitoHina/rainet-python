@@ -55,6 +55,11 @@ class Move:
     """Human-readable, fixed-board coordinates for the UI and game log."""
     return f'{self.notation[:2]} → {self.notation[2:]}'
 
+  @property
+  def row_col_label(self) -> str:
+    """Show the core's fixed (row, col) coordinates to players."""
+    return f'{self.start} → {self.end}'
+
 
 @dataclass(frozen=True)
 class MoveUndo:

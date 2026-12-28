@@ -158,7 +158,7 @@ class Main:
     print('Turn', game.turn, '| player:', game.player.name, '| enemy:', game.enemy.name)
     print('Game log:')
     for turn, action in game.gamelog.items():
-      entry = action.coordinate_label if isinstance(action, Move) else action
+      entry = action.row_col_label if isinstance(action, Move) else action
       print(f'{turn}.{entry}', end='\n' if turn % 5 == 0 else ' ')
     print()
     for player in game.players:
