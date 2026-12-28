@@ -15,10 +15,12 @@ from modules.core.player import Player
 from modules.core.rules import CLASSIC, MODERN
 from modules.ui.dropdown import Dropdown, ROW_HEIGHT
 from modules.ui.main import Main
+from modules.ui.menu_tabs import PAGE_RECTS, page_at
 from modules.ui.menu import run_menu
 from modules.ui.render import _draw_score_name
 from modules.ui.setup import (COLOR_DROPDOWN_RECT, GAME_MODE_DROPDOWN_RECT,
                               MATCH_NAME_RECT, MATCH_RANDOM_RECT,
+                              MENU_START_RECT, BACKGROUND, _draw,
                               OPPONENT_DROPDOWN_RECT, SETTING_DROPDOWN_RECT,
                               OpeningSelection, SKILL_RECTS,
                               choose_human_opening, choose_match_opening,
@@ -181,6 +183,33 @@ class MenuTests(unittest.TestCase):
     self.assertEqual(result, ('llllvvvv',
                               ('lb', 'fw', 'vc', '404', 'rv'),
                               'random', None, MODERN, 'yellow'))
+
+  def test_bottom_tabs_show_empty_guide_and_preserve_opening(self):
+    py.init()
+    screen = py.display.set_mode((750, 890))
+    self.assertEqual(page_at(PAGE_RECTS['guide'].center), 'guide')
+    self.assertEqual(page_at(PAGE_RECTS['play'].center), 'play')
+    self.assertLess(py.Rect(MENU_START_RECT).bottom,
+                    PAGE_RECTS['play'].top)
+    _draw(screen, Player('classic', 'Yellow', 'yellow'),
+          OpeningSelection('classic'), opponent_menu=object(), page='guide')
+    self.assertEqual(screen.get_at((375, 450))[:3], BACKGROUND)
+
+    clicks = [py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                             pos=py.Rect(rect).center)
+              for rect in slot_rects('yellow')]
+    clicks.extend((py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                                  pos=PAGE_RECTS['guide'].center),
+                   py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                                  pos=py.Rect(slot_rects('yellow')[0]).center),
+                   py.event.Event(py.KEYDOWN, key=py.K_RETURN),
+                   py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                                  pos=PAGE_RECTS['play'].center),
+                   py.event.Event(py.KEYDOWN, key=py.K_RETURN)))
+    with patch('pygame.event.get', side_effect=[clicks, [py.event.Event(py.QUIT)]]):
+      result = choose_match_opening(
+        screen, Player('classic', 'Yellow', 'yellow'))
+    self.assertEqual(result[0], 'llllvvvv')
 
   def test_color_dropdown_selects_blue_with_blue_starting_squares(self):
     py.init()

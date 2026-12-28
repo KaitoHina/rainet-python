@@ -8,6 +8,7 @@ import pygame as py
 from ..core.const import COL2FILE, POS_INIT, ROW2RANK
 from ..core.rules import resolve_ruleset
 from .dropdown import Dropdown
+from .menu_tabs import draw_menu_tabs, page_at
 from .skill_art import skill_art_path
 from .text import name_font
 from .viewport import logical_pos, present, resize_window
@@ -51,15 +52,15 @@ SKILL_RECTS = tuple((38 + index % 4 * 174,
                      426 + index // 4 * 102, 152, 92)
                     for index in range(7))
 START_RECT = (267, 718, 216, 60)
-MENU_START_RECT = (267, 809, 216, 52)
-GAME_MODE_DROPDOWN_RECT = (38, 676, 674, 42)
+MENU_START_RECT = (267, 778, 216, 48)
+GAME_MODE_DROPDOWN_RECT = (38, 652, 674, 42)
 MATCH_NAME_RECT = py.Rect(498, 72, 160, 40)
 MATCH_RANDOM_RECT = py.Rect(98, 118, 120, 40)
 COLOR_DROPDOWN_RECT = (498, 118, 160, 38)
 COLOR_OPTIONS = (('yellow', 'Yellow'), ('blue', 'Blue'),
                  ('random', 'Random'))
-OPPONENT_DROPDOWN_RECT = (38, 752, 326, 40)
-SETTING_DROPDOWN_RECT = (386, 752, 326, 40)
+OPPONENT_DROPDOWN_RECT = (38, 724, 326, 40)
+SETTING_DROPDOWN_RECT = (386, 724, 326, 40)
 GAME_MODE_LABELS = {
   'classic': 'Classic (four fixed skills)',
   'modern': 'Modern (choose five of seven)',
@@ -179,8 +180,14 @@ def _skill_icon(name, color):
 
 
 def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
-          setting_menu=None, color_menu=None, error=None):
+          setting_menu=None, color_menu=None, error=None, page='play'):
   screen.fill(BACKGROUND)
+  if opponent_menu is not None and page == 'guide':
+    _label(screen, 'RaiNet AccessBattlers', (375, 34), 41)
+    _label(screen, 'Player Guide', (375, 100), 35)
+    draw_menu_tabs(screen, page)
+    present(screen)
+    return
   layout_color = (color_menu.selected if color_menu is not None and
                   color_menu.selected != 'random' else player.color)
   accent = (248, 208, 88) if layout_color == 'yellow' else LINK
@@ -188,8 +195,14 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
   if color_menu:
     _label(screen, selection.ruleset.name.upper(), (375, 74), 27, accent,
            name_font(27))
-    _label(screen, 'Click: Link  >  Virus  >  empty',
-           (300, 108), 25, MUTED)
+    instruction = error or 'Click: Link  >  Virus  >  empty'
+    instruction_font = py.font.Font(None, 24)
+    if error:
+      while (len(instruction) > 1 and
+             instruction_font.size(instruction)[0] > 440):
+        instruction = instruction[:-2] + '…'
+    _label(screen, instruction, (300 if error else 375, 108), 24,
+           RED if error else MUTED, instruction_font)
   else:
     _label(screen, f'{selection.name or player.name}  ·  {player.color.upper()}  ·  '
             f'{selection.ruleset.name.upper()}', (375, 74), 27, accent,
@@ -229,12 +242,12 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
   count = selection.ruleset.selected_count
   _label(screen, f'SKILLS  {len(selection.skills)}/{count}',
           (375, 394), 30)
-  if selection.ruleset.name == 'classic':
-    _label(screen, 'Classic uses all four skills',
-           (375, 638 if opponent_menu else 663), 25, MUTED)
-  else:
-    _label(screen, 'Click to choose or remove; selection order sets the sidebar',
-            (375, 638 if opponent_menu else 663), 24, MUTED)
+  if opponent_menu is None:
+    if selection.ruleset.name == 'classic':
+      _label(screen, 'Classic uses all four skills', (375, 663), 25, MUTED)
+    else:
+      _label(screen, 'Click to choose or remove; selection order sets the sidebar',
+              (375, 663), 24, MUTED)
   for index, name in enumerate(selection.ruleset.available_skills):
     rect = py.Rect(SKILL_RECTS[index])
     chosen = name in selection.skills
@@ -251,17 +264,16 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
               (rect.right - 15, rect.top + 14), 20, RED)
 
   if opponent_menu is not None:
-    _label(screen, 'GAME MODE', (375, 661), 23, MUTED)
-    _label(screen, 'OPPONENT', (201, 739), 23, MUTED)
+    _label(screen, 'GAME MODE', (375, 637), 23, MUTED)
+    _label(screen, 'OPPONENT', (201, 710), 23, MUTED)
     if opponent_menu.selected == 'recursion':
       setting_label = 'SEARCH DEPTH'
     elif opponent_menu.selected == 'model':
       setting_label = f'PPO MODEL  ·  {len(setting_menu.options)} available'
     else:
       setting_label = 'SETTING'
-    _label(screen, setting_label, (549, 739), 23, MUTED)
+    _label(screen, setting_label, (549, 710), 23, MUTED)
     start_rect = MENU_START_RECT
-    footer = 'Enter starts  ·  Esc quits  ·  Q returns here during play'
   else:
     start_rect = START_RECT
     footer = 'Enter starts when ready  ·  Esc quits'
@@ -272,13 +284,15 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
                start_rect, border_radius=12)
   _label(screen, 'START GAME' if can_start else 'FINISH SETUP',
           py.Rect(start_rect).center, 31)
-  _label(screen, error or footer, (375, 877 if opponent_menu else 848),
-          21 if opponent_menu else 24, RED if error else MUTED)
+  if opponent_menu is None:
+    _label(screen, error or footer, (375, 848), 24,
+           RED if error else MUTED)
   if opponent_menu is not None:
     mode_menu.draw(screen)
     opponent_menu.draw(screen)
     setting_menu.draw(screen)
     color_menu.draw(screen)
+    draw_menu_tabs(screen, page)
   present(screen)
 
 
@@ -385,6 +399,7 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
   setting_menu = Dropdown(SETTING_DROPDOWN_RECT)
   depth = initial_depth
   model = model_paths[0] if model_paths else None
+  page = 'play'
 
   def update_setting():
     if opponent_menu.selected == 'recursion':
@@ -401,7 +416,7 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
   clock = clock or py.time.Clock()
   while True:
     _draw(screen, player, selection, mode_menu=mode_menu,
-          opponent_menu=opponent_menu,
+          opponent_menu=opponent_menu, page=page,
           setting_menu=setting_menu, color_menu=color_menu, error=error)
     for event in py.event.get():
       if resize_window(event):
@@ -429,7 +444,8 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
         py.quit()
         raise SystemExit
       if event.type == py.KEYDOWN and event.key == py.K_RETURN:
-        if (not any(menu.open for menu in (mode_menu, opponent_menu,
+        if (page == 'play' and
+            not any(menu.open for menu in (mode_menu, opponent_menu,
                                           setting_menu, color_menu)) and
             selection.ready and
             (opponent_menu.selected != 'model' or setting_menu.selected is not None)):
@@ -438,14 +454,25 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
                   setting_menu.selected, selection.ruleset,
                   color_menu.selected)
       if event.type == py.MOUSEWHEEL:
-        for menu in (mode_menu, opponent_menu, setting_menu, color_menu):
-          if menu.wheel(event.y):
-            break
+        if page == 'play':
+          for menu in (mode_menu, opponent_menu, setting_menu, color_menu):
+            if menu.wheel(event.y):
+              break
         continue
       if event.type != py.MOUSEBUTTONDOWN or event.button != 1:
         continue
       pos = logical_pos(event.pos, screen)
       if pos is None:
+        continue
+      selected_page = page_at(pos)
+      if selected_page is not None:
+        if selection.name_focused:
+          selection.focus_name(False)
+        for menu in (mode_menu, opponent_menu, setting_menu, color_menu):
+          menu.open = False
+        page = selected_page
+        continue
+      if page != 'play':
         continue
       if selection.name_focused and not MATCH_NAME_RECT.collidepoint(pos):
         selection.focus_name(False)
