@@ -12,6 +12,7 @@ import pygame as py
 from modules.core.move import Move
 from modules.core.player import Player
 from modules.ui.main import Main
+from modules.ui.i18n import UISettings
 from modules.ui.battle.battle_controls import (OPTIONS_BUTTON_RECT,
                                         OPTIONS_PANEL_RECT, OPTION_ROW_HEIGHT,
                                         SKILLS_BUTTON_RECT, MODEL_PANEL_RECT,
@@ -208,6 +209,20 @@ class KeyboardTests(unittest.TestCase):
     old_environment.close.assert_called_once_with()
     main._handle_key(py.K_z)
     self.assertEqual(game.turn, 1)
+
+  def test_in_match_model_tuning_does_not_persist_preferences(self):
+    settings = UISettings(recursion_depth=4, skill_scope='all')
+    main = Main(Player('classic', 'Human', 'yellow', 'vvvvllll'),
+                Recursion('classic', 'AI', 'blue', 'vvvvllll', depth=2),
+                view='yellow', settings=settings)
+    with patch('pathlib.Path.write_text') as write_text:
+      main._handle_control_action(('model_depth', 1))
+      main._handle_control_action(('skill_scope', 'reply'))
+      self.assertEqual((main.game.Blue.DEPTH, main.game.Blue.skill_scope),
+                       (3, 'reply'))
+      self.assertEqual((settings.recursion_depth, settings.skill_scope),
+                       (4, 'all'))
+      write_text.assert_not_called()
 
   def test_model_submenu_arrow_is_drawn_without_a_missing_glyph(self):
     controls = self.main.game.controls
