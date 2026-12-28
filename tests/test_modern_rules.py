@@ -129,13 +129,48 @@ class ModernRulesTests(unittest.TestCase):
     self.assertTrue(game.apply_skill('sb', (1, 0)))
     self.assertTrue(enemy.sb)
     self.assertTrue(enemy.checked)
-    self.assertFalse(enemy.sb_captured)
+    self.assertTrue(enemy.sb_captured)
+    self.assertEqual(game.board.legal_moves_from((1, 0)), [])
     self.assertFalse(game.Blue.skills['lb'].used)
     game.undo()
     self.assertTrue(enemy.lb)
     self.assertFalse(enemy.sb)
     self.assertTrue(enemy.checked)
     self.assertTrue(game.Blue.skills['lb'].used)
+
+  def test_sandbox_immediately_restricts_checked_link_to_one_step(self):
+    game = self.game()
+    link = game.board.squares[8][0].piece
+    link.lb = True
+    link.checked = True
+    game.Yellow.skills['lb'].used = True
+    self.assertIn(Move((8, 0), (6, 0)),
+                  game.board.legal_moves_from((8, 0)))
+
+    self.assertTrue(game.apply_skill('sb', (8, 0)))
+    self.assertTrue(link.sb_captured)
+    self.assertIn(Move((8, 0), (7, 0)),
+                  game.board.legal_moves_from((8, 0)))
+    self.assertNotIn(Move((8, 0), (6, 0)),
+                     game.board.legal_moves_from((8, 0)))
+
+    game.undo()
+    self.assertTrue(link.lb)
+    self.assertFalse(link.sb)
+    self.assertFalse(link.sb_captured)
+    self.assertIn(Move((8, 0), (6, 0)),
+                  game.board.legal_moves_from((8, 0)))
+
+  def test_sandbox_unchecked_virus_moves_until_capture_reveals_it(self):
+    game = self.game()
+    virus = game.board.squares[8][5].piece
+    virus.lb = True
+    game.Yellow.skills['lb'].used = True
+
+    self.assertTrue(game.apply_skill('sb', (8, 5)))
+    self.assertFalse(virus.sb_captured)
+    self.assertIn(Move((8, 5), (6, 5)),
+                  game.board.legal_moves_from((8, 5)))
 
   def test_rabbit_absorbs_diagonal_boost_and_removes_sandbox(self):
     skills = ('lb', 'fw', 'rv', 'za', 'sb')

@@ -18,7 +18,9 @@ class SandBox(Skill):
                      piece.sb_captured))
     piece.lb = False
     piece.sb = True
-    piece.sb_captured = False
+    # A revealed identity is already subject to SB's movement restriction.
+    # An unrevealed piece becomes restricted when it captures and is revealed.
+    piece.sb_captured = piece.checked
     if lb is not None:
       lb.used = False
     self.used = True
