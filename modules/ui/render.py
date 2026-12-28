@@ -80,7 +80,7 @@ class RenderGame(Game):
         py.image.load(f'assets/reference_apk/{prefix}unknown.png').convert_alpha(),
         (PIECE_SIZE, PIECE_SIZE))
     for state, filename in (('locked', 'sandboxLock'),
-                            ('unlocked', 'sandboxUnlock')):
+                            ('unlocked', 'sandboxUnlock2')):
       IMAGES['sandbox_' + state] = py.transform.scale(
         py.image.load(f'assets/reference_apk/{filename}.png').convert_alpha(),
         (36, 45))
@@ -270,9 +270,9 @@ class RenderGame(Game):
     if drawStatus:
       if piece.lb:
         surface.blit(IMAGES['LB'], (38+col*SQ_SIZE, 103.5+row*SQ_SIZE))
-      if piece.sb:
-        lock = IMAGES['sandbox_locked' if piece.sb_captured
-                      else 'sandbox_unlocked']
+      if piece.sb or piece.rv_unlocked:
+        lock = IMAGES['sandbox_unlocked' if piece.rv_unlocked
+                      else 'sandbox_locked']
         surface.blit(lock, lock.get_rect(center=img_center))
       if piece.checked:
         surface.blit(IMAGES['checked'], (38+col*SQ_SIZE, 103.5+row*SQ_SIZE))
@@ -322,13 +322,22 @@ class RenderGame(Game):
           piece = board[row][col].piece
           if not self._is_excluded_piece(piece, exceptPiece, exceptPieces):
             self.drawPiece(surface, row, col, piece, drawStatus=True)
-        if (square.rv is not None and
-            (self.view == 'god' or square.rv.color == self.view)):
-          surface.blit(IMAGES['rv_marker'],
-                       (40+col*SQ_SIZE, 100+row*SQ_SIZE))
+
+    self._draw_rv_markers(surface)
 
     if exceptPiece is not None:
       self.drawPiece(surface, Srow, Scol, exceptPiece, drawStatus=True)
+
+  def _draw_rv_markers(self, surface):
+    for color, candidates in self.board.rv_candidates.items():
+      for board_row, col in candidates:
+        square = self.board.squares[board_row][col]
+        screen_row = 9 - board_row if self.view == 'blue' else board_row
+        actual = square.rv is not None and square.rv.color == color
+        alpha = (185 if actual and self.view in ('god', color) else 80)
+        marker = IMAGES['rv_marker'].copy()
+        marker.set_alpha(alpha)
+        surface.blit(marker, (40+col*SQ_SIZE, 100+screen_row*SQ_SIZE))
 
   @staticmethod
   def _is_excluded_piece(piece, except_piece, except_pieces):
