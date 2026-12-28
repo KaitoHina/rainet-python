@@ -186,6 +186,25 @@ class KeyboardTests(unittest.TestCase):
     choose(0)
     self.assertTrue(self.main._return_to_menu)
 
+  def test_view_submenu_hides_cheat_views_when_cheat_is_off(self):
+    controls = self.main.game.controls
+    controls.options_open = True
+    controls.view_menu_open = True
+    surface = py.Surface((750, 890))
+    controls.draw(surface, cheat=False, view='yellow')
+    self.assertEqual(
+      controls.click((VIEW_CHOICES_RECT.centerx,
+                      VIEW_CHOICES_RECT.top + OPTION_ROW_HEIGHT * 2 + 21)),
+      'consumed')
+
+    controls.options_open = True
+    controls.view_menu_open = True
+    controls.draw(surface, cheat=True, view='yellow')
+    self.assertEqual(
+      controls.click((VIEW_CHOICES_RECT.centerx,
+                      VIEW_CHOICES_RECT.top + OPTION_ROW_HEIGHT * 2 + 21)),
+      ('view_choice', 'god'))
+
   def test_model_submenu_changes_recursion_settings_and_switches_ai(self):
     main = Main(Player('classic', 'Human', 'yellow', 'vvvvllll'),
                 Recursion('classic', 'AI', 'blue', 'vvvvllll', depth=2),

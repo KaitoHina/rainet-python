@@ -23,6 +23,7 @@ MODEL_CHOICES_RECT = py.Rect(8, 70, 194, 0)
 SKILL_SCOPE_CHOICES_RECT = py.Rect(8, 154, 194, 94)
 SKILL_SCOPE_CHOICES = (('all', 'All plies'), ('reply', 'Next reply only'))
 VIEW_CHOICES_RECT = py.Rect(214, 112, 260, 178)
+NORMAL_VIEW_CHOICES = (('yellow', 'Yellow'), ('blue', 'Blue'))
 VIEW_CHOICES = (('yellow', 'Yellow'), ('blue', 'Blue'),
                 ('god', 'Yellow cheat'), ('god_blue', 'Blue cheat'))
 CHEAT_CHOICES_RECT = py.Rect(214, 154, 260, 94)
@@ -51,6 +52,19 @@ class BattleControls:
     self.model_paths = ()
     self.model_path = None
     self.model_first_visible = 0
+    self.cheat = False
+
+  @staticmethod
+  def _view_choices_rect(cheat):
+    if cheat:
+      return VIEW_CHOICES_RECT
+    return py.Rect(VIEW_CHOICES_RECT.left, VIEW_CHOICES_RECT.top,
+                   VIEW_CHOICES_RECT.width,
+                   len(NORMAL_VIEW_CHOICES) * OPTION_ROW_HEIGHT + 10)
+
+  @staticmethod
+  def _view_choices(cheat):
+    return VIEW_CHOICES if cheat else NORMAL_VIEW_CHOICES
 
   def configure_model(self, kind, *, depth=4, skill_scope='all',
                       model_paths=(), model_path=None):
@@ -94,9 +108,13 @@ class BattleControls:
             return ('skill_scope', SKILL_SCOPE_CHOICES[row][0])
           return 'consumed'
       if self.view_menu_open and VIEW_CHOICES_RECT.collidepoint(point):
-        row = (point[1] - VIEW_CHOICES_RECT.top) // OPTION_ROW_HEIGHT
-        if row < len(VIEW_CHOICES):
-          return ('view_choice', VIEW_CHOICES[row][0])
+        panel = self._view_choices_rect(self.cheat)
+        choices = self._view_choices(self.cheat)
+        if not panel.collidepoint(point):
+          return 'consumed'
+        row = (point[1] - panel.top) // OPTION_ROW_HEIGHT
+        if row < len(choices):
+          return ('view_choice', choices[row][0])
         return 'consumed'
       if self.cheat_menu_open and CHEAT_CHOICES_RECT.collidepoint(point):
         row = (point[1] - CHEAT_CHOICES_RECT.top) // OPTION_ROW_HEIGHT
@@ -175,6 +193,7 @@ class BattleControls:
 
   def draw(self, surface, *, cheat=False, view='yellow', language='en'):
     """Draw the two compact buttons and an open options panel."""
+    self.cheat = cheat
     self._button(surface, OPTIONS_BUTTON_RECT, True,
                  tr(language, 'Options'))
     skills_label = tr(language, 'Hide skills' if self.skills_expanded else 'Skills')
@@ -207,7 +226,8 @@ class BattleControls:
     if self.model_config_open:
       self._draw_model_panel(surface, language)
     if self.view_menu_open:
-      self._draw_choices(surface, VIEW_CHOICES_RECT, VIEW_CHOICES,
+      self._draw_choices(surface, self._view_choices_rect(cheat),
+                         self._view_choices(cheat),
                          view, language)
     if self.cheat_menu_open:
       self._draw_choices(surface, CHEAT_CHOICES_RECT, CHEAT_CHOICES,
