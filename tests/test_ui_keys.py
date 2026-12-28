@@ -16,7 +16,8 @@ from modules.ui.i18n import UISettings
 from modules.ui.battle.battle_controls import (OPTIONS_BUTTON_RECT,
                                         OPTIONS_PANEL_RECT, OPTION_ROW_HEIGHT,
                                         SKILLS_BUTTON_RECT, MODEL_PANEL_RECT,
-                                        MODEL_CHOICES_RECT)
+                                        MODEL_CHOICES_RECT,
+                                        SKILL_SCOPE_CHOICES_RECT)
 from ai.recursion import Recursion
 from ai.randomAI import RamdomMove
 from modules.ui.opening.setup import BACKGROUND
@@ -187,9 +188,22 @@ class KeyboardTests(unittest.TestCase):
     self.assertEqual(opponent.DEPTH, 3)
     press((MODEL_PANEL_RECT.centerx,
            MODEL_PANEL_RECT.top + OPTION_ROW_HEIGHT * 2 + 21))
+    self.assertTrue(game.controls.skill_scope_open)
+    self.assertEqual(opponent.skill_scope, 'all')
+    press((SKILL_SCOPE_CHOICES_RECT.centerx,
+           SKILL_SCOPE_CHOICES_RECT.top + OPTION_ROW_HEIGHT + 21))
     self.assertEqual(opponent.skill_scope, 'reply')
+    self.assertTrue(game.controls.options_open)
+    self.assertTrue(game.controls.model_config_open)
+    self.assertTrue(game.controls.skill_scope_open)
+    press((SKILL_SCOPE_CHOICES_RECT.centerx,
+           SKILL_SCOPE_CHOICES_RECT.top + 21))
+    self.assertEqual(opponent.skill_scope, 'all')
+    press((SKILL_SCOPE_CHOICES_RECT.centerx,
+           SKILL_SCOPE_CHOICES_RECT.top + OPTION_ROW_HEIGHT + 21))
     press((MODEL_PANEL_RECT.centerx, MODEL_PANEL_RECT.top + 21))
     self.assertTrue(game.controls.model_picker_open)
+    self.assertFalse(game.controls.skill_scope_open)
     press((MODEL_CHOICES_RECT.centerx, MODEL_CHOICES_RECT.top + 21))
     self.assertIs(game.Blue, opponent)
     self.assertIsInstance(opponent, RamdomMove)

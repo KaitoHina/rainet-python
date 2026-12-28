@@ -20,6 +20,8 @@ OPTIONS_PANEL_RECT = py.Rect(486, 70, 258,
                              len(OPTION_ACTIONS) * OPTION_ROW_HEIGHT + 10)
 MODEL_PANEL_RECT = py.Rect(214, 70, 260, 178)
 MODEL_CHOICES_RECT = py.Rect(8, 70, 194, 0)
+SKILL_SCOPE_CHOICES_RECT = py.Rect(8, 154, 194, 94)
+SKILL_SCOPE_CHOICES = (('all', 'All plies'), ('reply', 'Next reply only'))
 MODEL_VISIBLE_ROWS = 8
 
 
@@ -35,6 +37,7 @@ class BattleControls:
     self.skills_expanded = False
     self.model_config_open = False
     self.model_picker_open = False
+    self.skill_scope_open = False
     self.model_kind = None
     self.model_depth = 4
     self.skill_scope = 'all'
@@ -77,6 +80,12 @@ class BattleControls:
     """Return an action for a click, or ``None`` when it belongs to the board."""
     point = pos
     if self.options_open:
+      if self.model_config_open and self.skill_scope_open:
+        if SKILL_SCOPE_CHOICES_RECT.collidepoint(point):
+          row = (point[1] - SKILL_SCOPE_CHOICES_RECT.top) // OPTION_ROW_HEIGHT
+          if row < len(SKILL_SCOPE_CHOICES):
+            return ('skill_scope', SKILL_SCOPE_CHOICES[row][0])
+          return 'consumed'
       if self.model_config_open and self.model_picker_open:
         picker = self.model_choices_rect
         if picker.collidepoint(point):
@@ -85,37 +94,43 @@ class BattleControls:
           if index < len(self.model_entries):
             kind, path, _ = self.model_entries[index]
             self.options_open = self.model_config_open = False
-            self.model_picker_open = False
+            self.model_picker_open = self.skill_scope_open = False
             return ('switch_model', kind, path)
           return 'consumed'
       if self.model_config_open and MODEL_PANEL_RECT.collidepoint(point):
         row = (point[1] - MODEL_PANEL_RECT.top) // OPTION_ROW_HEIGHT
         if row == 0 and self.model_kind is not None:
           self.model_picker_open = not self.model_picker_open
+          self.skill_scope_open = False
           return 'consumed'
         if row == 1 and self.model_kind == 'recursion':
           delta = -1 if point[0] < MODEL_PANEL_RECT.centerx else 1
           return ('model_depth', delta)
         if row == 2 and self.model_kind == 'recursion':
-          return ('skill_scope', 'reply' if self.skill_scope == 'all' else 'all')
+          self.skill_scope_open = not self.skill_scope_open
+          self.model_picker_open = False
+          return 'consumed'
         return 'consumed'
       if OPTIONS_PANEL_RECT.collidepoint(point):
         row = (point[1] - OPTIONS_PANEL_RECT.top) // OPTION_ROW_HEIGHT
         if row < len(OPTION_ACTIONS):
           if OPTION_ACTIONS[row] == 'model_config':
             self.model_config_open = not self.model_config_open
-            self.model_picker_open = False
+            self.model_picker_open = self.skill_scope_open = False
             return 'consumed'
           self.options_open = False
           self.model_config_open = self.model_picker_open = False
+          self.skill_scope_open = False
           return OPTION_ACTIONS[row]
         return 'consumed'
       if OPTIONS_BUTTON_RECT.collidepoint(point):
         self.options_open = False
         self.model_config_open = self.model_picker_open = False
+        self.skill_scope_open = False
         return 'consumed'
       self.options_open = False
       self.model_config_open = self.model_picker_open = False
+      self.skill_scope_open = False
       return 'consumed'
 
     if OPTIONS_BUTTON_RECT.collidepoint(point):
@@ -168,8 +183,7 @@ class BattleControls:
     elif self.model_kind == 'recursion':
       rows = (tr(language, 'Switch model'),
               f'−    {tr(language, "Depth")} {self.model_depth}    +',
-              tr(language, 'All plies' if self.skill_scope == 'all'
-                 else 'Next reply only'))
+              tr(language, 'Skill search'))
     else:
       rows = (tr(language, 'Switch model'),
               tr(language, 'No settings yet'))
@@ -179,12 +193,15 @@ class BattleControls:
                      panel.width - 14, OPTION_ROW_HEIGHT - 8)
       image = font.render(_fit_label(label, font, rect.width - 16), True, TEXT)
       surface.blit(image, image.get_rect(midleft=(rect.left + 8, rect.centery)))
-      if row == 0 and self.model_kind is not None:
+      if ((row == 0 and self.model_kind is not None) or
+          (row == 2 and self.model_kind == 'recursion')):
         self._submenu_arrow(surface, rect)
       if row:
         py.draw.line(surface, (65, 78, 100),
                      (rect.left + 3, rect.top - 4),
                      (rect.right - 3, rect.top - 4))
+    if self.skill_scope_open:
+      self._draw_skill_scope_choices(surface, language)
     if not self.model_picker_open:
       return
     picker = self.model_choices_rect
@@ -205,6 +222,24 @@ class BattleControls:
         choice_font = name_font(size)
       image = choice_font.render(_fit_label(shown, choice_font, rect.width - 12),
                                  True, TEXT)
+      surface.blit(image, image.get_rect(midleft=(rect.left + 6, rect.centery)))
+
+  def _draw_skill_scope_choices(self, surface, language):
+    panel = SKILL_SCOPE_CHOICES_RECT
+    py.draw.rect(surface, PANEL, panel, border_radius=9)
+    py.draw.rect(surface, ACCENT, panel, 2, border_radius=9)
+    for row, (value, label) in enumerate(SKILL_SCOPE_CHOICES):
+      rect = py.Rect(panel.left + 5, panel.top + row * OPTION_ROW_HEIGHT + 3,
+                     panel.width - 10, OPTION_ROW_HEIGHT - 6)
+      if value == self.skill_scope:
+        py.draw.rect(surface, (53, 73, 103), rect, border_radius=5)
+      shown = tr(language, label)
+      font = name_font(18)
+      for size in range(17, 13, -1):
+        if font.size(shown)[0] <= rect.width - 12:
+          break
+        font = name_font(size)
+      image = font.render(shown, True, TEXT)
       surface.blit(image, image.get_rect(midleft=(rect.left + 6, rect.centery)))
 
   @staticmethod
