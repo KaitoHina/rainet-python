@@ -155,8 +155,8 @@ class RenderGame(Game):
     return icon
 
   def drawText(self, surface, text:str):
-    # Leave the top-right Options button visible beside the notification.
-    panel_width = max(1, min(626, surface.get_width() - 20))
+    # Keep the notification inside the board's 615 px top strip.
+    panel_width = max(1, min(WIDTH - 20, surface.get_width() - 20))
     panel = py.Surface((panel_width, 58), py.SRCALPHA)
     panel.fill((13, 24, 47, 215))
     py.draw.rect(panel, (244, 193, 72), panel.get_rect(), 2,

@@ -11,12 +11,14 @@ os.environ.setdefault('SDL_AUDIODRIVER', 'dummy')
 import pygame as py
 
 from ai.catalog import make_opponent
+from modules.core.const import WIDTH
 from modules.core.player import Player
 from modules.core.rules import CLASSIC, MODERN
 from modules.ui.dropdown import Dropdown, ROW_HEIGHT
 from modules.ui.main import Main
 from modules.ui.menu_tabs import PAGE_RECTS, page_at
 from modules.ui.menu import run_menu
+from modules.ui.render import RenderGame
 from modules.ui.render import _draw_score_name
 from modules.ui.setup import (BACK_RECT, COLOR_DROPDOWN_RECT,
                               GAME_MODE_DROPDOWN_RECT,
@@ -37,6 +39,17 @@ def dropdown_clicks(rect, row, visible):
 
 
 class MenuTests(unittest.TestCase):
+  def test_turn_notification_stays_inside_top_strip(self):
+    py.init()
+    surface = py.Surface((750, 890))
+    untouched = (7, 8, 9)
+    surface.fill(untouched)
+    game = RenderGame(Player('classic', 'Yellow', 'yellow'),
+                      Player('classic', 'Blue', 'blue'))
+    game.drawText(surface, 'Turn 1 · Yellow')
+    self.assertNotEqual(surface.get_at((WIDTH - 11, 37))[:3], untouched)
+    self.assertEqual(surface.get_at((WIDTH, 37))[:3], untouched)
+
   def test_match_controls_clear_first_row_after_moving_down(self):
     first_row = tuple(py.Rect(card) for card in slot_rects('blue')
                       if card[1] == 174)
