@@ -2,10 +2,13 @@ from ..skills import FirewallSkill, LineBoost, Skill404, VirusCheck
 from .rules import resolve_ruleset
 
 
+DEFAULT_PIECE_INIT = 'llllvvvv'
+
+
 class Player:
 
   def __init__(self, ruleset, name: str | None, color: str,
-               pieceInit: str, selected_skills=None) -> None:
+               pieceInit: str=DEFAULT_PIECE_INIT, selected_skills=None) -> None:
     '''
     ID is sugggested to be less or equal to 7 characters
 

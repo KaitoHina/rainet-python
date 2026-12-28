@@ -11,6 +11,11 @@ class GameApiTests(unittest.TestCase):
   def make_game(self):
     return Game(Player('classic', None, 'yellow', 'vvvvllll'), Player('classic', None, 'blue', 'vvvvllll'))
 
+  def test_player_default_opening_is_valid_until_ui_configures_it(self):
+    yellow = Player('modern', 'Yellow', 'yellow')
+    self.assertEqual(yellow.pieceInit, 'llllvvvv')
+    self.assertEqual(yellow.pieceInit.count('l'), 4)
+
   def test_configure_opening_validates_before_rebuilding_player(self):
     yellow = Player('modern', 'Yellow', 'yellow', 'llllvvvv')
     old_skills = yellow.selected_skills
