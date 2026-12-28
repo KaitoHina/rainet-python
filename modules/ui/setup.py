@@ -189,7 +189,8 @@ def _skill_icon(name, color):
 
 
 def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
-          setting_menu=None, color_menu=None, error=None, page='play'):
+          setting_menu=None, color_menu=None, error=None, page='play',
+          random_side=False):
   screen.fill(BACKGROUND)
   if opponent_menu is not None and page == 'guide':
     _label(screen, 'RaiNet AccessBattlers', (375, 34), 41)
@@ -213,7 +214,8 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
     _label(screen, instruction, (300 if error else 375, 108), 24,
            RED if error else MUTED, instruction_font)
   else:
-    _label(screen, f'{selection.name or player.name}  ·  {player.color.upper()}  ·  '
+    side_label = 'RANDOM' if random_side else player.color.upper()
+    _label(screen, f'{selection.name or player.name}  ·  {side_label}  ·  '
             f'{selection.ruleset.name.upper()}', (375, 74), 27, accent,
             name_font(27))
     _label(screen, 'Click a square: Link  >  Virus  >  empty',
@@ -223,12 +225,12 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
           (375, 142), 28)
 
   match_name, match_random, _ = match_control_rects(layout_color)
-  button = match_random if color_menu else random_rect(player.color)
+  button = match_random if color_menu or random_side else random_rect(player.color)
   py.draw.rect(screen, PANEL, button, border_radius=10)
   py.draw.rect(screen, LINK, button, 2, border_radius=10)
   _label(screen, 'Random', button.center, 26)
 
-  field = match_name if color_menu else name_rect(player.color)
+  field = match_name if color_menu or random_side else name_rect(player.color)
   _label(screen, 'NAME', (field.centerx, field.top - 10), 18, MUTED)
   py.draw.rect(screen, PANEL, field, border_radius=10)
   py.draw.rect(screen, LINK if selection.name_focused else MUTED,
@@ -236,6 +238,11 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
   shown_name = selection.name or 'Name'
   _label(screen, shown_name + ('|' if selection.name_focused else ''),
          field.center, 26, TEXT if selection.name else MUTED, name_font(26))
+  if random_side:
+    side_field = match_control_rects(player.color)[2]
+    py.draw.rect(screen, PANEL, side_field, border_radius=9)
+    py.draw.rect(screen, MUTED, side_field, 1, border_radius=9)
+    _label(screen, 'Random', side_field.center, 27)
 
   for index, coords in enumerate(slot_rects(layout_color)):
     rect = py.Rect(coords)
@@ -310,12 +317,12 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
 
 
 def choose_human_opening(screen, player, clock=None, *,
-                         initial_skills=None):
+                         initial_skills=None, random_side=False):
   """Return a valid opening, or None when the player returns to the menu."""
   selection = OpeningSelection(player.ruleset, initial_skills, player.name)
   clock = clock or py.time.Clock()
   while True:
-    _draw(screen, player, selection)
+    _draw(screen, player, selection, random_side=random_side)
     for event in py.event.get():
       if resize_window(event):
         continue
@@ -346,12 +353,15 @@ def choose_human_opening(screen, player, clock=None, *,
       if BACK_RECT.collidepoint(pos):
         selection.focus_name(False)
         return None
-      if name_rect(player.color).collidepoint(pos):
+      pending_name, pending_random, _ = match_control_rects(player.color)
+      name_field = pending_name if random_side else name_rect(player.color)
+      random_button = pending_random if random_side else random_rect(player.color)
+      if name_field.collidepoint(pos):
         selection.focus_name(True)
         continue
       if selection.name_focused:
         selection.focus_name(False)
-      if random_rect(player.color).collidepoint(pos):
+      if random_button.collidepoint(pos):
         selection.randomize_pieces()
         continue
       for index, coords in enumerate(slot_rects(player.color)):

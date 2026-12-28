@@ -56,8 +56,10 @@ def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=4,
     preset_skills = _compatible_skills(ruleset, selected_skills)
     preferred_name = yellow.name
     preferred_color = color_choice
-    human_color = (random.choice(('yellow', 'blue')) if color_choice == 'random'
-                   else color_choice)
+    random_pvp = kind == 'human' and color_choice == 'random'
+    human_color = 'yellow' if random_pvp else color_choice
+    if color_choice == 'random' and not random_pvp:
+      human_color = random.choice(('yellow', 'blue'))
     opponent_color = 'blue' if human_color == 'yellow' else 'yellow'
     human = Player(ruleset, preferred_name, human_color,
                    selected_skills=preset_skills)
@@ -76,13 +78,24 @@ def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=4,
       error = str(exc)[:76]
       continue
     if opponent.isHuman:
+      if random_pvp:
+        opponent.name = 'Player2'
       wait_for_player(screen, opponent, clock)
       opening = choose_human_opening(
-        screen, opponent, clock, initial_skills=preset_skills)
+        screen, opponent, clock, initial_skills=preset_skills,
+        random_side=random_pvp)
       if opening is None:
         continue
       pieces, skills = opening
       opponent.configure_opening(pieces, skills)
+      if random_pvp:
+        # Both players finish their hidden openings before either side is drawn.
+        human_color = random.choice(('yellow', 'blue'))
+        opponent_color = 'blue' if human_color == 'yellow' else 'yellow'
+        human = Player(ruleset, human.name, human_color,
+                       human.pieceInit, human.selected_skills)
+        opponent = Player(ruleset, opponent.name, opponent_color,
+                          opponent.pieceInit, opponent.selected_skills)
     else:
       opponent.choose_opening(choose_skills=preset_skills is None)
     yellow, blue = ((human, opponent) if human_color == 'yellow' else

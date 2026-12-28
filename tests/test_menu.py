@@ -339,6 +339,73 @@ class MenuTests(unittest.TestCase):
         self.assertEqual(blue.pieceInit, 'llllvvvv')
         self.assertGreaterEqual(pick.call_count, 1 if choice == 'random' else 0)
 
+  def test_random_pvp_draws_both_openings_before_assigning_colors(self):
+    chosen = []
+
+    def choose_first(screen, player, *args, **kwargs):
+      if chosen:
+        raise SystemExit
+      player.name = 'Okabe'
+      return ('llllvvvv', CLASSIC.available_skills,
+              'human', None, CLASSIC, 'random')
+
+    def choose_second(screen, player, *args, **kwargs):
+      self.assertEqual(player.name, 'Player2')
+      self.assertTrue(kwargs['random_side'])
+      chosen.append('second opening complete')
+      player.name = 'Daru'
+      return 'vvvvllll', CLASSIC.available_skills
+
+    def pick_side(colors):
+      self.assertEqual(chosen, ['second opening complete'])
+      self.assertEqual(tuple(colors), ('yellow', 'blue'))
+      return 'blue'
+
+    with patch('modules.ui.menu.choose_match_opening', side_effect=choose_first), \
+         patch('modules.ui.menu.choose_human_opening', side_effect=choose_second), \
+         patch('modules.ui.menu.random.choice', side_effect=pick_side) as pick, \
+         patch('modules.ui.menu.wait_for_player') as handoff, \
+         patch('modules.ui.menu.available_models', return_value=()), \
+         patch('modules.ui.menu.Main') as game:
+      game.return_value.Gback.return_value = 'menu'
+      with self.assertRaises(SystemExit):
+        run_menu('classic')
+
+    self.assertEqual(pick.call_count, 1)
+    handoff.assert_called_once()
+    yellow, blue = game.call_args.args[:2]
+    self.assertEqual((yellow.name, yellow.pieceInit), ('Daru', 'vvvvllll'))
+    self.assertEqual((blue.name, blue.pieceInit), ('Okabe', 'llllvvvv'))
+    self.assertEqual(game.call_args.kwargs['view'], 'blue')
+
+  def test_random_pvp_second_setup_shows_random_and_accepts_name(self):
+    py.init()
+    screen = py.display.set_mode((750, 890))
+    player = Player('classic', 'Player2', 'blue')
+    name, random_button, side = match_control_rects('blue')
+    selection = OpeningSelection('classic', initial_name=player.name)
+    labels = []
+    with patch('modules.ui.setup._label',
+               side_effect=lambda surface, text, *args, **kwargs:
+               labels.append(text)), \
+         patch('modules.ui.setup.present'):
+      _draw(screen, player, selection, random_side=True)
+    self.assertIn('Player2  ·  RANDOM  ·  CLASSIC', labels)
+    self.assertIn('Random', labels)
+    self.assertEqual(name.bottom + 6, side.top)
+
+    clicks = [py.event.Event(py.MOUSEBUTTONDOWN, button=1, pos=name.center),
+              py.event.Event(py.TEXTINPUT, text='Daru'),
+              py.event.Event(py.KEYDOWN, key=py.K_RETURN),
+              py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                             pos=random_button.center),
+              py.event.Event(py.KEYDOWN, key=py.K_RETURN)]
+    with patch('pygame.event.get', return_value=clicks):
+      opening = choose_human_opening(screen, player, random_side=True)
+    self.assertEqual(player.name, 'Daru')
+    self.assertEqual(opening[0].count('l'), 4)
+    self.assertEqual(opening[0].count('v'), 4)
+
   def test_mode_switch_preserves_formation_and_previous_skill_choice(self):
     selection = OpeningSelection('modern')
     for index in range(8):
