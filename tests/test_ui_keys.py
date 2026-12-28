@@ -209,6 +209,17 @@ class KeyboardTests(unittest.TestCase):
     main._handle_key(py.K_z)
     self.assertEqual(game.turn, 1)
 
+  def test_model_submenu_arrow_is_drawn_without_a_missing_glyph(self):
+    controls = self.main.game.controls
+    controls.configure_model('recursion')
+    controls.options_open = controls.model_config_open = True
+    surface = py.Surface((750, 890))
+    surface.fill(BACKGROUND)
+    controls.draw(surface)
+    self.assertEqual(surface.get_at((MODEL_PANEL_RECT.right - 27,
+                                     MODEL_PANEL_RECT.top + 21))[:3],
+                     (243, 246, 250))
+
   def test_model_switch_error_preserves_current_opponent_and_match(self):
     main = Main(Player('classic', 'Human', 'yellow', 'vvvvllll'),
                 Recursion('classic', 'AI', 'blue', 'vvvvllll', depth=2),

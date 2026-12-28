@@ -142,7 +142,7 @@ class BattleControls:
               f'{tr(language, "Cheat")}: {tr(language, "on" if cheat else "off")}',
               tr(language, 'Undo last action'),
               tr(language, 'Restart game'), tr(language, 'Give up'),
-              tr(language, 'Model config') + '  ◀')
+              tr(language, 'Model config'))
     for row in range(1, len(labels)):
       y = panel.top + row * OPTION_ROW_HEIGHT
       py.draw.line(surface, (65, 78, 100),
@@ -153,6 +153,8 @@ class BattleControls:
       font = name_font(21) if language != 'en' else py.font.Font(None, 24)
       image = font.render(label, True, TEXT)
       surface.blit(image, image.get_rect(midleft=(rect.left + 12, rect.centery)))
+      if row == len(labels) - 1:
+        self._submenu_arrow(surface, rect)
     if self.model_config_open:
       self._draw_model_panel(surface, language)
 
@@ -163,12 +165,12 @@ class BattleControls:
     if self.model_kind is None:
       rows = (tr(language, 'No AI opponent'),)
     elif self.model_kind == 'recursion':
-      rows = (tr(language, 'Switch model') + '  ◀',
+      rows = (tr(language, 'Switch model'),
               f'−    {tr(language, "Depth")} {self.model_depth}    +',
               tr(language, 'All plies' if self.skill_scope == 'all'
                  else 'Next reply only'))
     else:
-      rows = (tr(language, 'Switch model') + '  ◀',
+      rows = (tr(language, 'Switch model'),
               tr(language, 'No settings yet'))
     font = name_font(18) if language != 'en' else py.font.Font(None, 23)
     for row, label in enumerate(rows):
@@ -176,6 +178,8 @@ class BattleControls:
                      panel.width - 14, OPTION_ROW_HEIGHT - 8)
       image = font.render(_fit_label(label, font, rect.width - 16), True, TEXT)
       surface.blit(image, image.get_rect(midleft=(rect.left + 8, rect.centery)))
+      if row == 0 and self.model_kind is not None:
+        self._submenu_arrow(surface, rect)
       if row:
         py.draw.line(surface, (65, 78, 100),
                      (rect.left + 3, rect.top - 4),
@@ -195,6 +199,12 @@ class BattleControls:
       shown = tr(language, label) if path is None else label
       image = font.render(_fit_label(shown, font, rect.width - 12), True, TEXT)
       surface.blit(image, image.get_rect(midleft=(rect.left + 6, rect.centery)))
+
+  @staticmethod
+  def _submenu_arrow(surface, rect):
+    x, y = rect.right - 20, rect.centery
+    py.draw.polygon(surface, TEXT,
+                    ((x + 4, y - 6), (x + 4, y + 6), (x - 4, y)))
 
   @staticmethod
   def _button(surface, rect, options_icon, label):

@@ -24,6 +24,7 @@ from modules.ui.opening.setup import (BACK_RECT, COLOR_DROPDOWN_RECT,
                               GAME_MODE_DROPDOWN_RECT,
                               MATCH_NAME_RECT, MATCH_RANDOM_RECT,
                               MENU_START_RECT, BACKGROUND, _draw,
+                              MODEL_CONFIG_RECT,
                               OPPONENT_DROPDOWN_RECT, SETTING_DROPDOWN_RECT,
                               OpeningSelection, SKILL_RECTS,
                               choose_human_opening, choose_match_opening,
@@ -489,6 +490,28 @@ class MenuTests(unittest.TestCase):
         screen, Player('modern', 'Yellow', 'yellow'))
     self.assertEqual(result, ('llllvvvv', ('lb', 'fw', 'vc', '404'),
                               'recursion', 4, CLASSIC, 'yellow'))
+
+  def test_settings_model_selector_changes_play_opponent(self):
+    py.init()
+    screen = py.display.set_mode((750, 890))
+    selector = py.Rect(MODEL_CONFIG_RECT)
+    clicks = [py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                             pos=py.Rect(rect).center)
+              for rect in slot_rects('yellow')]
+    clicks.extend((
+      py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                     pos=PAGE_RECTS['settings'].center),
+      py.event.Event(py.MOUSEBUTTONDOWN, button=1, pos=selector.center),
+      py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                     pos=(selector.centerx, selector.bottom + ROW_HEIGHT // 2)),
+      py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                     pos=PAGE_RECTS['play'].center),
+      py.event.Event(py.KEYDOWN, key=py.K_RETURN)))
+    with patch('pygame.event.get', return_value=clicks):
+      result = choose_match_opening(
+        screen, Player('classic', 'Player', 'yellow'),
+        opponents=('random', 'recursion'))
+    self.assertEqual(result[2], 'random')
 
   def test_skill_cards_use_match_artwork(self):
     from modules.ui.opening import setup

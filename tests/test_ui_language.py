@@ -11,12 +11,15 @@ import pygame as py
 
 from modules.core.player import Player
 from modules.core.rules import CLASSIC, MODERN
-from modules.ui.i18n import UISettings, game_message, tr
+from modules.ui.i18n import LANGUAGE_OPTIONS, UISettings, game_message, tr
+from modules.ui.opening.dropdown import Dropdown
 from modules.ui.menu import run_menu
 from modules.ui.opening.menu_tabs import PAGE_RECTS, page_at
 from modules.ui.render import RenderGame
 from modules.ui.opening.setup import (LANGUAGE_DROPDOWN_RECT, SKILL_RECTS,
-                              SKILL_SCOPE_RECT, choose_match_opening,
+                              MODEL_CONFIG_RECT, SETTINGS_DEPTH_RECT,
+                              SKILL_SCOPE_RECT,
+                              OpeningSelection, _draw, choose_match_opening,
                               slot_rects)
 
 
@@ -25,6 +28,31 @@ def click(pos):
 
 
 class LanguageTests(unittest.TestCase):
+  def test_language_popup_covers_settings_labels_and_stays_clear_of_depth(self):
+    py.init()
+    screen = py.display.set_mode((750, 890))
+    language = Dropdown(LANGUAGE_DROPDOWN_RECT, LANGUAGE_OPTIONS, 'en',
+                        open_down=True)
+    language.open = True
+    depth = Dropdown(SETTINGS_DEPTH_RECT, ((4, 'Depth 4'),), 4,
+                     open_down=True)
+    model = Dropdown(MODEL_CONFIG_RECT,
+                     (('recursion', 'Recursion'),), 'recursion',
+                     open_down=True)
+    scope = Dropdown(SKILL_SCOPE_RECT, (('all', 'All plies'),), 'all',
+                     open_down=True)
+    opponent = Dropdown((38, 724, 326, 40),
+                        (('recursion', 'Recursion'),), 'recursion')
+    with patch('modules.ui.opening.setup.present'):
+      _draw(screen, Player('classic', 'Player', 'yellow'),
+            OpeningSelection('classic'), opponent_menu=opponent,
+            page='settings', settings=UISettings(), language_menu=language,
+            model_config_menu=model, settings_depth_menu=depth,
+            skill_scope_menu=scope)
+    self.assertEqual(screen.get_at((375, 251))[:3], (53, 73, 103))
+    self.assertGreater(py.Rect(SETTINGS_DEPTH_RECT).top,
+                       language._row_rect(2).bottom)
+
   def test_settings_language_switch_preserves_opening_and_skill_order(self):
     py.init()
     screen = py.display.set_mode((750, 890))
