@@ -3,6 +3,7 @@
 from ..core.const import ROWS
 from ..core.move import Move
 from .skill_slots import skill_slots
+from .swap_prompt import swap_choice_at
 
 
 class HumanInput:
@@ -18,7 +19,7 @@ class HumanInput:
     screen_row, col = clicker.getRowCol()
     row = (clicker.convertBlueRow(screen_row)
            if view == 'blue' and 0 <= screen_row < ROWS else screen_row)
-    if self._handle_skill_click((row, col), (screen_row, col)):
+    if self._handle_skill_click((row, col)):
       return
     self._handle_piece_click(row, col)
 
@@ -30,10 +31,22 @@ class HumanInput:
     game.displayOption = False
     game.clicker.claerPlayerClicks()
 
-  def _handle_skill_click(self, board_pos, screen_pos):
+  def _handle_skill_click(self, board_pos):
     game = self.game
     clicker = game.clicker
     row, col = board_pos
+    if game.displayOption:
+      choice = swap_choice_at((clicker.mouseX, clicker.mouseY))
+      if choice == 'cancel':
+        self._cancel_skill()
+      elif choice in ('yes', 'no'):
+        game.displayOption = False
+        game.skillUsed = game.apply_skill(
+          '404', *clicker.playerClicks[:2], choice == 'yes')
+        clicker.claerPlayerClicks()
+        if not game.skillUsed:
+          self._cancel_skill()
+      return True
     if col > 7 and game.useSkill and not game.skillUsed:
       self._cancel_skill()
       return True
@@ -83,18 +96,6 @@ class HumanInput:
               for r, c in (first, second))):
         game.displayOption = True
       else:
-        self._cancel_skill()
-      return True
-
-    if len(clicks) == 3:
-      screen_row, screen_col = screen_pos
-      if screen_row != 5 or screen_col not in (3, 4):
-        self._cancel_skill()
-        return True
-      game.displayOption = False
-      game.skillUsed = game.apply_skill('404', clicks[0], clicks[1], screen_col == 3)
-      clicker.claerPlayerClicks()
-      if not game.skillUsed:
         self._cancel_skill()
       return True
 

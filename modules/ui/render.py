@@ -12,6 +12,7 @@ from .clicker import Clicker
 from .battle_controls import BattleControls
 from .skill_slots import skill_slots
 from .skill_art import skill_art_path
+from .swap_prompt import draw_swap_prompt
 from .text import name_font, score_name_font
 from .viewport import LETTERBOX_COLOR, present
 
@@ -426,20 +427,7 @@ class RenderGame(Game):
                         SQ_SIZE, SQ_SIZE), 3, border_radius=8)
 
     if self.displayOption:
-      font = py.font.SysFont(os.path.join('assets/font/SoukouMincho.ttf'), 45, True, False)
-
-      text = 'swap?'
-      blueInfo = font.render(text, 1, py.Color('black'))
-      surface.blit(blueInfo, (32.5+3.2*SQ_SIZE, 98+4*SQ_SIZE))
-
-      text = 'Yes'
-      blueInfo = font.render(text, 1, py.Color('black'))
-      surface.blit(blueInfo, (32.5+3*SQ_SIZE, 98+5*SQ_SIZE))
-
-
-      text = 'No'
-      blueInfo = font.render(text, 1, py.Color('black'))
-      surface.blit(blueInfo, (32.5+4*SQ_SIZE, 98+5*SQ_SIZE))
+      draw_swap_prompt(surface)
 
   def animateMove(self, surface, move, piece, rush=False):
     start_row = BROW[move.start_row] if self.view == 'blue' else move.start_row

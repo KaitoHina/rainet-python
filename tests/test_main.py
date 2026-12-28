@@ -5,6 +5,7 @@ from ai.recursion import Recursion
 from modules.ui.clicker import Clicker
 from modules.core.game import Game
 from modules.ui.human_input import HumanInput
+from modules.ui.swap_prompt import option_rect, swap_choice_at
 from modules.core.player import Player
 
 
@@ -61,3 +62,48 @@ class HumanInputTests(unittest.TestCase):
     apply_skill.assert_called_once_with('404', (1, 0), (1, 1), True)
     self.assertTrue(controller.game.Blue.skills['404'].used)
     self.assertEqual(controller.game.turn, 3)
+
+  def test_404_cancel_keeps_the_skill_and_turn(self):
+    controller = make_input(Player('classic', None, 'yellow', 'vvvvllll'),
+                            Player('classic', None, 'blue', 'vvvvllll'))
+    game = controller.game
+    game.useSkill = True
+    game.whichSkill = '404'
+    controller.handle_click((40, 663), 'yellow')
+    controller.handle_click((110, 663), 'yellow')
+    self.assertTrue(game.displayOption)
+
+    controller.handle_click((500, 500), 'yellow')
+    self.assertTrue(game.displayOption)
+    with patch.object(game, 'apply_skill', wraps=game.apply_skill) as apply_skill:
+      controller.handle_click(option_rect(2).center, 'yellow')
+    apply_skill.assert_not_called()
+    self.assertFalse(game.displayOption)
+    self.assertFalse(game.useSkill)
+    self.assertIsNone(game.whichSkill)
+    self.assertEqual(game.clicker.playerClicks, [])
+    self.assertFalse(game.Yellow.skills['404'].used)
+    self.assertEqual(game.turn, 1)
+
+  def test_404_no_choice_consumes_skill_without_swapping(self):
+    controller = make_input(Player('classic', None, 'yellow', 'vvvvllll'),
+                            Player('classic', None, 'blue', 'vvvvllll'))
+    game = controller.game
+    first = game.board.squares[8][0].piece
+    second = game.board.squares[8][1].piece
+    game.useSkill = True
+    game.whichSkill = '404'
+    controller.handle_click((40, 663), 'yellow')
+    controller.handle_click((110, 663), 'yellow')
+
+    with patch.object(game, 'apply_skill', wraps=game.apply_skill) as apply_skill:
+      controller.handle_click(option_rect(1).center, 'yellow')
+    apply_skill.assert_called_once_with('404', (8, 0), (8, 1), False)
+    self.assertIs(first, game.board.squares[8][0].piece)
+    self.assertIs(second, game.board.squares[8][1].piece)
+    self.assertTrue(game.Yellow.skills['404'].used)
+    self.assertEqual(game.turn, 2)
+
+  def test_404_prompt_hit_areas_match_all_three_choices(self):
+    for index, choice in enumerate(('yes', 'no', 'cancel')):
+      self.assertEqual(swap_choice_at(option_rect(index).center), choice)
