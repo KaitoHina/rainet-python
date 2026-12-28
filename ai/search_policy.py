@@ -2,8 +2,11 @@
 
 import random
 import timeit
+from itertools import combinations
+from math import copysign, isinf
 
 from modules.core.const import WINNINGSCORE
+from modules.core.piece import Link, Virus
 from modules.core.utils import score_board
 from .selection import choose_piece
 
@@ -11,8 +14,14 @@ from .selection import choose_piece
 class SearchPolicy:
   """Negamax alpha-beta policy with the legacy search behaviour."""
 
-  def __init__(self, depth=7):
+  ACTION_LIMITS = {'move': 4, 'lb': 3, 'fw': 2, 'vc': 2,
+                   '404': 2, 'sb': 2, 'za': 3, 'rv': 2}
+
+  SKILL_SCOPES = ('all', 'reply')
+
+  def __init__(self, depth=7, skill_scope='all'):
     self.depth = depth
+    self.skill_scope = skill_scope
     self.best_move = None
     self.counter = 0
 
@@ -24,6 +33,16 @@ class SearchPolicy:
   def depth(self, value):
     self._validate_depth(value, allow_zero=False)
     self._depth = value
+
+  @property
+  def skill_scope(self):
+    return self._skill_scope
+
+  @skill_scope.setter
+  def skill_scope(self, value):
+    if value not in self.SKILL_SCOPES:
+      raise ValueError(f'Unknown skill search scope: {value}')
+    self._skill_scope = value
 
   @staticmethod
   def _validate_depth(value, allow_zero=True):
@@ -46,95 +65,181 @@ class SearchPolicy:
     return random.choice(valid_moves)
 
   def decide(self, player, game):
-    ally_pieces = game.board.pieces_for(game.player.color)
-    enemy_pieces = [piece for piece in game.board.pieces_for(game.enemy.color)
-                    if not piece.sb]
     decisions = {'move': None, 'skill': None}
-    if game.ruleset.name == 'modern':
-      legal_moves = game.legal_moves()
-      zero_day = self._modern_zero_day(player, game,
-                                       forced=not legal_moves)
-      if zero_day is not None:
-        decisions['skill'] = zero_day
-        return decisions
-      if not legal_moves:
-        return decisions
-    checked_piece = next(
-      (piece for piece in ally_pieces if piece.checked and not piece.sb), None)
+    if game.winner() is not None:
+      return decisions
+    observed = game.observe(player.color)
+    actions = self._legal_actions(observed)
+    if not actions:
+      return decisions
 
-    lb_candidates = [piece for piece in ally_pieces if not piece.sb]
-    can_lb = ('lb' in player.skills and not player.skills['lb'].used and
-              bool(lb_candidates))
-    can_vc = 'vc' in player.skills and not player.skills['vc'].used
-    can_swap = ('404' in player.skills and
-                not player.skills['404'].used)
+    self.counter = 0
+    start = timeit.default_timer()
+    best_action = None
+    best_score = float('-inf')
+    for action in self._ordered_actions(player, observed, actions, self.depth):
+      cost = self._skill_cost(action)
+      score = self._action_score(
+        player, observed, action, self.depth - 1,
+        best_score + cost) - cost
+      if best_action is None or score > best_score:
+        best_action, best_score = action, score
 
-    lb_prob = 0.7 if can_lb else 0
-    vc_prob = 0.1 if enemy_pieces and can_vc else 0
-    swap_prob = (
-      0.1 if (checked_piece is not None and
-              any(piece is not checked_piece and not piece.sb
-                  for piece in ally_pieces) and can_swap) else 0
-    )
-    actions = ['lb', 'vc', '404', 'move']
-    weights = [lb_prob, vc_prob, swap_prob,
-               1 - lb_prob - vc_prob - swap_prob]
-    action = random.choices(actions, weights=weights, k=1)[0]
-
-    if action == 'lb':
-      decisions['skill'] = ['lb', self.random_piece(lb_candidates, 0.7)]
-    elif action == 'vc':
-      decisions['skill'] = ['vc', self.random_enemy_piece(enemy_pieces)]
-    elif action == '404':
-      swap_piece = self.random_enemy_piece(
-        [piece for piece in ally_pieces
-         if piece is not checked_piece and not piece.sb])
-      decisions['skill'] = [
-        '404', checked_piece, swap_piece, random.choice((True, False))]
+    if best_action[0] == 'move':
+      decisions['move'] = self._match_move(game, best_action[1])
     else:
-      self.find_best_move(player, game)
-      valid_moves = game.legal_moves()
-      decisions['move'] = self.best_move or self.find_random_move(valid_moves)
-      for move in valid_moves:
-        piece = game.board.squares[move.start_row][move.start_col].piece
-        end_square = game.board.squares[move.end_row][move.end_col]
-        if (end_square.is_ally_exit(player.color) and
-            piece.name == 'link'):
-          decisions['move'] = move
-          break
-      self.best_move = None
-
+      decisions['skill'] = list(best_action)
+    self.best_move = decisions['move']
+    print('-------------------------------------')
+    print('Depth:', self.depth)
+    print('Skill search:', self.skill_scope)
+    print(f'Runtime: {timeit.default_timer() - start:.4f} s')
+    print('Evaluated:', self.counter, 'positions')
+    print('bestAction:', (decisions['move'].coordinate_label
+                          if decisions['move'] else decisions['skill']))
+    print(player.name + "'s score :", best_score)
+    print('-------------------------------------')
     return decisions
 
-  def _modern_zero_day(self, player, game, *, forced):
-    """Use ZA for a known Link gain or when it is the only way to move."""
-    if 'za' not in player.skills or player.skills['za'].used:
-      return None
-    observed = game.observe(player.color)
-    direction = -1 if player.color == 'yellow' else 1
-    candidates = []
-    for row in observed.board.squares:
-      for square in row:
-        if not square.has_ally_piece(player.color):
-          continue
-        start = (square.row, square.col)
-        for distance in range(1, 4):
-          end = (square.row + direction * distance, square.col)
-          if not observed.is_skill_legal('za', start, end):
-            continue
-          destination = observed.board.squares[end[0]][end[1]]
-          priority = 0
-          if square.piece.name == 'link' and destination.is_ally_exit(player.color):
-            priority = 2
-          elif (destination.has_enemy_piece(player.color) and
-                destination.piece.checked and destination.piece.name == 'link'):
-            priority = 1
-          if priority or forced:
-            candidates.append((priority, distance, start, end))
-    if not candidates:
-      return None
-    _, _, start, _ = max(candidates)
-    return ['za', start]
+  @staticmethod
+  def _skill_cost(action):
+    # On an equal evaluation, keep the reusable skill available.
+    return 0.0 if action[0] == 'move' else 0.5
+
+  def _ordered_actions(self, player, game, actions, depth):
+    """Screen every legal action, then deepen the best from each action type."""
+    if depth == 1:
+      return actions
+    ranked = []
+    for index, action in enumerate(actions):
+      score = self._action_score(player, game, action, 0)
+      ranked.append((score - self._skill_cost(action), -index, action))
+    ranked.sort(reverse=True)
+    kept = {}
+    selected = []
+    for _, _, action in ranked:
+      kind = action[0]
+      if kept.get(kind, 0) < self.ACTION_LIMITS[kind]:
+        selected.append(action)
+        kept[kind] = kept.get(kind, 0) + 1
+    return selected
+
+  def _search_actions(self, player, game, depth, alpha, beta,
+                      skill_plies=None):
+    """Search legal actions; optionally limit skills to the next reply."""
+    self.counter += 1
+    if depth == 0 or game.winner() is not None:
+      return score_board(game)
+    actions = (self._legal_actions(game) if skill_plies != 0 else
+               [('move', move) for move in game.legal_moves()])
+    if not actions:
+      return score_board(game)
+    best = float('-inf')
+    for action in self._ordered_actions(game.player, game, actions, depth):
+      cost = self._skill_cost(action)
+      score = self._action_score(
+        game.player, game, action, depth - 1,
+        alpha + cost, beta + cost,
+        None if skill_plies is None else max(0, skill_plies - 1)) - cost
+      best = max(best, score)
+      alpha = max(alpha, score)
+      if alpha >= beta:
+        break
+    return best
+
+  @staticmethod
+  def _legal_actions(game):
+    """Enumerate legal moves and every selected skill, including removals."""
+    actions = [('move', move) for move in game.legal_moves()]
+    positions = [(square.row, square.col)
+                 for row in game.board.squares for square in row]
+    for skill in game.player.skills:
+      if skill == '404':
+        allies = [position for position in positions
+                  if game.board.squares[position[0]][position[1]].has_ally_piece(
+                    game.player.color)]
+        for first, second in combinations(allies, 2):
+          for swap in (False, True):
+            if game.is_skill_legal(skill, first, second, swap):
+              actions.append((skill, first, second, swap))
+      else:
+        actions.extend((skill, position) for position in positions
+                       if game.is_skill_legal(skill, position))
+    return actions
+
+  @staticmethod
+  def _enemy_link_probability(game):
+    """Estimate an unseen enemy identity from public captures and checks."""
+    enemy = game.enemy
+    known = [piece for piece in game.board.pieces_for(enemy.color)
+             if piece.checked and piece.name != 'unknown']
+    remaining_links = 4 - game.player.link_eat - enemy.link_enter - sum(
+      piece.name == 'link' for piece in known)
+    remaining_viruses = 4 - game.player.virus_eat - enemy.virus_enter - sum(
+      piece.name == 'virus' for piece in known)
+    remaining_links = max(0, remaining_links)
+    remaining_viruses = max(0, remaining_viruses)
+    total = remaining_links + remaining_viruses
+    return remaining_links / total if total else 0.5
+
+  def _action_score(self, player, game, action, depth=None,
+                    alpha=float('-inf'), beta=float('inf'),
+                    skill_plies='root'):
+    """Search the same move horizon after a move or a skill."""
+    if depth is None:
+      depth = self.depth - 1
+    if skill_plies == 'root':
+      skill_plies = None if self.skill_scope == 'all' else 1
+    name = action[0]
+    target = None
+    if name == 'vc':
+      target = action[1]
+    elif name == 'move':
+      move = action[1]
+      target = move.end
+    elif name == 'za':
+      target = game.player.skills['za']._destination(game, action[1])
+    if target is not None:
+      square = game.board.squares[target[0]][target[1]]
+      hidden = square.piece
+      unseen = (hidden is not None and hidden.color != game.player.color
+                and not hidden.checked)
+      if unseen and name in ('vc', 'move', 'za'):
+        link_probability = self._enemy_link_probability(game)
+        expected = 0.0
+        try:
+          for probability, kind in ((link_probability, Link),
+                                    (1 - link_probability, Virus)):
+            if probability == 0:
+              continue
+            square.piece = kind(hidden.color, lb=hidden.lb,
+                                checked=hidden.checked, sb=hidden.sb,
+                                sb_captured=hidden.sb_captured,
+                                rv_unlocked=hidden.rv_unlocked)
+            score = self._apply_and_score(
+              player, game, action, depth, float('-inf'), float('inf'),
+              skill_plies)
+            # Infinite win/loss values cannot be averaged across hypotheses.
+            if isinf(score):
+              score = copysign(1_000_000, score)
+            expected += probability * score
+        finally:
+          square.piece = hidden
+        return expected
+    return self._apply_and_score(player, game, action, depth, alpha, beta,
+                                 skill_plies)
+
+  def _apply_and_score(self, player, game, action, depth, alpha, beta,
+                       skill_plies):
+    if action[0] == 'move':
+      game._apply_legal_move(action[1])
+    elif not game.apply_skill(*action):
+      return float('-inf')
+    try:
+      return -self._search_actions(player, game, depth, -beta, -alpha,
+                                   skill_plies)
+    finally:
+      game.undo()
 
   def find_best_move(self, player, game):
     self.counter = 0
@@ -194,7 +299,8 @@ class SearchPolicy:
           print(game.player.name + ':', move.coordinate_label, score)
     return max_score
 
-  def search_alpha_beta(self, player, game, depth, alpha, beta):
+  def search_alpha_beta(self, player, game, depth, alpha, beta,
+                        *, record_root=True):
     self._validate_depth(depth)
     self.counter += 1
     valid_moves = game.legal_moves()
@@ -208,17 +314,18 @@ class SearchPolicy:
     for move in valid_moves:
       game._apply_legal_move(move)
       score = -self.search_alpha_beta(
-        player, game, depth - 1, -beta, -alpha)
+        player, game, depth - 1, -beta, -alpha,
+        record_root=record_root)
       game.undo()
 
       if score >= beta:
-        if depth == self.depth:
+        if record_root and depth == self.depth:
           self.best_move = move
           print(game.player.name + ':', move.coordinate_label, score)
         return score
       if score > alpha:
         alpha = score
-        if depth == self.depth:
+        if record_root and depth == self.depth:
           self.best_move = move
           print(game.player.name + ':', move.coordinate_label, score)
     return alpha

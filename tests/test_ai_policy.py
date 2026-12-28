@@ -10,6 +10,7 @@ from ai.search_policy import SearchPolicy
 from modules.core.game import Game
 from modules.core.player import Player
 from modules.core.piece import Virus
+from modules.skills.firewall import FireWall
 
 
 class AiPolicyTests(unittest.TestCase):
@@ -24,6 +25,28 @@ class AiPolicyTests(unittest.TestCase):
     game = Game(Player('classic', None, 'yellow', 'vvvvllll'), Player('classic', None, 'blue', 'llllvvvv'))
     with self.assertRaises(ValueError):
       policy.search_alpha_beta('yellow', game, 1.5, float('-inf'), float('inf'))
+
+  def test_skill_search_scope_limits_skills_after_opponent_reply(self):
+    ai = Recursion('classic', 'AI', 'yellow', 'llllvvvv', depth=3,
+                   skill_scope='reply')
+    game = Game(ai, Player('classic', 'Opp', 'blue', 'vvvvllll'))
+    game._apply_legal_move(game.legal_moves()[0])
+    observed = game.observe('yellow')
+    policy = ai.policy
+    self.assertEqual(policy.skill_scope, 'reply')
+    with self.assertRaises(ValueError):
+      policy.skill_scope = 'invalid'
+    policy.skill_scope = 'reply'
+    with patch.object(policy, '_action_score', return_value=0) as scores:
+      policy._search_actions(ai, observed, 1, float('-inf'), float('inf'), 1)
+      reply_kinds = {call.args[2][0] for call in scores.call_args_list}
+      self.assertIn('vc', reply_kinds)
+      scores.reset_mock()
+      policy._search_actions(ai, observed, 1, float('-inf'), float('inf'), 0)
+      self.assertEqual({call.args[2][0] for call in scores.call_args_list},
+                       {'move'})
+    ai.reset()
+    self.assertEqual(ai.skill_scope, 'reply')
 
   def test_ai_opening_selects_legal_pieces_and_skills(self):
     ai = Recursion('modern', 'AI', 'blue', depth=2)
@@ -126,6 +149,92 @@ class AiPolicyTests(unittest.TestCase):
     self.assertEqual(decision['skill'], ['za', (8, 0)])
     self.assertTrue(game.apply_skill(*decision['skill']))
     self.assertEqual(game.Yellow.link_eat, 1)
+
+  def test_recursion_compares_all_selected_skills_with_moves(self):
+    first = Recursion('modern', 'AI', 'yellow', 'llllvvvv',
+                      ('lb', 'fw', 'vc', 'rv', 'za'), depth=2)
+    game = Game(first, Player('modern', 'Opp', 'blue', 'vvvvllll'))
+    first_actions = SearchPolicy._legal_actions(game.observe('yellow'))
+    self.assertEqual({action[0] for action in first_actions},
+                     {'move', 'lb', 'fw', 'vc', 'rv', 'za'})
+
+    second = Recursion('modern', 'AI', 'yellow', 'llllvvvv',
+                       ('lb', 'fw', 'sb', 'za', '404'), depth=2)
+    game = Game(second, Player('modern', 'Opp', 'blue', 'vvvvllll'))
+    game.board.squares[1][0].piece.lb = True
+    second_actions = SearchPolicy._legal_actions(game.observe('yellow'))
+    self.assertEqual({action[0] for action in second_actions},
+                     {'move', 'lb', 'fw', 'sb', 'za', '404'})
+    self.assertIn(('sb', (1, 0)), second_actions)
+    self.assertIn(('404', (8, 0), (8, 1), False), second_actions)
+    self.assertIn(('404', (8, 0), (8, 1), True), second_actions)
+
+  def test_recursion_does_not_install_lb_on_immediately_exposed_link(self):
+    ai = Recursion('classic', 'AI', 'yellow', 'llllvvvv', depth=2)
+    game = Game(ai, Player('classic', 'Opp', 'blue', 'vvvvllll'))
+    exposed = game.board.squares[8][0].piece
+    game.board.squares[7][0].piece = game.board.squares[1][0].piece
+    game.board.squares[1][0].piece = None
+
+    decision = ai.decision(game)
+    if decision['skill'] and decision['skill'][0] == 'lb':
+      target = decision['skill'][1]
+      self.assertIsNot(game.board.squares[target[0]][target[1]].piece,
+                       exposed)
+    self.assertIs(game.board.squares[8][0].piece, exposed)
+    self.assertFalse(exposed.lb)
+    self.assertEqual(game.turn, 1)
+
+  def test_recursion_cannot_see_unchecked_enemy_formation(self):
+    def decision_against(formation):
+      ai = Recursion('classic', 'AI', 'yellow', 'llllvvvv', depth=2)
+      game = Game(ai, Player('classic', 'Opp', 'blue', formation))
+      random.seed(13)
+      return ai.decision(game)
+
+    self.assertEqual(decision_against('llllvvvv'),
+                     decision_against('vvvvllll'))
+
+  def test_skill_search_restores_board_and_turn_for_every_candidate(self):
+    def snapshot(game):
+      return (
+        game.turn, game.player.color, len(game.gamelog),
+        game.board.occupied_mask, game.board.firewall_mask,
+        tuple((id(square.piece),
+               None if square.piece is None else (
+                 square.piece.name, square.piece.lb, square.piece.checked,
+                 square.piece.sb, square.piece.sb_captured),
+               None if square.fw is None else square.fw.color,
+               None if square.rv is None else square.rv.color)
+              for row in game.board.squares for square in row),
+        tuple((name, skill.used, len(skill.log))
+              for name, skill in game.player.skills.items()),
+      )
+
+    for skills in (('lb', 'fw', 'vc', 'rv', 'za'),
+                   ('lb', 'fw', 'sb', 'za', '404')):
+      ai = Recursion('modern', 'AI', 'yellow', 'llllvvvv', skills, depth=1)
+      game = Game(ai, Player('modern', 'Opp', 'blue', 'vvvvllll'))
+      if 'sb' in skills:
+        game.board.squares[1][0].piece.lb = True
+      observed = game.observe('yellow')
+      before = snapshot(observed)
+      for action in SearchPolicy._legal_actions(observed):
+        with self.subTest(skill=action[0], action=action):
+          ai.policy._action_score(ai, observed, action)
+          self.assertEqual(snapshot(observed), before)
+
+    observed.board.squares[8][0].piece.lb = True
+    observed.player.skills['lb'].used = True
+    observed.board.squares[5][0].fw = FireWall('yellow')
+    observed.player.skills['fw'].used = True
+    actions = SearchPolicy._legal_actions(observed)
+    self.assertIn(('lb', (8, 0)), actions)
+    self.assertIn(('fw', (5, 0)), actions)
+    before = snapshot(observed)
+    for action in (('lb', (8, 0)), ('fw', (5, 0))):
+      ai.policy._action_score(ai, observed, action)
+      self.assertEqual(snapshot(observed), before)
 
 
 if __name__ == '__main__':
