@@ -50,6 +50,17 @@ class Player:
     self.__init__(self.ruleset, self.name, self.color, self.pieceInit,
                   self.selected_skills)
 
+  def configure_opening(self, piece_init: str, selected_skills=None) -> None:
+    """Apply a validated opening before constructing a new game."""
+    error = self.checkPieceInit(piece_init)
+    if error is not None:
+      raise ValueError(error)
+    skills = self.ruleset.select_skills(
+      self.selected_skills if selected_skills is None else selected_skills)
+    self.pieceInit = piece_init
+    self.selected_skills = skills
+    self.reset()
+
   def checkPieceInit(self, pieceInit: str):
     if len(pieceInit) != 8 or any(piece not in 'vl' for piece in pieceInit):
       return 'Piece setup must contain exactly 8 lowercase v/l characters'

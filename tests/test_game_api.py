@@ -11,6 +11,22 @@ class GameApiTests(unittest.TestCase):
   def make_game(self):
     return Game(Player('classic', None, 'yellow', 'vvvvllll'), Player('classic', None, 'blue', 'vvvvllll'))
 
+  def test_configure_opening_validates_before_rebuilding_player(self):
+    yellow = Player('modern', 'Yellow', 'yellow', 'llllvvvv')
+    old_skills = yellow.selected_skills
+    with self.assertRaises(ValueError):
+      yellow.configure_opening('llllllvv')
+    with self.assertRaises(ValueError):
+      yellow.configure_opening('vvvvllll', ('lb', 'fw', 'vc', 'rv'))
+    self.assertEqual(yellow.pieceInit, 'llllvvvv')
+    self.assertEqual(yellow.selected_skills, old_skills)
+
+    yellow.configure_opening('vvvvllll', ('lb', 'fw', 'vc', 'rv', 'za'))
+    game = Game(yellow, Player('modern', 'Blue', 'blue', 'llllvvvv'))
+    self.assertEqual(yellow.selected_skills, ('lb', 'fw', 'vc', 'rv', 'za'))
+    self.assertEqual(tuple(yellow.skills), yellow.selected_skills)
+    self.assertEqual(game.board.squares[8][0].piece.name, 'virus')
+
   def test_apply_move_accepts_legal_current_player_move(self):
     game = self.make_game()
     move = game.legal_moves()[0]
