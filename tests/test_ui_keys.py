@@ -15,6 +15,7 @@ from modules.ui.main import Main
 from modules.ui.battle_controls import (OPTIONS_BUTTON_RECT,
                                         OPTIONS_PANEL_RECT, OPTION_ROW_HEIGHT,
                                         SKILLS_BUTTON_RECT)
+from modules.ui.setup import BACKGROUND
 
 
 class KeyboardTests(unittest.TestCase):
@@ -58,9 +59,14 @@ class KeyboardTests(unittest.TestCase):
 
   def test_skills_panel_starts_hidden_and_toggles_from_bottom_button(self):
     game = self.main.game
+    self.assertGreaterEqual(SKILLS_BUTTON_RECT.left, 615)
+    self.assertLessEqual(SKILLS_BUTTON_RECT.right, 750)
+    self.assertLessEqual(py.font.Font(None, 20).size('Hide skills')[0],
+                         SKILLS_BUTTON_RECT.width - 42)
     with patch.object(game, 'drawSkills') as draw_skills:
       game.DrawGameState(self.main.screen)
       draw_skills.assert_not_called()
+      self.assertEqual(self.main.screen.get_at((700, 400))[:3], BACKGROUND)
       self.main._handle_event(py.event.Event(
         py.MOUSEBUTTONDOWN, button=1, pos=SKILLS_BUTTON_RECT.center))
       game.DrawGameState(self.main.screen)

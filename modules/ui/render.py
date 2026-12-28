@@ -13,7 +13,7 @@ from .battle_controls import BattleControls
 from .skill_slots import skill_slots
 from .skill_art import skill_art_path
 from .text import name_font, score_name_font
-from .viewport import present
+from .viewport import LETTERBOX_COLOR, present
 
 
 SCORE_NAME_CENTER_Y = 852
@@ -191,6 +191,8 @@ class RenderGame(Game):
 
   def drawBoard(self, surface):
     surface.blit(IMAGES['BG'], (0, 0))
+    surface.fill(LETTERBOX_COLOR, (WIDTH, 0, surface.get_width() - WIDTH,
+                                   surface.get_height()))
     if self.view == 'god'or self.view == 'yellow':
       surface.blit(IMAGES['y_top'], (0, 0))
       surface.blit(IMAGES['y_board'], (0, 72))
