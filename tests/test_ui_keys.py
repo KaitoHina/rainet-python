@@ -2,7 +2,7 @@
 
 import os
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 os.environ.setdefault('SDL_VIDEODRIVER', 'dummy')
 os.environ.setdefault('SDL_AUDIODRIVER', 'dummy')
@@ -193,6 +193,8 @@ class KeyboardTests(unittest.TestCase):
     self.assertIsInstance(opponent, RamdomMove)
     self.assertEqual(game.turn, 2)
     self.assertIsNotNone(game.board.squares[7][0].piece)
+    old_environment = Mock()
+    opponent._env = old_environment
     press(OPTIONS_BUTTON_RECT.center)
     press((OPTIONS_PANEL_RECT.centerx,
            OPTIONS_PANEL_RECT.top + OPTION_ROW_HEIGHT * 6 + 21))
@@ -202,8 +204,25 @@ class KeyboardTests(unittest.TestCase):
     self.assertIs(game.Blue, opponent)
     self.assertIsInstance(opponent, Recursion)
     self.assertEqual((opponent.DEPTH, opponent.skill_scope), (3, 'reply'))
+    old_environment.close.assert_called_once_with()
     main._handle_key(py.K_z)
     self.assertEqual(game.turn, 1)
+
+  def test_model_switch_error_preserves_current_opponent_and_match(self):
+    main = Main(Player('classic', 'Human', 'yellow', 'vvvvllll'),
+                Recursion('classic', 'AI', 'blue', 'vvvvllll', depth=2),
+                view='yellow')
+    game = main.game
+    opponent = game.Blue
+    self.assertTrue(game.apply_move(Move((8, 0), (7, 0))))
+    with patch('modules.ui.main.make_opponent',
+               side_effect=ValueError('Model uses modern rules')):
+      main._switch_model('model', 'bad.zip')
+    self.assertIs(game.Blue, opponent)
+    self.assertIsInstance(opponent, Recursion)
+    self.assertEqual(game.turn, 2)
+    self.assertIsNotNone(game.board.squares[7][0].piece)
+    self.assertEqual(game.message, 'Model uses modern rules')
 
   def test_finished_match_stays_visible_and_reveals_both_sides(self):
     game = self.main.game

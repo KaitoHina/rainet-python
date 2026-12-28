@@ -183,6 +183,7 @@ class Main:
     except (ImportError, FileNotFoundError, ValueError) as error:
       self.game.message = str(error)
       return
+    previous_environment = getattr(current, '_env', None)
     # Keep the Player instance: move/skill undo logs and Game player pointers
     # continue to refer to it after the policy class changes.
     core_fields = {'color', 'pieceInit', 'ruleset', 'selected_skills',
@@ -194,6 +195,8 @@ class Main:
     current.__dict__.update((key, value) for key, value in
                             replacement.__dict__.items()
                             if key not in core_fields)
+    if previous_environment is not None:
+      previous_environment.close()
     self._model_path = model_path if kind == 'model' else None
     self._clear_board_selection()
     self.game.message = f'{current.name}: {kind}'
