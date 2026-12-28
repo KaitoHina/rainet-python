@@ -60,7 +60,7 @@ def exercise_opening_setup():
   from modules.core.player import Player
   from modules.ui.main import Main
   from modules.ui.setup import (OpeningSelection, SKILL_RECTS, SLOT_RECTS,
-                                choose_human_opening)
+                                choose_human_opening, slot_rects)
 
   state = OpeningSelection('modern')
   state.click_piece(0)
@@ -84,6 +84,13 @@ def exercise_opening_setup():
   assert state.ready
   assert state.result() == ('llllvvvv', ('lb', 'fw', 'sb', 'za', '404'))
 
+  assert [rect[1] for rect in SLOT_RECTS] == [300, 300, 300, 205, 205, 300, 300, 300]
+  assert [rect[1] for rect in slot_rects('blue')] == [205, 205, 205, 300, 300, 205, 205, 205]
+  assert [rect[0] for rect in SLOT_RECTS] == [38 + index * 84 for index in range(8)]
+  assert all(not py.Rect(slot).colliderect(py.Rect(skill))
+             for color in ('yellow', 'blue')
+             for slot in slot_rects(color) for skill in SKILL_RECTS)
+
   py.init()
   screen = py.display.set_mode((750, 960))
   clicks = [py.event.Event(py.MOUSEBUTTONDOWN, button=1,
@@ -97,6 +104,20 @@ def exercise_opening_setup():
       screen, Player('modern', 'Yellow', 'yellow'))
   assert pieces == 'llllvvvv'
   assert skills == ('lb', 'fw', 'vc', '404', 'rv')
+
+  blue_clicks = []
+  for index, rect in enumerate(slot_rects('blue')):
+    click = py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                           pos=py.Rect(rect).center)
+    blue_clicks.append(click)
+    if index >= 4:
+      blue_clicks.append(click)
+  blue_clicks.append(py.event.Event(py.KEYDOWN, key=py.K_RETURN))
+  with patch('pygame.event.get', return_value=blue_clicks):
+    pieces, skills = choose_human_opening(
+      screen, Player('classic', 'Blue', 'blue'))
+  assert pieces == 'llllvvvv'
+  assert skills == ('lb', 'fw', 'vc', '404')
 
   with patch('modules.ui.main.choose_human_opening',
              side_effect=[('vvvvllll', ('lb', 'fw', 'vc', '404', 'rv')),

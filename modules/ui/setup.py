@@ -13,10 +13,17 @@ MUTED = (157, 174, 196)
 RED = (235, 53, 65)
 LINK = (99, 208, 236)
 VIRUS = (255, 169, 112)
-SLOT_RECTS = tuple((38 + index * 84, 205, 72, 80)
-                   for index in range(8))
+def slot_rects(color):
+  """Place opening cards on their actual board files and ranks."""
+  positions = POS_INIT[color]
+  top_row = min(row for row, _ in positions)
+  return tuple((38 + col * 84, 205 + (row - top_row) * 95, 72, 80)
+               for row, col in positions)
+
+
+SLOT_RECTS = slot_rects('yellow')
 SKILL_RECTS = tuple((38 + index % 4 * 174,
-                     383 + index // 4 * 112, 152, 92)
+                     470 + index // 4 * 112, 152, 92)
                     for index in range(7))
 START_RECT = (267, 818, 216, 66)
 SKILL_LABELS = {
@@ -88,7 +95,7 @@ def _draw(screen, player, selection):
           f'VIRUS  {selection.pieces.count("v")}/4',
           (375, 173), 28)
 
-  for index, coords in enumerate(SLOT_RECTS):
+  for index, coords in enumerate(slot_rects(player.color)):
     rect = py.Rect(coords)
     row, col = POS_INIT[player.color][index]
     coordinate = COL2FILE[col] + ROW2RANK[row]
@@ -102,7 +109,7 @@ def _draw(screen, player, selection):
 
   count = selection.ruleset.selected_count
   _label(screen, f'SKILLS  {len(selection.skills)}/{count}',
-          (375, 347), 30)
+          (375, 433), 30)
   if selection.ruleset.name == 'classic':
     _label(screen, 'Classic uses all four skills', (375, 731), 25, MUTED)
   else:
@@ -145,7 +152,7 @@ def choose_human_opening(screen, player, clock=None, *,
           return selection.result()
       if event.type != py.MOUSEBUTTONDOWN or event.button != 1:
         continue
-      for index, coords in enumerate(SLOT_RECTS):
+      for index, coords in enumerate(slot_rects(player.color)):
         if py.Rect(coords).collidepoint(event.pos):
           selection.click_piece(index)
           break
