@@ -13,7 +13,8 @@ from modules.core.move import Move
 from modules.core.player import Player
 from modules.ui.main import Main
 from modules.ui.battle_controls import (OPTIONS_BUTTON_RECT,
-                                        OPTIONS_PANEL_RECT, SKILLS_BUTTON_RECT)
+                                        OPTIONS_PANEL_RECT, OPTION_ROW_HEIGHT,
+                                        SKILLS_BUTTON_RECT)
 
 
 class KeyboardTests(unittest.TestCase):
@@ -76,14 +77,19 @@ class KeyboardTests(unittest.TestCase):
         py.MOUSEBUTTONDOWN, button=1, pos=OPTIONS_BUTTON_RECT.center))
       self.main._handle_event(py.event.Event(
         py.MOUSEBUTTONDOWN, button=1,
-        pos=(OPTIONS_PANEL_RECT.centerx, OPTIONS_PANEL_RECT.top + 21 + 42 * row)))
+        pos=(OPTIONS_PANEL_RECT.centerx, OPTIONS_PANEL_RECT.top + 21 +
+             OPTION_ROW_HEIGHT * row)))
 
     choose(1)
     self.assertEqual(game.view, 'blue')
-    choose(3)
+    choose(2)
     self.assertTrue(self.main.cheat)
     self.assertEqual(game.view, 'god')
-    choose(2)
+    self.assertTrue(game.apply_move(Move((8, 0), (7, 0))))
+    choose(3)
+    self.assertEqual(game.turn, 1)
+    self.assertIsNotNone(game.board.squares[8][0].piece)
+    choose(4)
     self.assertTrue(game.gameOver)
     self.assertIn('gave up', game.message)
     with patch('modules.ui.main.os.system'):

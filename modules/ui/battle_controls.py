@@ -9,8 +9,10 @@ ACCENT = (244, 193, 72)
 
 OPTIONS_BUTTON_RECT = py.Rect(646, 8, 98, 48)
 SKILLS_BUTTON_RECT = py.Rect(646, 834, 98, 48)
-OPTIONS_PANEL_RECT = py.Rect(486, 70, 258, 178)
 OPTION_ROW_HEIGHT = 42
+OPTION_ACTIONS = ('menu', 'view', 'cheat', 'undo', 'give_up')
+OPTIONS_PANEL_RECT = py.Rect(486, 70, 258,
+                             len(OPTION_ACTIONS) * OPTION_ROW_HEIGHT + 10)
 
 
 class BattleControls:
@@ -30,18 +32,9 @@ class BattleControls:
     if self.options_open:
       if OPTIONS_PANEL_RECT.collidepoint(point):
         row = (point[1] - OPTIONS_PANEL_RECT.top) // OPTION_ROW_HEIGHT
-        if row == 0:
+        if row < len(OPTION_ACTIONS):
           self.options_open = False
-          return 'menu'
-        if row == 1:
-          self.options_open = False
-          return 'view'
-        if row == 2:
-          self.options_open = False
-          return 'give_up'
-        if row == 3:
-          self.options_open = False
-          return 'cheat'
+          return OPTION_ACTIONS[row]
         return 'consumed'
       if OPTIONS_BUTTON_RECT.collidepoint(point):
         self.options_open = False
@@ -68,8 +61,9 @@ class BattleControls:
     panel = OPTIONS_PANEL_RECT
     py.draw.rect(surface, PANEL, panel, border_radius=10)
     py.draw.rect(surface, ACCENT, panel, 2, border_radius=10)
-    labels = ('Main menu', f'View: {view}', 'Give up',
-              'Cheat: on' if cheat else 'Cheat: off')
+    labels = ('Main menu', f'View: {view}',
+              'Cheat: on' if cheat else 'Cheat: off',
+              'Undo last action', 'Give up')
     for row, label in enumerate(labels):
       rect = py.Rect(panel.left + 5, panel.top + row * OPTION_ROW_HEIGHT + 3,
                      panel.width - 10, OPTION_ROW_HEIGHT - 6)
