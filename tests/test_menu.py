@@ -491,7 +491,7 @@ class MenuTests(unittest.TestCase):
     self.assertEqual(result, ('llllvvvv', ('lb', 'fw', 'vc', '404'),
                               'recursion', 4, CLASSIC, 'yellow'))
 
-  def test_settings_model_selector_changes_play_opponent(self):
+  def test_settings_model_selector_keeps_play_opponent(self):
     py.init()
     screen = py.display.set_mode((750, 890))
     selector = py.Rect(MODEL_CONFIG_RECT)
@@ -507,11 +507,13 @@ class MenuTests(unittest.TestCase):
       py.event.Event(py.MOUSEBUTTONDOWN, button=1,
                      pos=PAGE_RECTS['play'].center),
       py.event.Event(py.KEYDOWN, key=py.K_RETURN)))
-    with patch('pygame.event.get', return_value=clicks):
+    with patch('pygame.event.get', return_value=clicks), \
+         patch('modules.ui.opening.setup.save_settings') as save:
       result = choose_match_opening(
         screen, Player('classic', 'Player', 'yellow'),
         opponents=('random', 'recursion'))
-    self.assertEqual(result[2], 'random')
+    self.assertEqual(result[2], 'recursion')
+    self.assertEqual(save.call_args.args[0].model_config_kind, 'random')
 
   def test_skill_cards_use_match_artwork(self):
     from modules.ui.opening import setup

@@ -14,8 +14,8 @@ def main():
   parser.add_argument('--opponent', choices=('human', 'recursion', 'random', 'model'),
                       default='recursion')
   parser.add_argument('--blue-model', help='PPO model zip for --opponent model')
-  parser.add_argument('--depth', type=int, default=2)
-  parser.add_argument('--skill-scope', choices=('all', 'reply'), default='all',
+  parser.add_argument('--depth', type=int)
+  parser.add_argument('--skill-scope', choices=('all', 'reply'),
                       help='Search skills on all plies or only the next reply')
   args = parser.parse_args()
 

@@ -12,6 +12,7 @@ from .render import RenderGame
 from .battle.human_input import HumanInput
 from .opening.setup import choose_human_opening, wait_for_player
 from .i18n import UISettings
+from .preferences import save_settings
 from .viewport import canvas, logical_pos, present, resize_window
 
 class Main:
@@ -43,7 +44,8 @@ class Main:
     opponent = next((player for player in self.game.players
                      if not player.isHuman), None)
     self._model_color = opponent.color if opponent is not None else None
-    self._model_depth = opponent.DEPTH if isinstance(opponent, Recursion) else 4
+    self._model_depth = (opponent.DEPTH if isinstance(opponent, Recursion)
+                         else self.settings.recursion_depth)
     if isinstance(opponent, Recursion):
       self.settings.skill_scope = opponent.skill_scope
     self._model_path = getattr(opponent, 'model_path', None)
@@ -126,12 +128,15 @@ class Main:
         self._switch_model(action[1], action[2])
       elif action[0] == 'model_depth':
         self._model_depth = max(1, min(8, self._model_depth + action[1]))
+        self.settings.recursion_depth = self._model_depth
+        save_settings(self.settings)
         opponent = self._configured_opponent()
         if isinstance(opponent, Recursion):
           opponent.DEPTH = self._model_depth
         self._sync_model_controls()
       elif action[0] == 'skill_scope':
         self.settings.skill_scope = action[1]
+        save_settings(self.settings)
         opponent = self._configured_opponent()
         if isinstance(opponent, Recursion):
           opponent.skill_scope = action[1]

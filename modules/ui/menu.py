@@ -9,7 +9,7 @@ from ai.catalog import available_models, make_opponent
 from modules.core.player import Player
 from modules.core.rules import resolve_ruleset
 from .main import Main
-from .i18n import UISettings
+from .preferences import load_settings
 from .opening.setup import choose_human_opening, choose_match_opening, wait_for_player
 from .viewport import canvas
 
@@ -24,9 +24,9 @@ def _compatible_skills(ruleset, selected_skills):
     return None
 
 
-def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=4,
-             selected_skills=None, model_path=None, language='en',
-             skill_scope='all'):
+def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=None,
+             selected_skills=None, model_path=None, language=None,
+             skill_scope=None):
   """Keep returning to opening setup after Q, with a new game each time."""
   ruleset = resolve_ruleset(ruleset)
   py.init()
@@ -34,11 +34,15 @@ def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=4,
   py.display.set_caption('RaiNet AccessBattlers')
   clock = py.time.Clock()
   preferred_opponent = initial_opponent
-  preferred_depth = depth
+  settings = load_settings()
+  if language is not None:
+    settings.language = language
+  if skill_scope is not None:
+    settings.skill_scope = skill_scope
+  preferred_depth = depth if depth is not None else settings.recursion_depth
   preferred_model = Path(model_path) if model_path is not None else None
   preferred_name = 'Yellow'
   preferred_color = 'yellow'
-  settings = UISettings(language, skill_scope)
   error = None
   while True:
     preset_skills = _compatible_skills(ruleset, selected_skills)

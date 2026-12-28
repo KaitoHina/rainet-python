@@ -9,6 +9,7 @@ from ...core.const import COL2FILE, POS_INIT, ROW2RANK
 from ...core.rules import resolve_ruleset
 from .dropdown import Dropdown
 from ..i18n import LANGUAGE_OPTIONS, UISettings, tr
+from ..preferences import save_settings
 from .menu_tabs import draw_menu_tabs, page_at
 from ..skill_art import skill_art_path
 from ..text import name_font
@@ -225,7 +226,7 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
     if page == 'settings':
       _label(screen, tr(language, 'Language'), (375, 148), 26, MUTED)
       _label(screen, tr(language, 'Model config'), (375, 260), 30)
-      if opponent_menu.selected == 'recursion':
+      if model_config_menu.selected == 'recursion':
         _label(screen, tr(language, 'SEARCH DEPTH'), (375, 370), 22, MUTED)
         _label(screen, tr(language, 'Skill search'), (375, 503), 22, MUTED)
       else:
@@ -233,7 +234,7 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
     draw_menu_tabs(screen, page, language)
     if page == 'settings':
       menus = (language_menu, model_config_menu)
-      if opponent_menu.selected == 'recursion':
+      if model_config_menu.selected == 'recursion':
         menus += (settings_depth_menu, skill_scope_menu)
       _draw_dropdowns(screen, menus)
     present(screen)
@@ -486,9 +487,13 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
                            settings.language, open_down=True)
   model_config_options = lambda: tuple(
     (name, tr(settings.language, OPPONENT_LABELS[name]))
-    for name in opponents)
+    for name in opponents if name != 'human')
+  config_options = model_config_options()
   model_config_menu = Dropdown(MODEL_CONFIG_RECT, model_config_options(),
-                               opponent_menu.selected, open_down=True)
+                               settings.model_config_kind
+                               if settings.model_config_kind in dict(config_options)
+                               else config_options[0][0] if config_options
+                               else None, open_down=True)
   settings_depth_menu = Dropdown(SETTINGS_DEPTH_RECT, depth_options(),
                                  initial_depth, open_down=True,
                                  max_visible=5)
@@ -519,7 +524,8 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
                         mode_menu.selected)
     opponent_menu.configure(tuple((name, tr(settings.language, OPPONENT_LABELS[name]))
                                   for name in opponents), opponent_menu.selected)
-    model_config_menu.configure(model_config_options(), opponent_menu.selected)
+    model_config_menu.configure(model_config_options(),
+                                model_config_menu.selected)
     color_menu.configure(tuple((value, tr(settings.language, label))
                                for value, label in COLOR_OPTIONS), color_menu.selected)
     skill_scope_menu.configure(scope_options(), settings.skill_scope)
@@ -606,7 +612,7 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
         continue
       if page == 'settings':
         menus = (language_menu, model_config_menu)
-        if opponent_menu.selected == 'recursion':
+        if model_config_menu.selected == 'recursion':
           menus += (settings_depth_menu, skill_scope_menu)
         opened = next((menu for menu in menus if menu.open), None)
         target = opened or next((menu for menu in menus
@@ -618,15 +624,19 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
         if target is language_menu and target.selected != before:
           settings.language = language_menu.selected
           localize_menus()
+          save_settings(settings)
         elif target is model_config_menu and target.selected != before:
-          opponent_menu.selected = target.selected
+          settings.model_config_kind = target.selected
           settings_depth_menu.open = skill_scope_menu.open = False
-          update_setting()
+          save_settings(settings)
         elif target is settings_depth_menu and target.selected != before:
           depth = target.selected
+          settings.recursion_depth = depth
           update_setting()
+          save_settings(settings)
         elif target is skill_scope_menu and target.selected != before:
           settings.skill_scope = target.selected
+          save_settings(settings)
         continue
       if page != 'play':
         continue
@@ -644,7 +654,6 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
           if opened is mode_menu:
             selection.choose_ruleset(opened.selected)
           elif opened is opponent_menu:
-            model_config_menu.selected = opened.selected
             update_setting()
           elif opened is color_menu:
             if selection.name == previous.title():
@@ -655,7 +664,9 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
             color_menu.rect = match_control_rects(layout_color)[2]
           elif opponent_menu.selected == 'recursion':
             depth = opened.selected
+            settings.recursion_depth = depth
             update_setting()
+            save_settings(settings)
           elif opponent_menu.selected == 'model':
             model = opened.selected
           error = None

@@ -15,6 +15,8 @@ LANGUAGE_OPTIONS = (
 class UISettings:
   language: str = 'en'
   skill_scope: str = 'all'
+  recursion_depth: int = 4
+  model_config_kind: str = 'recursion'
 
 
 STRINGS = {
