@@ -109,12 +109,18 @@ class Main:
     if key == py.K_c:
       self.cheat = not self.cheat
       print('Game mode ->', 'cheat' if self.cheat else 'normal')
-      if not self.cheat and self.view == 'god':
-        self.view = self._next_view(VIEWS)
+      if self.cheat:
+        self.view = 'god'
+      elif self.view == 'god':
+        self.view = 'yellow'
+      game.view = self.view
+      self._clear_board_selection()
       return False
     if key == py.K_v:
       views = VIEWS if self.cheat or self.view == 'god' else AVIEWS
       self.view = self._next_view(views)
+      game.view = self.view
+      self._clear_board_selection()
       return False
     if key == py.K_SPACE:
       os.system('clear')
@@ -123,6 +129,14 @@ class Main:
     elif key == py.K_i:
       self._print_game_info()
     return False
+
+  def _clear_board_selection(self):
+    """A selected board square belongs to the view it was clicked in."""
+    game = self.game
+    if game.clicker.selected_piece:
+      game.clicker.unselectPiece()
+    game.clicker.claerPlayerClicks()
+    game.displayOption = False
 
   def _next_view(self, views):
     return views[(views.index(self.view) + 1) % len(views)]
@@ -137,7 +151,12 @@ class Main:
       print(f'{turn}.{entry}', end='\n' if turn % 5 == 0 else ' ')
     print()
     for player in game.players:
-      print(player.name, ':', {name: skill.log for name, skill in player.skills.items()})
+      if (game.ruleset.name == 'modern' and self.view != 'god' and
+          player.color != self.view):
+        print(player.name, ':', '[hidden skills]')
+      else:
+        print(player.name, ':',
+              {name: skill.log for name, skill in player.skills.items()})
     print('-------------------------------------')
 
   def _run_ai_turn(self):
@@ -159,7 +178,9 @@ class Main:
       else:
         game.skillUsed = game.apply_skill(game.whichSkill, target0)
       game.whichSkill = None
-      if not game.skillUsed:
+      if game.skillUsed:
+        print(game.message, flush=True)
+      else:
         game.animate = False
       return
 
@@ -172,6 +193,7 @@ class Main:
       game.move = game.gamelog[game.turn - 1]
       game.move_piece = piece
       game.moveMade = True
+      print(game.message, flush=True)
     else:
       game.animate = False
 
@@ -192,10 +214,13 @@ class Main:
       game.moveMade = False
     elif game.skillUsed:
       # apply_skill advances the turn; the player who just used ZA is enemy.
-      if game.animate and game.gamelog.get(game.turn - 1) == 'za':
+      if game.animate and game.skill_404_animation is not None:
+        game.animate404(self.screen, *game.skill_404_animation)
+      elif game.animate and game.gamelog.get(game.turn - 1) == 'za':
         record = game.enemy.skills['za'].log[-1]
         game.animateMove(self.screen, record.move, record.moved_piece,
                          rush=True)
+      game.skill_404_animation = None
       game.whichSkill = None
       game.useSkill = False
       game.undoSkill = False

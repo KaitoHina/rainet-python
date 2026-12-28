@@ -1,7 +1,8 @@
+import importlib
 import sys
 import types
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from modules.core.move import Move
 from modules.core.piece import Link
@@ -9,6 +10,69 @@ from modules.core.player import Player
 
 
 class RenderTests(unittest.TestCase):
+  def test_404_swap_records_piece_paths_for_animation(self):
+    with patch.dict(sys.modules, {'pygame': types.ModuleType('pygame')}):
+      from modules.ui.render import RenderGame
+
+    game = RenderGame(Player('classic', None, 'yellow', 'vvvvllll'),
+                      Player('classic', None, 'blue', 'vvvvllll'))
+    piece0 = game.board.squares[8][0].piece
+    piece1 = game.board.squares[8][1].piece
+
+    self.assertTrue(game.apply_skill('404', (8, 0), (8, 1), True))
+
+    self.assertIs(game.board.squares[8][0].piece, piece1)
+    self.assertIs(game.board.squares[8][1].piece, piece0)
+    self.assertEqual(game.skill_404_animation[:2], ((8, 0), (8, 1)))
+    self.assertIs(game.skill_404_animation[2], piece0)
+    self.assertIs(game.skill_404_animation[3], piece1)
+    self.assertTrue(game.skill_404_animation[4])
+    self.assertTrue(game.animate)
+
+  def test_404_no_swap_still_shuffles_animation_and_keeps_positions(self):
+    with patch.dict(sys.modules, {'pygame': types.ModuleType('pygame')}):
+      from modules.ui.render import RenderGame
+
+    game = RenderGame(Player('classic', None, 'yellow', 'vvvvllll'),
+                      Player('classic', None, 'blue', 'vvvvllll'))
+    piece0 = game.board.squares[8][0].piece
+    piece1 = game.board.squares[8][1].piece
+    piece0.checked = True
+    piece1.lb = True
+
+    self.assertTrue(game.apply_skill('404', (8, 0), (8, 1), False))
+
+    self.assertIs(game.board.squares[8][0].piece, piece0)
+    self.assertIs(game.board.squares[8][1].piece, piece1)
+    self.assertFalse(piece0.checked)
+    self.assertTrue(piece1.lb)
+    self.assertFalse(game.skill_404_animation[4])
+    self.assertTrue(game.animate)
+
+  def test_404_animation_holds_selected_pieces_before_shuffling(self):
+    with patch.dict(sys.modules, {'pygame': types.ModuleType('pygame')}):
+      render = importlib.import_module('modules.ui.render')
+    RenderGame = render.RenderGame
+
+    for swap in (False, True):
+      with self.subTest(swap=swap):
+        game = RenderGame(Player('classic', None, 'yellow', 'vvvvllll'),
+                          Player('classic', None, 'blue', 'vvvvllll'))
+        self.assertTrue(game.apply_skill('404', (8, 0), (8, 1), swap))
+        pygame_stub = MagicMock()
+        with (patch.object(game, 'DrawGameState'),
+              patch.object(game, 'drawPiece') as draw_piece,
+              patch.object(game, 'drawText'),
+              patch.object(render, 'py', pygame_stub)):
+          game.animate404(object(), *game.skill_404_animation)
+
+        positions = [call.args[1:3] for call in draw_piece.call_args_list]
+        self.assertEqual(positions[:242], [(8, 0), (8, 1)] * 121)
+        self.assertNotEqual(positions[242:244], [(8, 0), (8, 1)])
+        self.assertEqual(pygame_stub.time.Clock.return_value.tick.call_count,
+                         175)
+        pygame_stub.time.Clock.return_value.tick.assert_called_with(60)
+
   def test_animation_draws_moving_piece_once_at_interpolated_position(self):
     with patch.dict(sys.modules, {'pygame': types.ModuleType('pygame')}):
       from modules.ui.render import RenderGame
