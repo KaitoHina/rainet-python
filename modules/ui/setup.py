@@ -38,11 +38,11 @@ def random_rect(color):
   """Keep the random formation button near the b-file card in either view."""
   b_card = py.Rect(slot_rects(color)[1])
   top = b_card.top - 102 if color == 'yellow' else b_card.bottom + 62
-  return py.Rect(b_card.centerx - 60, top, 120, 40)
+  return py.Rect(b_card.centerx - 95, top, 190, 40)
 
 
 def name_rect(color):
-  """Align the name field with Random, above g1 or below g8."""
+  """Align the name field with Random Formation, above g1 or below g8."""
   g_card = py.Rect(slot_rects(color)[6])
   return py.Rect(g_card.centerx - 80, random_rect(color).top, 160, 40)
 
@@ -56,7 +56,7 @@ BACK_RECT = py.Rect(38, 782, 130, 44)
 MENU_START_RECT = (267, 778, 216, 48)
 GAME_MODE_DROPDOWN_RECT = (38, 652, 674, 42)
 MATCH_NAME_RECT = py.Rect(498, 164, 160, 40)
-MATCH_RANDOM_RECT = py.Rect(98, 210, 120, 40)
+MATCH_RANDOM_RECT = py.Rect(63, 210, 190, 40)
 COLOR_DROPDOWN_RECT = (498, 210, 160, 38)
 COLOR_OPTIONS = (('yellow', 'Yellow'), ('blue', 'Blue'),
                  ('random', 'Random'))
@@ -228,7 +228,7 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
   button = match_random if color_menu or random_side else random_rect(player.color)
   py.draw.rect(screen, PANEL, button, border_radius=10)
   py.draw.rect(screen, LINK, button, 2, border_radius=10)
-  _label(screen, 'Random', button.center, 26)
+  _label(screen, 'Random Formation', button.center, 26)
 
   field = match_name if color_menu or random_side else name_rect(player.color)
   _label(screen, 'NAME', (field.centerx, field.top - 10), 18, MUTED)
