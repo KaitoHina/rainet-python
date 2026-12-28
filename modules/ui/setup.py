@@ -1,5 +1,6 @@
 """Opening selection shown before constructing the pygame game."""
 
+import random
 from functools import lru_cache
 
 import pygame as py
@@ -28,6 +29,13 @@ def slot_rects(color):
   top_row = min(row for row, _ in positions)
   return tuple((38 + col * 84, 174 + (row - top_row) * 95, 72, 80)
                for row, col in positions)
+
+
+def random_rect(color):
+  """Keep the random formation button near the b-file card in either view."""
+  b_card = py.Rect(slot_rects(color)[1])
+  top = b_card.top - 102 if color == 'yellow' else b_card.bottom + 62
+  return py.Rect(b_card.centerx - 60, top, 120, 40)
 
 
 SLOT_RECTS = slot_rects('yellow')
@@ -88,6 +96,11 @@ class OpeningSelection:
         self.pieces[index] = value
         return
 
+  def randomize_pieces(self, rng=None):
+    """Fill all eight slots with a uniformly sampled legal formation."""
+    links = set((rng or random).sample(range(8), 4))
+    self.pieces = ['l' if index in links else 'v' for index in range(8)]
+
   def click_skill(self, name):
     if name not in self.ruleset.available_skills:
       raise ValueError(f'Unknown skill: {name}')
@@ -134,6 +147,11 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
   _label(screen, f'LINK  {selection.pieces.count("l")}/4     '
           f'VIRUS  {selection.pieces.count("v")}/4',
           (375, 142), 28)
+
+  button = random_rect(player.color)
+  py.draw.rect(screen, PANEL, button, border_radius=10)
+  py.draw.rect(screen, LINK, button, 2, border_radius=10)
+  _label(screen, 'Random', button.center, 26)
 
   for index, coords in enumerate(slot_rects(player.color)):
     rect = py.Rect(coords)
@@ -223,6 +241,9 @@ def choose_human_opening(screen, player, clock=None, *,
         continue
       pos = logical_pos(event.pos, screen)
       if pos is None:
+        continue
+      if random_rect(player.color).collidepoint(pos):
+        selection.randomize_pieces()
         continue
       for index, coords in enumerate(slot_rects(player.color)):
         if py.Rect(coords).collidepoint(pos):
@@ -345,6 +366,9 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
           error = None
         continue
       if any(menu.click(pos) for menu in menus):
+        continue
+      if random_rect(player.color).collidepoint(pos):
+        selection.randomize_pieces()
         continue
       for index, coords in enumerate(slot_rects(player.color)):
         if py.Rect(coords).collidepoint(pos):

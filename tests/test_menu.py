@@ -18,7 +18,8 @@ from modules.ui.menu import run_menu
 from modules.ui.setup import (GAME_MODE_DROPDOWN_RECT,
                               OPPONENT_DROPDOWN_RECT, SETTING_DROPDOWN_RECT,
                               OpeningSelection, SKILL_RECTS,
-                              choose_match_opening, slot_rects)
+                              choose_human_opening, choose_match_opening,
+                              random_rect, slot_rects)
 
 
 def dropdown_clicks(rect, row, visible):
@@ -30,6 +31,38 @@ def dropdown_clicks(rect, row, visible):
 
 
 class MenuTests(unittest.TestCase):
+  def test_random_formation_button_for_both_players(self):
+    py.init()
+    screen = py.display.set_mode((750, 890))
+    skills = ('lb', 'fw', 'sb', 'za', '404')
+    modern = OpeningSelection('modern', skills)
+    with patch('modules.ui.setup.random.sample', return_value=(0, 2, 4, 6)):
+      modern.randomize_pieces()
+    self.assertEqual(modern.result(), ('lvlvlvlv', skills))
+    for color in ('yellow', 'blue'):
+      with self.subTest(color=color):
+        button = random_rect(color)
+        b_card = py.Rect(slot_rects(color)[1])
+        if color == 'yellow':
+          self.assertEqual(button.top, 167)
+          self.assertLess(button.bottom, b_card.top)
+        else:
+          self.assertEqual(button.bottom, 356)
+          self.assertGreater(button.top, b_card.bottom)
+        self.assertFalse(any(button.colliderect(py.Rect(card))
+                             for card in slot_rects(color)))
+        clicks = [py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                                 pos=button.center),
+                  py.event.Event(py.KEYDOWN, key=py.K_RETURN)]
+        with patch('modules.ui.setup.random.sample',
+                   return_value=(0, 2, 4, 6)), \
+             patch('pygame.event.get', return_value=clicks):
+          player = Player('classic', color.title(), color)
+          result = (choose_match_opening(screen, player)
+                    if color == 'yellow' else
+                    choose_human_opening(screen, player))
+        self.assertEqual(result[0], 'lvlvlvlv')
+
   def test_q_returns_from_active_or_finished_match(self):
     for finished in (False, True):
       game = Main(Player('classic', 'Human', 'yellow'),
