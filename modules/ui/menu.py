@@ -20,28 +20,35 @@ def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=4,
   py.display.set_caption('Rai-Net')
   clock = py.time.Clock()
   preferred_opponent = initial_opponent
+  preferred_depth = depth
+  preferred_model = Path(model_path) if model_path is not None else None
   error = None
   while True:
     screen = py.display.get_surface()
     models = available_models()
-    if model_path is not None:
-      models = (Path(model_path),) + tuple(
-        path for path in models if path != Path(model_path))
+    if preferred_model is not None:
+      models = (preferred_model,) + tuple(
+        path for path in models if path != preferred_model)
     options = ('human', 'random', 'recursion')
     if models:
       options += ('model',)
     yellow = Player(ruleset, 'Yellow', 'yellow', selected_skills=selected_skills)
-    pieces, skills, kind, selected_model = choose_match_opening(
+    pieces, skills, kind, setting = choose_match_opening(
       screen, yellow, clock, initial_skills=selected_skills,
       opponents=options, initial_opponent=preferred_opponent,
-      model_paths=models, error=error)
+      initial_depth=preferred_depth, model_paths=models, error=error)
     error = None
     yellow.configure_opening(pieces, skills)
+    preferred_opponent = kind
+    if kind == 'recursion':
+      preferred_depth = setting
+    elif kind == 'model':
+      preferred_model = setting
     try:
       blue = make_opponent(
-        ruleset, kind, depth=depth,
+        ruleset, kind, depth=preferred_depth,
         selected_skills=selected_skills if selected_skills is not None else None,
-        model_path=selected_model)
+        model_path=preferred_model if kind == 'model' else None)
     except (ImportError, FileNotFoundError, ValueError) as exc:
       error = str(exc)[:76]
       continue
@@ -52,5 +59,4 @@ def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=4,
       blue.configure_opening(pieces, skills)
     else:
       blue.choose_opening(choose_skills=selected_skills is None)
-    preferred_opponent = kind
     Main(yellow, blue, view='yellow').Gback()
