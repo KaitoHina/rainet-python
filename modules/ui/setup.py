@@ -9,6 +9,7 @@ from ..core.const import COL2FILE, POS_INIT, ROW2RANK
 from ..core.rules import resolve_ruleset
 from .dropdown import Dropdown
 from .skill_art import skill_art_path
+from .text import name_font
 from .viewport import logical_pos, present, resize_window
 
 
@@ -124,7 +125,7 @@ class OpeningSelection:
       return
     value = '' if self.name_selected else self.name
     self.name_selected = False
-    font = py.font.Font(None, 26)
+    font = name_font(26)
     for char in text:
       candidate = value + char
       if (char.isprintable() and len(candidate) <= MAX_NAME_LENGTH and
@@ -160,8 +161,8 @@ class OpeningSelection:
     return ''.join(self.pieces), self.ruleset.select_skills(self.skills)
 
 
-def _label(surface, text, center, size=28, color=TEXT):
-  image = py.font.Font(None, size).render(text, True, color)
+def _label(surface, text, center, size=28, color=TEXT, font=None):
+  image = (font or py.font.Font(None, size)).render(text, True, color)
   surface.blit(image, image.get_rect(center=center))
 
 
@@ -178,7 +179,8 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
   accent = (248, 208, 88) if player.color == 'yellow' else LINK
   _label(screen, 'RaiNet AccessBattlers', (375, 34), 41)
   _label(screen, f'{selection.name or player.name}  ·  {player.color.upper()}  ·  '
-          f'{selection.ruleset.name.upper()}', (375, 74), 27, accent)
+          f'{selection.ruleset.name.upper()}', (375, 74), 27, accent,
+          name_font(27))
   _label(screen, 'Click a square: Link  >  Virus  >  empty',
           (375, 108), 26, MUTED)
   _label(screen, f'LINK  {selection.pieces.count("l")}/4     '
@@ -197,7 +199,7 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
                field, 2, border_radius=10)
   shown_name = selection.name or 'Name'
   _label(screen, shown_name + ('|' if selection.name_focused else ''),
-         field.center, 26, TEXT if selection.name else MUTED)
+         field.center, 26, TEXT if selection.name else MUTED, name_font(26))
 
   for index, coords in enumerate(slot_rects(player.color)):
     rect = py.Rect(coords)
@@ -329,7 +331,8 @@ def wait_for_player(screen, player, clock=None):
   clock = clock or py.time.Clock()
   while True:
     screen.fill(BACKGROUND)
-    _label(screen, f'PASS TO {player.name.upper()}', (375, 405), 43)
+    _label(screen, f'PASS TO {player.name.upper()}', (375, 405), 43,
+           font=name_font(43))
     _label(screen, 'Press Enter or click when ready',
             (375, 470), 28, MUTED)
     present(screen)

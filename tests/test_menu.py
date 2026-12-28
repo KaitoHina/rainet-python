@@ -10,11 +10,13 @@ os.environ.setdefault('SDL_AUDIODRIVER', 'dummy')
 
 import pygame as py
 
+from ai.catalog import make_opponent
 from modules.core.player import Player
 from modules.core.rules import CLASSIC, MODERN
 from modules.ui.dropdown import Dropdown, ROW_HEIGHT
 from modules.ui.main import Main
 from modules.ui.menu import run_menu
+from modules.ui.render import _draw_score_name
 from modules.ui.setup import (GAME_MODE_DROPDOWN_RECT,
                               OPPONENT_DROPDOWN_RECT, SETTING_DROPDOWN_RECT,
                               OpeningSelection, SKILL_RECTS,
@@ -31,6 +33,18 @@ def dropdown_clicks(rect, row, visible):
 
 
 class MenuTests(unittest.TestCase):
+  def test_named_ai_opponents_fit_score_panels(self):
+    py.init()
+    surface = py.Surface((750, 890))
+    for kind, expected in (('random', '鳳凰院凶真'),
+                           ('recursion', '超級嗨客')):
+      with self.subTest(kind=kind):
+        opponent = make_opponent('classic', kind, depth=1)
+        self.assertEqual(opponent.name, expected)
+        drawn = _draw_score_name(surface, opponent.name, 450, 837, 160)
+        self.assertLessEqual(drawn.right, 610)
+        self.assertLessEqual(drawn.bottom, 890)
+
   def test_name_field_updates_each_human_player(self):
     py.init()
     screen = py.display.set_mode((750, 890))
@@ -64,6 +78,10 @@ class MenuTests(unittest.TestCase):
     state.focus_name(False)
     state.type_name('x')
     self.assertEqual(state.name, 'Longply')
+    state.focus_name(True)
+    state.type_name('鳳凰院凶真')
+    self.assertEqual(state.name, '鳳凰院凶真')
+    state.focus_name(False)
 
   def test_menu_passes_names_to_game_and_remembers_yellow_after_q(self):
     seen = []

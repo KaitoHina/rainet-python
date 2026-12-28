@@ -11,7 +11,19 @@ from ..core.piece import Unknown
 from .clicker import Clicker
 from .skill_slots import skill_slots
 from .skill_art import skill_art_path
+from .text import name_font
 from .viewport import present
+
+
+def _draw_score_name(surface, name, x, y, max_width):
+  """Keep Chinese and longer player names inside their score panel."""
+  text = str(name)
+  for size in range(45, 19, -1):
+    font = name_font(size)
+    font.set_bold(True)
+    if font.size(text)[0] <= max_width:
+      break
+  return surface.blit(font.render(text, True, py.Color('black')), (x, y))
 
 
 class RenderGame(Game):
@@ -148,11 +160,11 @@ class RenderGame(Game):
     size = 28
     text_width = max(1, panel_width - 24)
     while size > 16:
-      font = py.font.Font(None, size)
+      font = name_font(size)
       if font.size(text)[0] <= text_width:
         break
       size -= 2
-    font = py.font.Font(None, size)
+    font = name_font(size)
     if font.size(text)[0] > text_width:
       while text and font.size(text + '...')[0] > text_width:
         text = text[:-1]
@@ -182,17 +194,8 @@ class RenderGame(Game):
   def drawGameInfo(self, surface, Yellow:object, Blue:object):
     if self.view == 'god' or self.view == 'yellow':
       # name
-      font = py.font.SysFont(os.path.join('assets/font/SoukouMincho.ttf'), 45, True, False)
-
-      text = 'yellow' if Yellow.name is None else Yellow.name
-      yellowInfo = font.render(text, 1, py.Color('black'))
-      textLocation = py.Rect(20, 837, WIDTH/5, 70)
-      surface.blit(yellowInfo, textLocation)
-
-      text = 'blue' if Blue.name is None else Blue.name
-      blueInfo = font.render(text, 1, py.Color('black'))
-      textLocation = py.Rect(450, 837, WIDTH/5, 70)
-      surface.blit(blueInfo, textLocation)
+      _draw_score_name(surface, Yellow.name or 'yellow', 20, 837, 165)
+      _draw_score_name(surface, Blue.name or 'blue', 450, 837, 160)
 
       # score
       font = py.font.SysFont(os.path.join('assets/font/SoukouMincho.ttf'), 40, True, False)
@@ -219,17 +222,8 @@ class RenderGame(Game):
 
     elif self.view == 'blue':
       # name
-      font = py.font.SysFont(os.path.join('assets/font/SoukouMincho.ttf'), 45, True, False)
-
-      text = 'blue' if Blue.name is None else Blue.name
-      blueInfo = font.render(text, 1, py.Color('black'))
-      textLocation = py.Rect(10, 837, WIDTH/5, 70)
-      surface.blit(blueInfo, textLocation)
-
-      text = 'yellow' if Yellow.name is None else Yellow.name
-      yellowInfo = font.render(text, 1, py.Color('black'))
-      textLocation = py.Rect(450, 837, WIDTH/5, 70)
-      surface.blit(yellowInfo, textLocation)
+      _draw_score_name(surface, Blue.name or 'blue', 10, 837, 175)
+      _draw_score_name(surface, Yellow.name or 'yellow', 450, 837, 160)
 
       # score
       font = py.font.SysFont(os.path.join('assets/font/SoukouMincho.ttf'), 40, True, False)

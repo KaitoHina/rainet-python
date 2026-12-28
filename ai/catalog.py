@@ -24,13 +24,13 @@ def make_opponent(ruleset, kind, *, depth=4, selected_skills=None,
   if kind == 'human':
     return Player(ruleset, 'Blue', 'blue', selected_skills=selected_skills)
   if kind == 'random':
-    return RamdomMove(ruleset, 'Random', 'blue', selected_skills=selected_skills)
+    return RamdomMove(ruleset, '鳳凰院凶真', 'blue', selected_skills=selected_skills)
   if kind == 'recursion':
-    return Recursion(ruleset, 'Recursion', 'blue',
+    return Recursion(ruleset, '超級嗨客', 'blue',
                      selected_skills=selected_skills, depth=depth)
   if kind == 'model' and model_path is not None:
     from .rl_player import TrainedPlayer
-    return TrainedPlayer.load(ruleset, 'RL Agent', 'blue',
+    return TrainedPlayer.load(ruleset, '菲利斯喵喵', 'blue',
                               selected_skills=selected_skills,
                               model_path=model_path)
   raise ValueError(f'Unknown opponent: {kind}')
