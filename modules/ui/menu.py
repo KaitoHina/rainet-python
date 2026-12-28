@@ -1,6 +1,7 @@
 """Launch matches from the shared opening and opponent menu."""
 
 from pathlib import Path
+import random
 
 import pygame as py
 
@@ -34,6 +35,7 @@ def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=4,
   preferred_depth = depth
   preferred_model = Path(model_path) if model_path is not None else None
   preferred_name = 'Yellow'
+  preferred_color = 'yellow'
   error = None
   while True:
     preset_skills = _compatible_skills(ruleset, selected_skills)
@@ -45,33 +47,41 @@ def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=4,
     if models:
       options += ('model',)
     yellow = Player(ruleset, preferred_name, 'yellow', selected_skills=preset_skills)
-    pieces, skills, kind, setting, ruleset = choose_match_opening(
+    pieces, skills, kind, setting, ruleset, color_choice = choose_match_opening(
       screen, yellow, clock, initial_skills=preset_skills,
       opponents=options, initial_opponent=preferred_opponent,
-      initial_depth=preferred_depth, model_paths=models, error=error)
+      initial_depth=preferred_depth, model_paths=models,
+      initial_color=preferred_color, error=error)
     error = None
     preset_skills = _compatible_skills(ruleset, selected_skills)
     preferred_name = yellow.name
-    yellow = Player(ruleset, preferred_name, 'yellow', selected_skills=preset_skills)
-    yellow.configure_opening(pieces, skills)
+    preferred_color = color_choice
+    human_color = (random.choice(('yellow', 'blue')) if color_choice == 'random'
+                   else color_choice)
+    opponent_color = 'blue' if human_color == 'yellow' else 'yellow'
+    human = Player(ruleset, preferred_name, human_color,
+                   selected_skills=preset_skills)
+    human.configure_opening(pieces, skills)
     preferred_opponent = kind
     if kind == 'recursion':
       preferred_depth = setting
     elif kind == 'model':
       preferred_model = setting
     try:
-      blue = make_opponent(
-        ruleset, kind, depth=preferred_depth,
+      opponent = make_opponent(
+        ruleset, kind, color=opponent_color, depth=preferred_depth,
         selected_skills=preset_skills,
         model_path=preferred_model if kind == 'model' else None)
     except (ImportError, FileNotFoundError, ValueError) as exc:
       error = str(exc)[:76]
       continue
-    if blue.isHuman:
-      wait_for_player(screen, blue, clock)
+    if opponent.isHuman:
+      wait_for_player(screen, opponent, clock)
       pieces, skills = choose_human_opening(
-        screen, blue, clock, initial_skills=preset_skills)
-      blue.configure_opening(pieces, skills)
+        screen, opponent, clock, initial_skills=preset_skills)
+      opponent.configure_opening(pieces, skills)
     else:
-      blue.choose_opening(choose_skills=preset_skills is None)
-    Main(yellow, blue, view='yellow').Gback()
+      opponent.choose_opening(choose_skills=preset_skills is None)
+    yellow, blue = ((human, opponent) if human_color == 'yellow' else
+                    (opponent, human))
+    Main(yellow, blue, view=human_color).Gback()

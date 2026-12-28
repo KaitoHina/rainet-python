@@ -17,7 +17,8 @@ from modules.ui.dropdown import Dropdown, ROW_HEIGHT
 from modules.ui.main import Main
 from modules.ui.menu import run_menu
 from modules.ui.render import _draw_score_name
-from modules.ui.setup import (GAME_MODE_DROPDOWN_RECT,
+from modules.ui.setup import (COLOR_DROPDOWN_RECT, GAME_MODE_DROPDOWN_RECT,
+                              MATCH_NAME_RECT, MATCH_RANDOM_RECT,
                               OPPONENT_DROPDOWN_RECT, SETTING_DROPDOWN_RECT,
                               OpeningSelection, SKILL_RECTS,
                               choose_human_opening, choose_match_opening,
@@ -55,11 +56,13 @@ class MenuTests(unittest.TestCase):
       with self.subTest(color=color):
         player = Player('classic', color.title(), color)
         clicks = [py.event.Event(py.MOUSEBUTTONDOWN, button=1,
-                                 pos=name_rect(color).center),
+                                 pos=(MATCH_NAME_RECT.center if color == 'yellow'
+                                      else name_rect(color).center)),
                   py.event.Event(py.TEXTINPUT, text=name),
                   py.event.Event(py.KEYDOWN, key=py.K_RETURN),
                   py.event.Event(py.MOUSEBUTTONDOWN, button=1,
-                                 pos=random_rect(color).center),
+                                 pos=(MATCH_RANDOM_RECT.center if color == 'yellow'
+                                      else random_rect(color).center)),
                   py.event.Event(py.KEYDOWN, key=py.K_RETURN)]
         with patch('pygame.event.get', return_value=clicks):
           result = (choose_match_opening(screen, player)
@@ -95,7 +98,7 @@ class MenuTests(unittest.TestCase):
         raise SystemExit
       player.name = 'Okabe'
       return ('llllvvvv', CLASSIC.available_skills,
-              'human', None, CLASSIC)
+              'human', None, CLASSIC, 'yellow')
 
     def choose_blue(screen, player, *args, **kwargs):
       player.name = 'Daru'
@@ -137,7 +140,8 @@ class MenuTests(unittest.TestCase):
         self.assertFalse(any(button.colliderect(py.Rect(card))
                              for card in slot_rects(color)))
         clicks = [py.event.Event(py.MOUSEBUTTONDOWN, button=1,
-                                 pos=button.center),
+                                 pos=(MATCH_RANDOM_RECT.center if color == 'yellow'
+                                      else button.center)),
                   py.event.Event(py.KEYDOWN, key=py.K_RETURN)]
         with patch('modules.ui.setup.random.sample',
                    return_value=(0, 2, 4, 6)), \
@@ -176,7 +180,47 @@ class MenuTests(unittest.TestCase):
         opponents=('human', 'random', 'recursion'))
     self.assertEqual(result, ('llllvvvv',
                               ('lb', 'fw', 'vc', '404', 'rv'),
-                              'random', None, MODERN))
+                              'random', None, MODERN, 'yellow'))
+
+  def test_color_dropdown_selects_blue_with_blue_starting_squares(self):
+    py.init()
+    screen = py.display.set_mode((750, 890))
+    color = Dropdown(COLOR_DROPDOWN_RECT,
+                     (('yellow', 'Yellow'), ('blue', 'Blue'),
+                      ('random', 'Random')), 'yellow', open_down=True)
+    clicks = [py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                             pos=color.rect.center),
+              py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                             pos=color._row_rect(1).center)]
+    clicks.extend(py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                                 pos=py.Rect(rect).center)
+                  for rect in slot_rects('blue'))
+    clicks.append(py.event.Event(py.KEYDOWN, key=py.K_RETURN))
+    with patch('pygame.event.get', return_value=clicks):
+      result = choose_match_opening(
+        screen, Player('classic', 'Yellow', 'yellow'))
+    self.assertEqual(result, ('llllvvvv', CLASSIC.available_skills,
+                              'recursion', 4, CLASSIC, 'blue'))
+
+  def test_blue_or_random_color_places_human_on_selected_side(self):
+    for choice in ('blue', 'random'):
+      with self.subTest(choice=choice), \
+          patch('modules.ui.menu.choose_match_opening', side_effect=[
+            ('llllvvvv', CLASSIC.available_skills, 'random', None,
+             CLASSIC, choice), SystemExit]), \
+          patch('modules.ui.menu.random.choice',
+                side_effect=lambda values: ('blue' if tuple(values) ==
+                                             ('yellow', 'blue') else values[0])) as pick, \
+          patch('modules.ui.menu.Main') as game:
+        game.return_value.Gback.return_value = 'menu'
+        with self.assertRaises(SystemExit):
+          run_menu('classic')
+        yellow, blue = game.call_args.args[:2]
+        self.assertFalse(yellow.isHuman)
+        self.assertTrue(blue.isHuman)
+        self.assertEqual(game.call_args.kwargs['view'], 'blue')
+        self.assertEqual(blue.pieceInit, 'llllvvvv')
+        self.assertGreaterEqual(pick.call_count, 1 if choice == 'random' else 0)
 
   def test_mode_switch_preserves_formation_and_previous_skill_choice(self):
     selection = OpeningSelection('modern')
@@ -205,7 +249,7 @@ class MenuTests(unittest.TestCase):
       result = choose_match_opening(
         screen, Player('modern', 'Yellow', 'yellow'))
     self.assertEqual(result, ('llllvvvv', ('lb', 'fw', 'vc', '404'),
-                              'recursion', 4, CLASSIC))
+                              'recursion', 4, CLASSIC, 'yellow'))
 
   def test_skill_cards_use_match_artwork(self):
     from modules.ui import setup
@@ -234,7 +278,7 @@ class MenuTests(unittest.TestCase):
     with patch('pygame.event.get', return_value=clicks):
       result = choose_match_opening(
         screen, Player('classic', 'Yellow', 'yellow'), initial_depth=4)
-    self.assertEqual(result[-3:], ('recursion', 6, CLASSIC))
+    self.assertEqual(result[2:], ('recursion', 6, CLASSIC, 'yellow'))
 
   def test_model_dropdown_scrolls_to_available_files(self):
     py.init()
@@ -259,7 +303,7 @@ class MenuTests(unittest.TestCase):
         screen, Player('classic', 'Yellow', 'yellow'),
         opponents=('human', 'random', 'recursion', 'model'),
         model_paths=models)
-    self.assertEqual(result[-3:], ('model', models[6], CLASSIC))
+    self.assertEqual(result[2:], ('model', models[6], CLASSIC, 'yellow'))
 
   def test_empty_setting_field_stays_closed(self):
     menu = Dropdown(SETTING_DROPDOWN_RECT)
@@ -269,8 +313,8 @@ class MenuTests(unittest.TestCase):
 
   def test_return_to_menu_can_choose_a_new_opponent(self):
     with patch('modules.ui.menu.choose_match_opening', side_effect=[
-        ('llllvvvv', ('lb', 'fw', 'vc', '404'), 'random', None, CLASSIC),
-        ('vvvvllll', ('lb', 'fw', 'vc', '404'), 'human', None, CLASSIC),
+        ('llllvvvv', ('lb', 'fw', 'vc', '404'), 'random', None, CLASSIC, 'yellow'),
+        ('vvvvllll', ('lb', 'fw', 'vc', '404'), 'human', None, CLASSIC, 'yellow'),
         SystemExit]), patch('modules.ui.menu.Main') as game, \
         patch('modules.ui.menu.wait_for_player'), \
         patch('modules.ui.menu.choose_human_opening',
@@ -284,8 +328,8 @@ class MenuTests(unittest.TestCase):
 
   def test_selected_depth_reaches_recursion_and_is_kept_after_q(self):
     with patch('modules.ui.menu.choose_match_opening', side_effect=[
-        ('llllvvvv', ('lb', 'fw', 'vc', '404'), 'recursion', 6, CLASSIC),
-        ('llllvvvv', ('lb', 'fw', 'vc', '404'), 'recursion', 6, CLASSIC),
+        ('llllvvvv', ('lb', 'fw', 'vc', '404'), 'recursion', 6, CLASSIC, 'yellow'),
+        ('llllvvvv', ('lb', 'fw', 'vc', '404'), 'recursion', 6, CLASSIC, 'yellow'),
         SystemExit]) as choose, \
         patch('modules.ui.menu.make_opponent') as opponent, \
         patch('modules.ui.menu.Main') as game:
@@ -300,8 +344,8 @@ class MenuTests(unittest.TestCase):
   def test_switched_mode_reaches_both_players_and_survives_q(self):
     modern_skills = ('lb', 'fw', 'sb', 'za', '404')
     with patch('modules.ui.menu.choose_match_opening', side_effect=[
-        ('llllvvvv', CLASSIC.available_skills, 'random', None, CLASSIC),
-        ('llllvvvv', CLASSIC.available_skills, 'random', None, CLASSIC),
+        ('llllvvvv', CLASSIC.available_skills, 'random', None, CLASSIC, 'yellow'),
+        ('llllvvvv', CLASSIC.available_skills, 'random', None, CLASSIC, 'yellow'),
         SystemExit]) as choose, \
         patch('modules.ui.menu.Main') as game:
       game.return_value.Gback.return_value = 'menu'

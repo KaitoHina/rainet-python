@@ -18,19 +18,21 @@ def available_models():
   return tuple(sorted(MODELS_DIR.glob('*.zip')))
 
 
-def make_opponent(ruleset, kind, *, depth=4, selected_skills=None,
+def make_opponent(ruleset, kind, *, color='blue', depth=4, selected_skills=None,
                   model_path=None):
-  """Construct one blue player without exposing AI classes to the UI."""
+  """Construct the selected opponent on either side of the board."""
   if kind == 'human':
-    return Player(ruleset, 'Blue', 'blue', selected_skills=selected_skills)
+    return Player(ruleset, color.title(), color,
+                  selected_skills=selected_skills)
   if kind == 'random':
-    return RamdomMove(ruleset, '鳳凰院凶真', 'blue', selected_skills=selected_skills)
+    return RamdomMove(ruleset, '鳳凰院凶真', color,
+                      selected_skills=selected_skills)
   if kind == 'recursion':
-    return Recursion(ruleset, '超級嗨客', 'blue',
+    return Recursion(ruleset, '超級嗨客', color,
                      selected_skills=selected_skills, depth=depth)
   if kind == 'model' and model_path is not None:
     from .rl_player import TrainedPlayer
-    return TrainedPlayer.load(ruleset, '菲利斯喵喵', 'blue',
+    return TrainedPlayer.load(ruleset, '菲利斯喵喵', color,
                               selected_skills=selected_skills,
                               model_path=model_path)
   raise ValueError(f'Unknown opponent: {kind}')

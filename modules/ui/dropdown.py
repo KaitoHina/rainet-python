@@ -30,9 +30,11 @@ def _fit_label(label, font, width):
 class Dropdown:
   """A single choice field whose popup opens upward above the Start button."""
 
-  def __init__(self, rect, options=(), selected=None, *, max_visible=MAX_VISIBLE):
+  def __init__(self, rect, options=(), selected=None, *, max_visible=MAX_VISIBLE,
+               open_down=False):
     self.rect = py.Rect(rect)
     self.max_visible = max_visible
+    self.open_down = open_down
     self.configure(options, selected)
 
   def configure(self, options, selected=None):
@@ -49,9 +51,9 @@ class Dropdown:
     return min(len(self.options), self.max_visible)
 
   def _row_rect(self, row):
-    return py.Rect(self.rect.left, self.rect.top -
-                   (self.visible_count - row) * ROW_HEIGHT,
-                   self.rect.width, ROW_HEIGHT)
+    top = (self.rect.bottom + row * ROW_HEIGHT if self.open_down else
+           self.rect.top - (self.visible_count - row) * ROW_HEIGHT)
+    return py.Rect(self.rect.left, top, self.rect.width, ROW_HEIGHT)
 
   def click(self, pos):
     """Return whether this click was consumed by the field or its popup."""
@@ -92,8 +94,9 @@ class Dropdown:
     screen.blit(image, (self.rect.left + 14,
                         self.rect.centery - image.get_height() // 2))
     center_x, center_y = self.rect.right - 27, self.rect.centery
-    tip_y = center_y - 4 if self.open else center_y + 4
-    base_y = center_y + 4 if self.open else center_y - 4
+    pointing_up = self.open != self.open_down
+    tip_y = center_y - 4 if pointing_up else center_y + 4
+    base_y = center_y + 4 if pointing_up else center_y - 4
     py.draw.polygon(screen, MUTED,
                     ((center_x - 6, base_y), (center_x + 6, base_y),
                      (center_x, tip_y)))
@@ -110,7 +113,7 @@ class Dropdown:
                           rect.centery - image.get_height() // 2))
     if len(self.options) > self.visible_count:
       track = py.Rect(self.rect.right - 7,
-                      self.rect.top - self.visible_count * ROW_HEIGHT,
+                      self._row_rect(0).top,
                       4, self.visible_count * ROW_HEIGHT)
       thumb_height = max(16, track.height * self.visible_count // len(self.options))
       travel = track.height - thumb_height
