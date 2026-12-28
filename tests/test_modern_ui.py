@@ -14,6 +14,10 @@ def exercise_launcher():
   from unittest.mock import patch
   from tools import play
 
+  def human_setup(screen, player, clock, *, initial_skills=None):
+    skills = initial_skills or player.ruleset.select_skills()
+    return 'vvvvllll', skills
+
   for argv, ruleset, skills in (
       (['play', '--ruleset', 'classic', '--opponent', 'human'],
        'classic', ('lb', 'fw', 'vc', '404')),
@@ -26,19 +30,84 @@ def exercise_launcher():
     def check_game(main):
       assert main.game.ruleset.name == ruleset
       assert main.game.Yellow.selected_skills == skills
-      assert main.game.Blue.selected_skills == skills
+      assert main.game.Yellow.pieceInit == 'vvvvllll'
+      assert len(main.game.Blue.selected_skills) == main.game.ruleset.selected_count
+      if '--skills' in argv or ruleset == 'classic' or '--opponent' in argv and argv[-1] == 'human':
+        assert main.game.Blue.selected_skills == skills
       main.game.DrawGameState(main.screen)
 
-    with patch.object(sys, 'argv', argv), patch.object(play.Main, 'Gback', check_game):
+    with patch.object(sys, 'argv', argv), \
+         patch.object(play.Main, 'Gback', check_game), \
+         patch('modules.ui.main.choose_human_opening', side_effect=human_setup), \
+         patch('modules.ui.main.wait_for_player'):
       play.main()
 
   def check_entry(main):
     assert main.game.ruleset.name == 'modern'
     assert main.game.Yellow.ruleset == main.game.Blue.ruleset
+    assert main.game.Yellow.pieceInit == 'vvvvllll'
+    assert len(main.game.Blue.selected_skills) == 5
     main.game.DrawGameState(main.screen)
 
-  with patch.object(play.Main, 'Gback', check_entry):
+  with patch.object(play.Main, 'Gback', check_entry), \
+       patch('modules.ui.main.choose_human_opening', side_effect=human_setup):
     runpy.run_path('Rai-Net.py', run_name='__main__')
+
+
+def exercise_opening_setup():
+  from unittest.mock import patch
+  import pygame as py
+  from modules.core.player import Player
+  from modules.ui.main import Main
+  from modules.ui.setup import (OpeningSelection, SKILL_RECTS, SLOT_RECTS,
+                                choose_human_opening)
+
+  state = OpeningSelection('modern')
+  state.click_piece(0)
+  assert state.pieces[0] == 'l'
+  state.click_piece(0)
+  assert state.pieces[0] == 'v'
+  state.click_piece(0)
+  assert state.pieces[0] is None
+  for index in range(4):
+    state.click_piece(index)
+  state.click_piece(4)
+  assert state.pieces[4] == 'v'  # four Links are already selected
+  for index in range(5, 8):
+    state.click_piece(index)
+  state.click_piece(0)
+  assert state.pieces[0] is None  # a fifth Virus is unavailable
+  state.click_piece(0)
+  assert state.pieces[0] == 'l'
+  for name in ('lb', 'fw', 'sb', 'za', '404'):
+    state.click_skill(name)
+  assert state.ready
+  assert state.result() == ('llllvvvv', ('lb', 'fw', 'sb', 'za', '404'))
+
+  py.init()
+  screen = py.display.set_mode((750, 960))
+  clicks = [py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                           pos=py.Rect(rect).center) for rect in SLOT_RECTS]
+  clicks += [py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                            pos=py.Rect(SKILL_RECTS[index]).center)
+             for index in range(5)]
+  clicks.append(py.event.Event(py.KEYDOWN, key=py.K_RETURN))
+  with patch('pygame.event.get', return_value=clicks):
+    pieces, skills = choose_human_opening(
+      screen, Player('modern', 'Yellow', 'yellow'))
+  assert pieces == 'llllvvvv'
+  assert skills == ('lb', 'fw', 'vc', '404', 'rv')
+
+  with patch('modules.ui.main.choose_human_opening',
+             side_effect=[('vvvvllll', ('lb', 'fw', 'vc', '404', 'rv')),
+                          ('llllvvvv', ('lb', 'fw', 'sb', 'za', '404'))]), \
+       patch('modules.ui.main.wait_for_player') as handoff:
+    main = Main(Player('modern', 'Yellow', 'yellow'),
+                Player('modern', 'Blue', 'blue'), setup=True)
+  handoff.assert_called_once()
+  assert main.game.Yellow.pieceInit == 'vvvvllll'
+  assert main.game.Blue.pieceInit == 'llllvvvv'
+  assert tuple(main.game.Yellow.skills) == ('lb', 'fw', 'vc', '404', 'rv')
 
 
 def exercise_skill_bar():
@@ -135,6 +204,9 @@ class ModernUiTests(unittest.TestCase):
   def test_modern_skill_bar_routes_lb_sandbox_and_zero_day(self):
     self._run_case('skills')
 
+  def test_opening_setup_uses_legal_core_configuration(self):
+    self._run_case('opening')
+
   def test_versioned_launcher_constructs_pvp_and_pve(self):
     self._run_case('launcher')
 
@@ -147,7 +219,9 @@ class ModernUiTests(unittest.TestCase):
 
 if __name__ == '__main__':
   sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-  if len(sys.argv) == 2 and sys.argv[1] == 'skills':
+  if len(sys.argv) == 2 and sys.argv[1] == 'opening':
+    exercise_opening_setup()
+  elif len(sys.argv) == 2 and sys.argv[1] == 'skills':
     exercise_skill_bar()
   elif len(sys.argv) == 2 and sys.argv[1] == 'wall':
     exercise_wall_and_log()

@@ -8,10 +8,12 @@ from ..core.move import Move
 from .console import print_board
 from .render import RenderGame
 from .human_input import HumanInput
+from .setup import choose_human_opening, wait_for_player
 
 class Main:
   def __init__(self, yellow: object, blue: object,
-               view: Literal['god', 'yellow', 'blue']='god', cheat=False) -> None:
+               view: Literal['god', 'yellow', 'blue']='god', cheat=False,
+               *, setup=False, auto_ai_skills=True) -> None:
     if yellow is None or blue is None or yellow.color == blue.color:
       raise ValueError('Invalid Player, please try again')
 
@@ -24,12 +26,26 @@ class Main:
 
     self.view = view
     self.cheat = cheat
+    if setup:
+      self._choose_openings(yellow, blue, auto_ai_skills)
 
     self.game = RenderGame(yellow, blue, view)
     self.human_input = HumanInput(self.game)
 
     # only do this once, before the while loop
     self.game.loadImages()
+
+  def _choose_openings(self, yellow, blue, auto_ai_skills):
+    for player in (yellow, blue):
+      if player.isHuman:
+        if player is blue and yellow.isHuman:
+          wait_for_player(self.screen, player, self.clock)
+        preset = player.selected_skills if not auto_ai_skills else None
+        pieces, skills = choose_human_opening(
+          self.screen, player, self.clock, initial_skills=preset)
+        player.configure_opening(pieces, skills)
+      else:
+        player.choose_opening(choose_skills=auto_ai_skills)
 
   def Gback(self):
     os.system('clear')

@@ -28,9 +28,11 @@ python -m pip install -r requirements.txt
 python Rai-Net.py
 ```
 
-直接執行 `Rai-Net.py` 時，修改檔案開頭的 `GAME_MODE = 'modern'` 或 `'classic'` 即可切換規則；兩個版本都由 Recursion 擔任 PvE 對手。
+直接執行 `Rai-Net.py` 時，修改檔案開頭的 `GAME_MODE = 'modern'` 或 `'classic'` 即可切換規則；兩種規則都與 Recursion 對戰。遊戲開始前會在畫面選擇開局棋子與技能，AI 會自行選合法配置。
 
-Recursion 可在新版規則下完成對局，並會在已知 Link 吃子機會或沒有普通合法步時使用 ZA。它目前主要搜尋普通移動，尚未主動規劃 FW、SB、RV 的用法。
+點八個起始格設定棋子：第一次是 Link，第二次是 Virus，再點一次清空；某種棋已選滿四顆時會自動跳過該種類。需恰好四 Link、四 Virus 才能開始。格下方顯示固定棋盤座標。
+
+新版七選五還要點選五張技能卡，點已選卡可取消；選取順序會成為遊戲右側技能列順序。通常版固定使用 LB、FW、VC、404。確認後點「START GAME」或按 Enter。PvP 會先顯示交接畫面，再讓第二位玩家選自己的配置。
 
 使用指令列切換規則與對手，無須修改原始碼：
 
@@ -41,7 +43,7 @@ python -m tools.play --ruleset modern --opponent recursion --depth 2
 python -m tools.play --ruleset modern --skills lb,fw,rv,za,sb --opponent random
 ```
 
-`--opponent human` 是 PvP，`recursion` 或 `random` 是 PvE。未指定時為 `classic` 與 `recursion`。`--skills` 是雙方共同選用的五技能組；在程式中建立 `Player` 時也能讓雙方各選不同的五個技能。
+`--opponent human` 是 PvP，`recursion` 或 `random` 是 PvE。未指定時為 `classic` 與 `recursion`。`--skills` 可固定 AI 技能組，並在人類玩家的畫面預選這五張卡。
 
 建立玩家時的參數依序為 `ruleset, name, color, pieceInit, selected_skills`；`selected_skills` 可省略，名稱不需要時傳入 `None`。例如：
 
