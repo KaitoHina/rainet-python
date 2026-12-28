@@ -19,7 +19,7 @@ from modules.ui.setup import (GAME_MODE_DROPDOWN_RECT,
                               OPPONENT_DROPDOWN_RECT, SETTING_DROPDOWN_RECT,
                               OpeningSelection, SKILL_RECTS,
                               choose_human_opening, choose_match_opening,
-                              random_rect, slot_rects)
+                              name_rect, random_rect, slot_rects)
 
 
 def dropdown_clicks(rect, row, visible):
@@ -31,6 +31,67 @@ def dropdown_clicks(rect, row, visible):
 
 
 class MenuTests(unittest.TestCase):
+  def test_name_field_updates_each_human_player(self):
+    py.init()
+    screen = py.display.set_mode((750, 890))
+    for color, name in (('yellow', 'Okabe'), ('blue', 'Daru')):
+      with self.subTest(color=color):
+        player = Player('classic', color.title(), color)
+        clicks = [py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                                 pos=name_rect(color).center),
+                  py.event.Event(py.TEXTINPUT, text=name),
+                  py.event.Event(py.KEYDOWN, key=py.K_RETURN),
+                  py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                                 pos=random_rect(color).center),
+                  py.event.Event(py.KEYDOWN, key=py.K_RETURN)]
+        with patch('pygame.event.get', return_value=clicks):
+          result = (choose_match_opening(screen, player)
+                    if color == 'yellow' else
+                    choose_human_opening(screen, player))
+        self.assertEqual(player.name, name)
+        self.assertEqual(result[0].count('l'), 4)
+        self.assertEqual(result[0].count('v'), 4)
+
+  def test_name_field_replaces_and_bounds_text(self):
+    py.init()
+    state = OpeningSelection('classic', initial_name='Yellow')
+    state.focus_name(True)
+    state.type_name('Longplayer')
+    self.assertEqual(state.name, 'Longpla')
+    state.backspace_name()
+    state.type_name('y')
+    self.assertEqual(state.name, 'Longply')
+    state.focus_name(False)
+    state.type_name('x')
+    self.assertEqual(state.name, 'Longply')
+
+  def test_menu_passes_names_to_game_and_remembers_yellow_after_q(self):
+    seen = []
+
+    def choose(screen, player, *args, **kwargs):
+      seen.append(player.name)
+      if len(seen) > 1:
+        raise SystemExit
+      player.name = 'Okabe'
+      return ('llllvvvv', CLASSIC.available_skills,
+              'human', None, CLASSIC)
+
+    def choose_blue(screen, player, *args, **kwargs):
+      player.name = 'Daru'
+      return 'llllvvvv', CLASSIC.available_skills
+
+    with patch('modules.ui.menu.choose_match_opening', side_effect=choose), \
+         patch('modules.ui.menu.choose_human_opening', side_effect=choose_blue), \
+         patch('modules.ui.menu.wait_for_player'), \
+         patch('modules.ui.menu.available_models', return_value=()), \
+         patch('modules.ui.menu.Main') as game:
+      game.return_value.Gback.return_value = 'menu'
+      with self.assertRaises(SystemExit):
+        run_menu('classic')
+    self.assertEqual(seen, ['Yellow', 'Okabe'])
+    self.assertEqual(game.call_args.args[0].name, 'Okabe')
+    self.assertEqual(game.call_args.args[1].name, 'Daru')
+
   def test_random_formation_button_for_both_players(self):
     py.init()
     screen = py.display.set_mode((750, 890))
@@ -42,6 +103,9 @@ class MenuTests(unittest.TestCase):
     for color in ('yellow', 'blue'):
       with self.subTest(color=color):
         button = random_rect(color)
+        field = name_rect(color)
+        self.assertEqual(field.top, button.top)
+        self.assertFalse(field.colliderect(button))
         b_card = py.Rect(slot_rects(color)[1])
         if color == 'yellow':
           self.assertEqual(button.top, 167)

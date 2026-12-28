@@ -21,6 +21,7 @@ LINK = (99, 208, 236)
 VIRUS = (255, 169, 112)
 SKILL_ICON_SIZE = (48, 48)
 DEPTH_CHOICES = tuple(range(1, 9))
+MAX_NAME_LENGTH = 7
 
 
 def slot_rects(color):
@@ -36,6 +37,12 @@ def random_rect(color):
   b_card = py.Rect(slot_rects(color)[1])
   top = b_card.top - 102 if color == 'yellow' else b_card.bottom + 62
   return py.Rect(b_card.centerx - 60, top, 120, 40)
+
+
+def name_rect(color):
+  """Align the name field with Random, above g1 or below g8."""
+  g_card = py.Rect(slot_rects(color)[6])
+  return py.Rect(g_card.centerx - 80, random_rect(color).top, 160, 40)
 
 
 SLOT_RECTS = slot_rects('yellow')
@@ -66,9 +73,12 @@ SKILL_LABELS = {
 class OpeningSelection:
   """A pending opening; only complete selections can reach Player."""
 
-  def __init__(self, ruleset, initial_skills=None):
+  def __init__(self, ruleset, initial_skills=None, initial_name=''):
     self.ruleset = resolve_ruleset(ruleset)
     self.pieces = [None] * 8
+    self.name = initial_name
+    self.name_focused = False
+    self.name_selected = False
     self.skills = (list(self.ruleset.available_skills)
                    if self.ruleset.name == 'classic' else
                    list(self.ruleset.select_skills(initial_skills))
@@ -100,6 +110,33 @@ class OpeningSelection:
     """Fill all eight slots with a uniformly sampled legal formation."""
     links = set((rng or random).sample(range(8), 4))
     self.pieces = ['l' if index in links else 'v' for index in range(8)]
+
+  def focus_name(self, focused):
+    self.name_focused = focused
+    self.name_selected = focused
+    if focused:
+      py.key.start_text_input()
+    else:
+      py.key.stop_text_input()
+
+  def type_name(self, text):
+    if not self.name_focused:
+      return
+    value = '' if self.name_selected else self.name
+    self.name_selected = False
+    font = py.font.Font(None, 26)
+    for char in text:
+      candidate = value + char
+      if (char.isprintable() and len(candidate) <= MAX_NAME_LENGTH and
+          font.size(candidate)[0] <= name_rect('yellow').width - 18):
+        value = candidate
+    self.name = value
+
+  def backspace_name(self):
+    if not self.name_focused:
+      return
+    self.name = '' if self.name_selected else self.name[:-1]
+    self.name_selected = False
 
   def click_skill(self, name):
     if name not in self.ruleset.available_skills:
@@ -140,7 +177,7 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
   screen.fill(BACKGROUND)
   accent = (248, 208, 88) if player.color == 'yellow' else LINK
   _label(screen, 'RaiNet AccessBattlers', (375, 34), 41)
-  _label(screen, f'{player.name}  ·  {player.color.upper()}  ·  '
+  _label(screen, f'{selection.name or player.name}  ·  {player.color.upper()}  ·  '
           f'{selection.ruleset.name.upper()}', (375, 74), 27, accent)
   _label(screen, 'Click a square: Link  >  Virus  >  empty',
           (375, 108), 26, MUTED)
@@ -152,6 +189,15 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
   py.draw.rect(screen, PANEL, button, border_radius=10)
   py.draw.rect(screen, LINK, button, 2, border_radius=10)
   _label(screen, 'Random', button.center, 26)
+
+  field = name_rect(player.color)
+  _label(screen, 'NAME', (field.centerx, field.top - 10), 18, MUTED)
+  py.draw.rect(screen, PANEL, field, border_radius=10)
+  py.draw.rect(screen, LINK if selection.name_focused else MUTED,
+               field, 2, border_radius=10)
+  shown_name = selection.name or 'Name'
+  _label(screen, shown_name + ('|' if selection.name_focused else ''),
+         field.center, 26, TEXT if selection.name else MUTED)
 
   for index, coords in enumerate(slot_rects(player.color)):
     rect = py.Rect(coords)
@@ -223,12 +269,23 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
 def choose_human_opening(screen, player, clock=None, *,
                          initial_skills=None):
   """Return (piece_init, skills) after an explicit, valid human choice."""
-  selection = OpeningSelection(player.ruleset, initial_skills)
+  selection = OpeningSelection(player.ruleset, initial_skills, player.name)
   clock = clock or py.time.Clock()
   while True:
     _draw(screen, player, selection)
     for event in py.event.get():
       if resize_window(event):
+        continue
+      if event.type == py.TEXTINPUT and selection.name_focused:
+        selection.type_name(event.text)
+        continue
+      if (event.type == py.KEYDOWN and selection.name_focused and
+          event.key == py.K_BACKSPACE):
+        selection.backspace_name()
+        continue
+      if (event.type == py.KEYDOWN and selection.name_focused and
+          event.key in (py.K_RETURN, py.K_ESCAPE)):
+        selection.focus_name(False)
         continue
       if event.type == py.QUIT or (event.type == py.KEYDOWN and
                                    event.key == py.K_ESCAPE):
@@ -236,12 +293,18 @@ def choose_human_opening(screen, player, clock=None, *,
         raise SystemExit
       if event.type == py.KEYDOWN and event.key == py.K_RETURN:
         if selection.ready:
+          player.name = selection.name.strip() or player.color.title()
           return selection.result()
       if event.type != py.MOUSEBUTTONDOWN or event.button != 1:
         continue
       pos = logical_pos(event.pos, screen)
       if pos is None:
         continue
+      if name_rect(player.color).collidepoint(pos):
+        selection.focus_name(True)
+        continue
+      if selection.name_focused:
+        selection.focus_name(False)
       if random_rect(player.color).collidepoint(pos):
         selection.randomize_pieces()
         continue
@@ -256,6 +319,7 @@ def choose_human_opening(screen, player, clock=None, *,
             break
         else:
           if py.Rect(START_RECT).collidepoint(pos) and selection.ready:
+            player.name = selection.name.strip() or player.color.title()
             return selection.result()
     clock.tick(30)
 
@@ -290,7 +354,7 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
   """Choose rules, formation, skills, and opponent on one menu screen."""
   if not opponents:
     raise ValueError('The menu needs at least one opponent')
-  selection = OpeningSelection(player.ruleset, initial_skills)
+  selection = OpeningSelection(player.ruleset, initial_skills, player.name)
   mode_menu = Dropdown(GAME_MODE_DROPDOWN_RECT,
                        tuple(GAME_MODE_LABELS.items()), selection.ruleset.name)
   opponent_menu = Dropdown(OPPONENT_DROPDOWN_RECT,
@@ -323,6 +387,17 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
     for event in py.event.get():
       if resize_window(event):
         continue
+      if event.type == py.TEXTINPUT and selection.name_focused:
+        selection.type_name(event.text)
+        continue
+      if (event.type == py.KEYDOWN and selection.name_focused and
+          event.key == py.K_BACKSPACE):
+        selection.backspace_name()
+        continue
+      if (event.type == py.KEYDOWN and selection.name_focused and
+          event.key in (py.K_RETURN, py.K_ESCAPE)):
+        selection.focus_name(False)
+        continue
       if event.type == py.QUIT:
         py.quit()
         raise SystemExit
@@ -337,6 +412,7 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
             not setting_menu.open and
             selection.ready and
             (opponent_menu.selected != 'model' or setting_menu.selected is not None)):
+          player.name = selection.name.strip() or player.color.title()
           return (*selection.result(), opponent_menu.selected,
                   setting_menu.selected, selection.ruleset)
       if event.type == py.MOUSEWHEEL:
@@ -349,6 +425,8 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
       pos = logical_pos(event.pos, screen)
       if pos is None:
         continue
+      if selection.name_focused and not name_rect(player.color).collidepoint(pos):
+        selection.focus_name(False)
       menus = (mode_menu, opponent_menu, setting_menu)
       opened = next((menu for menu in menus if menu.open), None)
       if opened is not None:
@@ -367,6 +445,9 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
         continue
       if any(menu.click(pos) for menu in menus):
         continue
+      if name_rect(player.color).collidepoint(pos):
+        selection.focus_name(True)
+        continue
       if random_rect(player.color).collidepoint(pos):
         selection.randomize_pieces()
         continue
@@ -383,6 +464,7 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
           if (py.Rect(MENU_START_RECT).collidepoint(pos) and
               selection.ready and
               (opponent_menu.selected != 'model' or setting_menu.selected is not None)):
+            player.name = selection.name.strip() or player.color.title()
             return (*selection.result(), opponent_menu.selected,
                     setting_menu.selected, selection.ruleset)
     clock.tick(30)

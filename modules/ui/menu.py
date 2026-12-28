@@ -33,6 +33,7 @@ def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=4,
   preferred_opponent = initial_opponent
   preferred_depth = depth
   preferred_model = Path(model_path) if model_path is not None else None
+  preferred_name = 'Yellow'
   error = None
   while True:
     preset_skills = _compatible_skills(ruleset, selected_skills)
@@ -43,14 +44,15 @@ def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=4,
     options = ('human', 'random', 'recursion')
     if models:
       options += ('model',)
-    yellow = Player(ruleset, 'Yellow', 'yellow', selected_skills=preset_skills)
+    yellow = Player(ruleset, preferred_name, 'yellow', selected_skills=preset_skills)
     pieces, skills, kind, setting, ruleset = choose_match_opening(
       screen, yellow, clock, initial_skills=preset_skills,
       opponents=options, initial_opponent=preferred_opponent,
       initial_depth=preferred_depth, model_paths=models, error=error)
     error = None
     preset_skills = _compatible_skills(ruleset, selected_skills)
-    yellow = Player(ruleset, 'Yellow', 'yellow', selected_skills=preset_skills)
+    preferred_name = yellow.name
+    yellow = Player(ruleset, preferred_name, 'yellow', selected_skills=preset_skills)
     yellow.configure_opening(pieces, skills)
     preferred_opponent = kind
     if kind == 'recursion':
