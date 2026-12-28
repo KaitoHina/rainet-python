@@ -8,7 +8,7 @@ TEXT = (243, 246, 250)
 ACCENT = (244, 193, 72)
 
 OPTIONS_BUTTON_RECT = py.Rect(646, 8, 98, 48)
-SKILLS_BUTTON_RECT = py.Rect(616, 834, 128, 48)
+SKILLS_BUTTON_RECT = py.Rect(632, 836, 112, 44)
 OPTION_ROW_HEIGHT = 42
 OPTION_ACTIONS = ('menu', 'view', 'cheat', 'undo', 'give_up')
 OPTIONS_PANEL_RECT = py.Rect(486, 70, 258,

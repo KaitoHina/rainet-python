@@ -251,7 +251,9 @@ def exercise_hidden_cards_status_and_keys():
   canvas.fill((7, 8, 9))
   game.drawText(canvas, 'A very long notification ' * 30)
   assert canvas.get_at((700, 37))[:3] == (7, 8, 9)
-  assert canvas.get_at((14, 37))[:3] != (7, 8, 9)
+  assert canvas.get_at((14, 37))[:3] == (7, 8, 9)
+  canvas.set_colorkey((7, 8, 9))
+  assert canvas.get_bounding_rect().width > 0
 
   with patch('modules.ui.main.print_board') as print_board:
     main._handle_key(py.K_b)

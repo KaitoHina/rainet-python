@@ -155,17 +155,12 @@ class RenderGame(Game):
     return icon
 
   def drawText(self, surface, text:str):
-    # Keep the notification inside the board's 615 px top strip.
-    panel_width = max(1, min(WIDTH - 20, surface.get_width() - 20))
-    panel = py.Surface((panel_width, 58), py.SRCALPHA)
-    panel.fill((13, 24, 47, 215))
-    py.draw.rect(panel, (244, 193, 72), panel.get_rect(), 2,
-                 border_radius=10)
-    surface.blit(panel, (10, 8))
+    # The board already draws its original top artwork behind this text.
+    board_width = min(WIDTH, surface.get_width())
     if not text:
       text = f'Turn {self.turn} · {self.player.name}'
     size = 28
-    text_width = max(1, panel_width - 24)
+    text_width = max(1, board_width - 44)
     while size > 16:
       font = name_font(size)
       if font.size(text)[0] <= text_width:
@@ -177,7 +172,7 @@ class RenderGame(Game):
         text = text[:-1]
       text += '...' if text else ''
     rendered = font.render(text, True, (248, 247, 237))
-    surface.blit(rendered, rendered.get_rect(center=(10 + panel_width // 2, 37)))
+    surface.blit(rendered, rendered.get_rect(center=(board_width // 2, 37)))
 
   def DrawGameState(self, surface, exceptPiece:object=None, Srow=None,
                     Scol=None, exceptPieces=()):

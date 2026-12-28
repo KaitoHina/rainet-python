@@ -48,7 +48,11 @@ class MenuTests(unittest.TestCase):
     game = RenderGame(Player('classic', 'Yellow', 'yellow'),
                       Player('classic', 'Blue', 'blue'))
     game.drawText(surface, 'Turn 1 · Yellow')
-    self.assertNotEqual(surface.get_at((WIDTH - 11, 37))[:3], untouched)
+    self.assertEqual(surface.get_at((10, 8))[:3], untouched)
+    surface.set_colorkey(untouched)
+    ink = surface.get_bounding_rect()
+    self.assertGreater(ink.width, 0)
+    self.assertLessEqual(ink.right, WIDTH - 10)
     self.assertEqual(surface.get_at((WIDTH, 37))[:3], untouched)
 
   def test_match_controls_move_down_without_covering_either_formation(self):
