@@ -92,11 +92,43 @@ class KeyboardTests(unittest.TestCase):
     choose(4)
     self.assertTrue(game.gameOver)
     self.assertIn('gave up', game.message)
+    self.assertTrue(game.controls.skills_expanded)
+    self.assertEqual((self.main.view, game.view), ('god', 'god'))
     with patch('modules.ui.main.os.system'):
       self.main._handle_key(py.K_r)
     self.assertFalse(game.controls.options_open)
     choose(0)
     self.assertTrue(self.main._return_to_menu)
+
+  def test_finished_match_stays_visible_and_reveals_both_sides(self):
+    game = self.main.game
+    self.main._handle_control_action('give_up')
+    self.assertFalse(self.main._return_to_menu)
+    self.assertTrue(game.gameOver)
+    self.assertTrue(self.main.cheat)
+    self.assertEqual((self.main.view, game.view), ('god', 'god'))
+    with patch.object(game, 'drawSkills') as draw_skills:
+      game.DrawGameState(self.main.screen)
+      draw_skills.assert_called_once()
+
+  def test_winning_move_enters_result_view_and_undo_restores_view(self):
+    game = self.main.game
+    self.assertTrue(game.apply_move(Move((8, 0), (7, 0))))
+    game.Yellow.link_eat = 4
+    with patch('modules.ui.main.os.system'), \
+         patch('pygame.event.get', side_effect=[[], SystemExit]):
+      with self.assertRaises(SystemExit):
+        self.main.Gback()
+    self.assertTrue(game.gameOver)
+    self.assertIn('wins', game.message)
+    self.assertEqual((self.main.view, game.view), ('god', 'god'))
+    self.assertTrue(game.controls.skills_expanded)
+    game.Yellow.link_eat = 0
+    self.main._handle_key(py.K_z)
+    self.assertFalse(game.gameOver)
+    self.assertEqual((self.main.view, game.view), ('yellow', 'yellow'))
+    self.assertFalse(game.controls.skills_expanded)
+    self.assertFalse(self.main.cheat)
 
 if __name__ == '__main__':
   unittest.main()

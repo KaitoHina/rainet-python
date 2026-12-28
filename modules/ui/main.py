@@ -28,6 +28,7 @@ class Main:
     self.view = view
     self.cheat = cheat
     self._return_to_menu = False
+    self._pre_result_display = None
     if setup:
       if not self._choose_openings(yellow, blue, auto_ai_skills):
         self._return_to_menu = True
@@ -75,14 +76,13 @@ class Main:
             and not game.player.isHuman and not game.moveMade and not game.skillUsed):
           self._run_ai_turn()
         self._finish_action()
+        if not game.gameOver:
+          winner = game.check_game_over()
+          if winner is not None:
+            self._finish_game(winner + ' wins')
 
       game.DrawGameState(self.screen)
       game.drawText(self.screen, game.message)
-      if not game.gameOver:
-        winner = game.check_game_over()
-        if winner is not None:
-          game.message = winner + ' wins'
-          game.gameOver = True
       self.clock.tick(MAX_FPS)
       present(self.screen)
 
@@ -118,10 +118,20 @@ class Main:
       humans = [player for player in self.game.players if player.isHuman]
       resigning = humans[0] if len(humans) == 1 else self.game.player
       winner = next(player for player in self.game.players if player is not resigning)
-      self.game.gameOver = True
-      self.game.message = f'{winner.name} wins ({resigning.name} gave up)'
-      self._clear_board_selection()
+      self._finish_game(f'{winner.name} wins ({resigning.name} gave up)')
     return False
+
+  def _finish_game(self, message):
+    """Leave the final board visible with both sides' pieces and skills."""
+    game = self.game
+    self._pre_result_display = (self.cheat, self.view,
+                                game.controls.skills_expanded)
+    game.message = message
+    game.gameOver = True
+    self.cheat = True
+    self.view = game.view = 'god'
+    game.controls.skills_expanded = True
+    self._clear_board_selection()
 
   def _handle_key(self, key):
     if key == py.K_q:
@@ -129,11 +139,17 @@ class Main:
       return True
     game = self.game
     if key == py.K_z:
+      was_finished = game.gameOver
       original_turn = game.turn
       for _ in range(2 if not game.Yellow.isHuman or not game.Blue.isHuman else 1):
         game.undo()
       if game.turn != original_turn:
         game.gameOver = False
+        if was_finished and self._pre_result_display is not None:
+          self.cheat, self.view, game.controls.skills_expanded = (
+            self._pre_result_display)
+          game.view = self.view
+          self._pre_result_display = None
       game.animate = False
       game.move = None
       game.moveMade = False
@@ -146,6 +162,10 @@ class Main:
       game.clicker.claerPlayerClicks()
       return False
     if key == py.K_r:
+      if self._pre_result_display is not None:
+        self.cheat, self.view, _ = self._pre_result_display
+        game.view = self.view
+        self._pre_result_display = None
       game.reset(game.Yellow, game.Blue)
       os.system('clear')
       return True
@@ -206,8 +226,7 @@ class Main:
     game = self.game
     winner = game.check_game_over()
     if winner is not None:
-      game.message = winner + ' wins'
-      game.gameOver = True
+      self._finish_game(winner + ' wins')
       return
     game.animate = True
     decisions = game.player.decision(game)
