@@ -72,6 +72,57 @@ class MenuTests(unittest.TestCase):
       for rect in (name, random_button, dropdown):
         self.assertTrue(all(not rect.colliderect(card) for card in cards))
 
+  def test_opening_labels_and_setup_button_follow_selection(self):
+    py.init()
+    screen = py.display.set_mode((750, 890))
+    player = Player('classic', 'Yellow', 'yellow')
+    selection = OpeningSelection('classic')
+    mode = Dropdown(GAME_MODE_DROPDOWN_RECT, [('classic', 'Classic')], 'classic')
+    opponent = Dropdown(OPPONENT_DROPDOWN_RECT,
+                        [('recursion', 'Recursion')], 'recursion')
+    setting = Dropdown(SETTING_DROPDOWN_RECT, [(4, 'Depth 4')], 4)
+    color = Dropdown(COLOR_DROPDOWN_RECT, [('random', 'Random')], 'random')
+    with patch('modules.ui.opening.setup._label') as label, \
+         patch('modules.ui.opening.setup._skill_icon',
+               return_value=py.Surface((48, 48))), \
+         patch('modules.ui.opening.setup.present'):
+      _draw(screen, player, selection, mode_menu=mode,
+            opponent_menu=opponent, setting_menu=setting, color_menu=color)
+      calls = label.call_args_list
+      self.assertIn('INCOMPLETE SETUP', [call.args[1] for call in calls])
+      self.assertTrue(any(call.args[1] == 'Color' and
+                          call.kwargs.get('align') == 'right' and
+                          call.args[2] == (color.rect.left - 10,
+                                           color.rect.centery)
+                          for call in calls))
+      self.assertTrue(any(call.args[1] == 'GAME MODE' and
+                          call.kwargs.get('align') is None and
+                          call.args[2] == (mode.rect.centerx, 637)
+                          for call in calls))
+      self.assertTrue(any(call.args[1] == 'OPPONENT' and
+                          call.kwargs.get('align') is None and
+                          call.args[2] == (opponent.rect.centerx, 710)
+                          for call in calls))
+      self.assertTrue(any(call.args[1] == 'SEARCH DEPTH' and
+                          call.kwargs.get('align') is None and
+                          call.args[2] == (setting.rect.centerx, 710)
+                          for call in calls))
+      label.reset_mock()
+      selection.randomize_pieces()
+      _draw(screen, player, selection, mode_menu=mode,
+            opponent_menu=opponent, setting_menu=setting, color_menu=color)
+      self.assertIn('START GAME',
+                    [call.args[1] for call in label.call_args_list])
+      label.reset_mock()
+      _draw(screen, player, selection, random_side=True)
+      self.assertIn('FINISH SETUP',
+                    [call.args[1] for call in label.call_args_list])
+      label.reset_mock()
+      selection.pieces[0] = None
+      _draw(screen, player, selection, random_side=True)
+      self.assertIn('INCOMPLETE SETUP',
+                    [call.args[1] for call in label.call_args_list])
+
   def test_second_player_back_returns_to_main_menu(self):
     py.init()
     screen = py.display.set_mode((750, 890))

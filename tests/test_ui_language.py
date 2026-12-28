@@ -54,6 +54,10 @@ class LanguageTests(unittest.TestCase):
       with self.subTest(language=language):
         self.assertEqual(tr(language, 'Settings'), expected)
         self.assertEqual(tr(language, 'Player Guide'), '玩家指南')
+        self.assertEqual(tr(language, 'Color'),
+                         '顏色' if language == 'cht' else '颜色')
+        self.assertEqual(tr(language, 'INCOMPLETE SETUP'),
+                         '設定未完成' if language == 'cht' else '设置未完成')
         self.assertIn(tr(language, 'Moved'),
                       game_message(language, 'Daru Moved: (1, 2) → (2, 2)'))
         self.assertIn(tr(language, 'wins'),

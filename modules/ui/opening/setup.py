@@ -180,11 +180,17 @@ class OpeningSelection:
     return ''.join(self.pieces), self.ruleset.select_skills(self.skills)
 
 
-def _label(surface, text, center, size=28, color=TEXT, font=None):
+def _label(surface, text, center, size=28, color=TEXT, font=None,
+           align='center'):
   if font is None:
     font = name_font(size - 2) if any(ord(char) > 127 for char in text) else py.font.Font(None, size)
   image = font.render(text, True, color)
-  surface.blit(image, image.get_rect(center=center))
+  rect = image.get_rect(center=center)
+  if align == 'left':
+    rect.midleft = center
+  elif align == 'right':
+    rect.midright = center
+  surface.blit(image, rect)
 
 
 @lru_cache(maxsize=14)
@@ -253,7 +259,8 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
   _label(screen, tr(language, 'Random Formation'), button.center, 26)
 
   field = match_name if color_menu or random_side else name_rect(player.color)
-  _label(screen, tr(language, 'NAME'), (field.centerx, field.top - 10), 18, MUTED)
+  _label(screen, tr(language, 'NAME'), (field.left - 10, field.centery),
+         18, MUTED, align='right')
   py.draw.rect(screen, PANEL, field, border_radius=10)
   py.draw.rect(screen, LINK if selection.name_focused else MUTED,
                field, 2, border_radius=10)
@@ -262,6 +269,9 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
          field.center, 26, TEXT if selection.name else MUTED, name_font(26))
   if random_side:
     side_field = match_control_rects(player.color)[2]
+    _label(screen, tr(language, 'Color'),
+           (side_field.left - 10, side_field.centery), 18, MUTED,
+           align='right')
     py.draw.rect(screen, PANEL, side_field, border_radius=9)
     py.draw.rect(screen, MUTED, side_field, 1, border_radius=9)
     _label(screen, tr(language, 'Random'), side_field.center, 27)
@@ -303,15 +313,17 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
               (rect.right - 15, rect.top + 14), 20, RED)
 
   if opponent_menu is not None:
-    _label(screen, tr(language, 'GAME MODE'), (375, 637), 23, MUTED)
-    _label(screen, tr(language, 'OPPONENT'), (201, 710), 23, MUTED)
+    _label(screen, tr(language, 'GAME MODE'), (mode_menu.rect.centerx, 637),
+           23, MUTED)
+    _label(screen, tr(language, 'OPPONENT'),
+           (opponent_menu.rect.centerx, 710), 23, MUTED)
     if opponent_menu.selected == 'recursion':
       setting_label = tr(language, 'SEARCH DEPTH')
     elif opponent_menu.selected == 'model':
       setting_label = f'PPO MODEL  ·  {len(setting_menu.options)} {tr(language, "available")}'
     else:
       setting_label = tr(language, 'SETTING')
-    _label(screen, setting_label, (549, 710), 23, MUTED)
+    _label(screen, setting_label, (setting_menu.rect.centerx, 710), 23, MUTED)
     start_rect = MENU_START_RECT
   else:
     start_rect = START_RECT
@@ -321,8 +333,10 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
                 setting_menu.selected is not None))
   py.draw.rect(screen, RED if can_start else (69, 79, 97),
                start_rect, border_radius=12)
-  _label(screen, tr(language, 'START GAME' if can_start else 'FINISH SETUP'),
-          py.Rect(start_rect).center, 31)
+  button_text = ('INCOMPLETE SETUP' if not can_start else
+                 'START GAME' if opponent_menu is not None else 'FINISH SETUP')
+  _label(screen, tr(language, button_text), py.Rect(start_rect).center,
+         27 if not can_start else 31)
   if opponent_menu is None:
     py.draw.rect(screen, PANEL, BACK_RECT, border_radius=10)
     py.draw.rect(screen, LINK, BACK_RECT, 2, border_radius=10)
@@ -334,6 +348,9 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
     opponent_menu.draw(screen)
     setting_menu.draw(screen)
     color_menu.draw(screen)
+    _label(screen, tr(language, 'Color'),
+           (color_menu.rect.left - 10, color_menu.rect.centery),
+           18, MUTED, align='right')
     draw_menu_tabs(screen, page, language)
   present(screen)
 
