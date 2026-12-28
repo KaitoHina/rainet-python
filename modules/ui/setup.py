@@ -1,9 +1,12 @@
 """Opening selection shown before constructing the pygame game."""
 
+from functools import lru_cache
+
 import pygame as py
 
 from ..core.const import COL2FILE, POS_INIT, ROW2RANK
 from ..core.rules import resolve_ruleset
+from .skill_art import skill_art_path
 
 
 BACKGROUND = (14, 25, 45)
@@ -13,6 +16,7 @@ MUTED = (157, 174, 196)
 RED = (235, 53, 65)
 LINK = (99, 208, 236)
 VIRUS = (255, 169, 112)
+SKILL_ICON_SIZE = (48, 48)
 def slot_rects(color):
   """Place opening cards on their actual board files and ranks."""
   positions = POS_INIT[color]
@@ -90,6 +94,13 @@ def _label(surface, text, center, size=28, color=TEXT):
   surface.blit(image, image.get_rect(center=center))
 
 
+@lru_cache(maxsize=14)
+def _skill_icon(name, color):
+  return py.transform.smoothscale(
+    py.image.load(skill_art_path(color, name)).convert_alpha(),
+    SKILL_ICON_SIZE)
+
+
 def _draw(screen, player, selection, *, opponents=(), opponent=None,
           model_path=None, error=None):
   screen.fill(BACKGROUND)
@@ -130,9 +141,13 @@ def _draw(screen, player, selection, *, opponents=(), opponent=None,
     py.draw.rect(screen, RED if chosen else MUTED, rect,
                  3 if chosen else 1, border_radius=10)
     title, detail = SKILL_LABELS[name]
-    order = f'{selection.skills.index(name) + 1}. ' if chosen else ''
-    _label(screen, order + title, (rect.centerx, rect.centery - 13), 30)
-    _label(screen, detail, (rect.centerx, rect.centery + 22), 21, MUTED)
+    screen.blit(_skill_icon(name, player.color),
+                (rect.left + 9, rect.top + 22))
+    _label(screen, title, (rect.left + 103, rect.top + 31), 27)
+    _label(screen, detail, (rect.left + 103, rect.top + 62), 17, MUTED)
+    if chosen:
+      _label(screen, str(selection.skills.index(name) + 1),
+              (rect.right - 15, rect.top + 14), 20, RED)
 
   if opponents:
     _label(screen, 'OPPONENT', (375, 746), 25, MUTED)

@@ -50,6 +50,20 @@ class MenuTests(unittest.TestCase):
     self.assertEqual(result, ('llllvvvv',
                               ('lb', 'fw', 'vc', '404', 'rv'), 'random', None))
 
+  def test_skill_cards_use_match_artwork(self):
+    from modules.ui import setup
+    from modules.ui.skill_art import skill_art_path
+    py.init()
+    py.display.set_mode((750, 960))
+    self.assertEqual(skill_art_path('yellow', 'lb'),
+                     Path('assets/images/yellow_lb.png'))
+    self.assertEqual(skill_art_path('yellow', 'rv'),
+                     Path('assets/reference_apk/Grandomverification.png'))
+    self.assertEqual(setup.SKILL_ICON_SIZE, (48, 48))
+    for name in ('lb', 'fw', 'vc', '404', 'rv', 'za', 'sb'):
+      self.assertEqual(setup._skill_icon(name, 'yellow').get_size(),
+                       setup.SKILL_ICON_SIZE)
+
   def test_model_card_cycles_available_files(self):
     py.init()
     screen = py.display.set_mode((750, 960))

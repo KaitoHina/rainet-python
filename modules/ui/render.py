@@ -10,6 +10,7 @@ from ..core.game import Game
 from ..core.piece import Unknown
 from .clicker import Clicker
 from .skill_slots import skill_slots
+from .skill_art import skill_art_path
 
 
 class RenderGame(Game):
@@ -100,12 +101,7 @@ class RenderGame(Game):
         key = player.color + '_' + skill
         if key in IMAGES:
           continue
-        path = f'assets/images/{key}.png'
-        modern_cards = {'za': 'zeroDayAttack', 'sb': 'sandbox',
-                        'rv': 'randomverification'}
-        if skill in modern_cards:
-          prefix = 'G' if player.color == 'yellow' else 'B'
-          path = f'assets/reference_apk/{prefix}{modern_cards[skill]}.png'
+        path = skill_art_path(player.color, skill)
         if os.path.exists(path):
           IMAGES[key] = py.transform.scale(py.image.load(path),
                                            (PIECE_SIZE, PIECE_SIZE))
