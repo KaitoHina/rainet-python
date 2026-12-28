@@ -3,7 +3,7 @@
 
 def print_board(game, color='yellow'):
   rows = (reversed(game.board.squares)
-          if color == 'blue' else game.board.squares)
+          if color in ('blue', 'god_blue') else game.board.squares)
   print(f'{color} view:')
   print('-------------------')
   for row in rows:
@@ -14,7 +14,8 @@ def print_board(game, color='yellow'):
         print('#', end=' ')
       elif piece is None:
         print('-', end=' ')
-      elif (color != 'god' and piece.color != color and
+      elif (color not in ('god', 'god_blue') and
+            piece.color != ('blue' if color == 'blue' else color) and
             not piece.checked):
         print('?', end=' ')
       elif piece.color == 'yellow':

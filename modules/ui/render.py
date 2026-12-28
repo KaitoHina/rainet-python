@@ -187,29 +187,30 @@ class RenderGame(Game):
     if self.controls.skills_expanded:
       self.drawSkills(surface, self.Yellow, self.Blue)
     self.showMoves(surface)
-    self.controls.draw(surface, cheat=self.view == 'god', view=self.view,
+    self.controls.draw(surface, cheat=is_cheat_view(self.view), view=self.view,
                        language=self.language)
 
   def drawBoard(self, surface):
     surface.blit(IMAGES['BG'], (0, 0))
     surface.fill(LETTERBOX_COLOR, (WIDTH, 0, surface.get_width() - WIDTH,
                                    surface.get_height()))
-    if self.view == 'god'or self.view == 'yellow':
+    if not is_blue_view(self.view):
       surface.blit(IMAGES['y_top'], (0, 0))
       surface.blit(IMAGES['y_board'], (0, 72))
       surface.blit(IMAGES['y_bottom'], (0, 817))
-    elif self.view == 'blue':
+    else:
       surface.blit(IMAGES['b_top'], (0, 0))
       surface.blit(IMAGES['b_board'], (0, 71))
       surface.blit(IMAGES['b_bottom'], (0, 817))
 
   def drawGameInfo(self, surface, Yellow:object, Blue:object):
-    left, right = ((Blue, Yellow) if self.view == 'blue'
+    left, right = ((Blue, Yellow) if is_blue_view(self.view)
                    else (Yellow, Blue))
+    side = perspective_color(self.view)
     _draw_score_name(surface, left.name or left.color,
-                     10 if self.view == 'blue' else 20,
+                     10 if side == 'blue' else 20,
                      SCORE_NAME_CENTER_Y,
-                     175 if self.view == 'blue' else 165)
+                     175 if side == 'blue' else 165)
     _draw_score_name(surface, right.name or right.color,
                      450, SCORE_NAME_CENTER_Y, 160)
     font = (name_font(25) if self.language != 'en' else
@@ -224,7 +225,7 @@ class RenderGame(Game):
         surface.blit(image, (x, y))
 
   def drawPiece(self, surface, row, col, piece, drawStatus=False):
-    if self.view == 'god' or piece.checked or piece.color == self.view:
+    if is_cheat_view(self.view) or piece.checked or piece.color == perspective_color(self.view):
       texture = piece.texture
     else:
       texture = Unknown(piece.color).texture
@@ -254,11 +255,11 @@ class RenderGame(Game):
 
   def drawSquare(self, surface, exceptPiece: object=None, Srow=None,
                  Scol=None, exceptPieces=()):
-    if self.view == 'god' or self.view == 'yellow':
+    if not is_blue_view(self.view):
       board = self.board.squares
       bServerRow = YSERVERROL
       yServerRow = BSERVERROL
-    elif self.view == 'blue':
+    else:
       board = list(reversed(self.board.squares))
       bServerRow = BSERVERROL
       yServerRow = YSERVERROL
@@ -301,9 +302,10 @@ class RenderGame(Game):
     for color, candidates in self.board.rv_candidates.items():
       for board_row, col in candidates:
         square = self.board.squares[board_row][col]
-        screen_row = 9 - board_row if self.view == 'blue' else board_row
+        screen_row = 9 - board_row if is_blue_view(self.view) else board_row
         actual = square.rv is not None and square.rv.color == color
-        alpha = (210 if actual else 65) if self.view in ('god', color) else 191
+        alpha = (210 if actual else 65) if (is_cheat_view(self.view) or
+                                             perspective_color(self.view) == color) else 191
         center = (28 + col * SQ_SIZE + SQ_SIZE // 2,
                   95 + screen_row * SQ_SIZE + SQ_SIZE // 2)
         for key in ('rv_frame', 'rv_marker'):
@@ -325,10 +327,10 @@ class RenderGame(Game):
   def drawSkills(self, surface, Yellow:object, Blue:object):
     self.setSkillAlpha()
     for player in (Yellow, Blue):
-      hidden = (self.ruleset.name == 'modern' and self.view != 'god' and
-                player.color != self.view)
+      hidden = (self.ruleset.name == 'modern' and not is_cheat_view(self.view) and
+                player.color != perspective_color(self.view))
       for board_row, name in skill_slots(player).items():
-        screen_row = 9 - board_row if self.view == 'blue' else board_row
+        screen_row = 9 - board_row if is_blue_view(self.view) else board_row
         x, y = 38+9*SQ_SIZE, 103+screen_row*SQ_SIZE
         if hidden and name not in self.revealed_skills[player.color]:
           surface.blit(IMAGES[player.color + '_skill_back'], (x, y))
@@ -354,13 +356,13 @@ class RenderGame(Game):
     if self.clicker.selected_piece:
       r = self.clicker.initial_row
       c = self.clicker.initial_col
-      screen_start = 9-r if self.view == 'blue' else r
+      screen_start = 9-r if is_blue_view(self.view) else r
       py.draw.rect(surface, (235, 53, 65),
                    (29+c*SQ_SIZE, 95+screen_start*SQ_SIZE, SQ_SIZE, SQ_SIZE),
                    3, border_radius=8)
       for move in self.clicker.legal_moves:
         if move.start == (r, c):
-          row = 9-move.end_row if self.view == 'blue' else move.end_row
+          row = 9-move.end_row if is_blue_view(self.view) else move.end_row
           center = (64+move.end_col*SQ_SIZE, 130+row*SQ_SIZE)
           occupied = self.board.squares[move.end_row][move.end_col].has_piece()
           color = (255, 112, 92) if occupied else (126, 236, 204)
@@ -369,7 +371,7 @@ class RenderGame(Game):
 
     if self.useSkill and self.whichSkill == '404':
       for row, col in self.clicker.playerClicks[:2]:
-        screen_row = 9 - row if self.view == 'blue' else row
+        screen_row = 9 - row if is_blue_view(self.view) else row
         rect = py.Rect(29 + col * SQ_SIZE, 95 + screen_row * SQ_SIZE,
                        SQ_SIZE, SQ_SIZE)
         shade = py.Surface((SQ_SIZE, SQ_SIZE), py.SRCALPHA)
@@ -385,7 +387,7 @@ class RenderGame(Game):
           start = (square.row, square.col)
           if not self.is_skill_legal(self.whichSkill, start):
             continue
-          screen_row = 9-square.row if self.view == 'blue' else square.row
+          screen_row = 9-square.row if is_blue_view(self.view) else square.row
           py.draw.rect(surface, (235, 53, 65),
                        (29+square.col*SQ_SIZE, 95+screen_row*SQ_SIZE,
                         SQ_SIZE, SQ_SIZE), 3, border_radius=8)
@@ -394,8 +396,8 @@ class RenderGame(Game):
       draw_swap_prompt(surface, self.language)
 
   def animateMove(self, surface, move, piece, rush=False):
-    start_row = BROW[move.start_row] if self.view == 'blue' else move.start_row
-    end_row = BROW[move.end_row] if self.view == 'blue' else move.end_row
+    start_row = BROW[move.start_row] if is_blue_view(self.view) else move.start_row
+    end_row = BROW[move.end_row] if is_blue_view(self.view) else move.end_row
     dR = end_row - start_row
     dC = move.end_col - move.start_col
     frame_count = max(1, (abs(dR) + abs(dC)) * (5 if rush else 8))
@@ -421,8 +423,8 @@ class RenderGame(Game):
   def animate404(self, surface, first, second, piece0, piece1, swap,
                  shown0=None, shown1=None):
     """Shuffle selected pieces through board center and return them."""
-    screen_row0 = 9 - first[0] if self.view == 'blue' else first[0]
-    screen_row1 = 9 - second[0] if self.view == 'blue' else second[0]
+    screen_row0 = 9 - first[0] if is_blue_view(self.view) else first[0]
+    screen_row1 = 9 - second[0] if is_blue_view(self.view) else second[0]
     if first == second:
       return
     start0 = (screen_row0, first[1])

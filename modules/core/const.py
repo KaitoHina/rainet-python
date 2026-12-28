@@ -4,8 +4,27 @@ MAX_FPS = 15
 IMAGES = {}
 SKILLS = ['lb', 'fw', 'vc', '404']
 
-VIEWS = ['god', 'yellow', 'blue']
+VIEWS = ['god', 'god_blue', 'yellow', 'blue']
 AVIEWS = ['yellow', 'blue']
+BLUE_VIEWS = ('blue', 'god_blue')
+CHEAT_VIEWS = ('god', 'god_blue')
+
+
+def perspective_color(view):
+  """Return the board side controlled by a view."""
+  return 'blue' if view in BLUE_VIEWS else 'yellow'
+
+
+def is_blue_view(view):
+  return view in BLUE_VIEWS
+
+
+def is_cheat_view(view):
+  return view in CHEAT_VIEWS
+
+
+def cheat_view(color):
+  return 'god_blue' if color == 'blue' else 'god'
 
 WIDTH = 615
 HEIGHT = 960

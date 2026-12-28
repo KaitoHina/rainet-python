@@ -16,7 +16,7 @@ from .viewport import canvas, logical_pos, present, resize_window
 
 class Main:
   def __init__(self, yellow: object, blue: object,
-               view: Literal['god', 'yellow', 'blue']='god', cheat=False,
+               view: Literal['god', 'god_blue', 'yellow', 'blue']='god', cheat=False,
                *, setup=False, auto_ai_skills=True, settings=None) -> None:
     if yellow is None or blue is None or yellow.color == blue.color:
       raise ValueError('Invalid Player, please try again')
@@ -30,7 +30,10 @@ class Main:
     getcontext().prec = 6
 
     self.view = view
-    self.cheat = cheat
+    self.cheat = bool(cheat or is_cheat_view(view))
+    self._control_color = perspective_color(view)
+    self._match_pvp = bool(yellow.isHuman and blue.isHuman)
+    self._player_names = {yellow.color: yellow.name, blue.color: blue.name}
     self._return_to_menu = False
     self._pre_result_display = None
     if setup:
@@ -49,6 +52,8 @@ class Main:
                                if isinstance(opponent, Recursion)
                                else self.settings.skill_scope)
     self._model_path = getattr(opponent, 'model_path', None)
+    if not self._match_pvp:
+      self._set_control_color(self._control_color)
     self._sync_model_controls()
 
     # only do this once, before the while loop
@@ -77,7 +82,7 @@ class Main:
     os.system('clear')
     while True:
       game = self.game
-      ai_at_start = not game.player.isHuman
+      ai_at_start = not self._turn_is_human()
       turn_at_start = game.turn
       reset_this_frame = False
       for event in py.event.get():
@@ -88,7 +93,8 @@ class Main:
 
       if not game.gameOver:
         if (ai_at_start and not reset_this_frame and game.turn == turn_at_start
-            and not game.player.isHuman and not game.moveMade and not game.skillUsed):
+            and not self._turn_is_human() and not game.moveMade
+            and not game.skillUsed):
           self._run_ai_turn()
         self._finish_action()
         if not game.gameOver:
@@ -117,7 +123,7 @@ class Main:
           return self._handle_control_action(action)
         if pos[0] >= 615 and not self.game.controls.skills_expanded:
           return False
-        self.human_input.handle_click(pos, self.view)
+        self.human_input.handle_click(pos, self.view, self._control_color)
     elif event.type == py.KEYDOWN:
       return self._handle_key(event.key)
     return False
@@ -125,11 +131,7 @@ class Main:
   def _handle_control_action(self, action):
     if isinstance(action, tuple):
       if action[0] == 'view_choice':
-        self.view = action[1]
-        if self.view == 'god':
-          self.cheat = True
-        self.game.view = self.view
-        self._clear_board_selection()
+        self._set_view(action[1])
       elif action[0] == 'cheat_choice':
         if bool(action[1]) != self.cheat:
           self._handle_key(py.K_c)
@@ -159,8 +161,8 @@ class Main:
     if action == 'restart':
       return self._handle_key(py.K_r)
     if action == 'give_up' and not self.game.gameOver:
-      humans = [player for player in self.game.players if player.isHuman]
-      resigning = humans[0] if len(humans) == 1 else self.game.player
+      resigning = next(player for player in self.game.players
+                       if player.color == self._control_color)
       winner = next(player for player in self.game.players if player is not resigning)
       self._finish_game(f'{winner.name} wins ({resigning.name} gave up)')
     return False
@@ -168,6 +170,89 @@ class Main:
   def _configured_opponent(self):
     return next((player for player in self.game.players
                  if player.color == self._model_color), None)
+
+  def _turn_is_human(self):
+    """Whether the selected perspective controls the current turn."""
+    return self.game.player.color == self._control_color
+
+  def _set_view(self, view):
+    """Set view, cheat state and the side controlled by the local player."""
+    if view not in VIEWS and view not in AVIEWS:
+      return False
+    old_view = self.view
+    old_control = self._control_color
+    self.view = view
+    self.cheat = is_cheat_view(view)
+    self._control_color = perspective_color(view)
+    if not self._match_pvp and not self._set_control_color(self._control_color):
+      self.view = old_view
+      self.cheat = is_cheat_view(old_view)
+      self._control_color = old_control
+      return False
+    self.game.view = view
+    self._clear_board_selection()
+    self._sync_model_controls()
+    return True
+
+  def _set_control_color(self, color):
+    """Move the current AI policy to the other side when control changes.
+
+    The board keeps its existing pieces and scores.  Only the policy adapter
+    moves between the two player objects, so changing perspective never turns
+    a plain human ``Player`` into an object without ``decision()``.
+    """
+    if self._match_pvp:
+      return True
+    desired_ai = next(player for player in self.game.players
+                      if player.color != color)
+    current_ai = next((player for player in self.game.players
+                       if not player.isHuman), None)
+    if current_ai is desired_ai:
+      self._model_color = desired_ai.color
+      return True
+    if current_ai is None:
+      return False
+
+    kind = ('recursion' if isinstance(current_ai, Recursion)
+            else 'model' if hasattr(current_ai, 'model') else 'random')
+    model_path = getattr(current_ai, 'model_path', self._model_path)
+    ai_name = current_ai.name
+    try:
+      replacement = make_opponent(
+        self.game.ruleset, kind, color=desired_ai.color,
+        depth=self._model_depth, skill_scope=self._model_skill_scope,
+        selected_skills=desired_ai.selected_skills,
+        model_path=model_path if kind == 'model' else None)
+    except (ImportError, FileNotFoundError, ValueError) as error:
+      self.game.message = str(error)
+      return False
+
+    old_environment = getattr(current_ai, '_env', None)
+    if old_environment is not None:
+      old_environment.close()
+      current_ai.__dict__.pop('_env', None)
+    current_ai.isHuman = True
+    current_ai.name = self._player_names.get(current_ai.color, current_ai.name)
+    self._install_policy(desired_ai, replacement)
+    desired_ai.isHuman = False
+    desired_ai.name = ai_name
+    self._model_color = desired_ai.color
+    self._model_path = model_path if kind == 'model' else None
+    return True
+
+  @staticmethod
+  def _install_policy(target, replacement):
+    """Keep a live player's board state while replacing its AI adapter."""
+    core_fields = {'color', 'pieceInit', 'ruleset', 'selected_skills',
+                   'link_eat', 'link_enter', 'virus_eat', 'virus_enter',
+                   'skills', 'serverStack', 'isHuman', 'name'}
+    target.__class__ = replacement.__class__
+    for key in ('policy', 'model', '_env', 'model_path'):
+      target.__dict__.pop(key, None)
+    target.__dict__.update((key, value) for key, value in
+                           replacement.__dict__.items()
+                           if key not in core_fields)
+    target.__dict__['_env'] = getattr(replacement, '_env', None)
 
   def _sync_model_controls(self):
     opponent = self._configured_opponent()
@@ -217,11 +302,11 @@ class Main:
     """Leave the final board visible with both sides' pieces and skills."""
     game = self.game
     self._pre_result_display = (self.cheat, self.view,
-                                game.controls.skills_expanded)
+                                game.controls.skills_expanded,
+                                self._control_color)
     game.message = message
     game.gameOver = True
-    self.cheat = True
-    self.view = game.view = 'god'
+    self._set_view('god')
     game.controls.skills_expanded = True
     self._clear_board_selection()
 
@@ -233,14 +318,14 @@ class Main:
     if key == py.K_z:
       was_finished = game.gameOver
       original_turn = game.turn
-      for _ in range(2 if not game.Yellow.isHuman or not game.Blue.isHuman else 1):
+      for _ in range(2 if not self._match_pvp else 1):
         game.undo()
       if game.turn != original_turn:
         game.gameOver = False
         if was_finished and self._pre_result_display is not None:
-          self.cheat, self.view, game.controls.skills_expanded = (
+          self.cheat, self.view, game.controls.skills_expanded, self._control_color = (
             self._pre_result_display)
-          game.view = self.view
+          self._set_view(self.view)
           self._pre_result_display = None
       game.animate = False
       game.move = None
@@ -260,8 +345,8 @@ class Main:
                      'model_picker_open', 'skill_scope_open',
                      'view_menu_open', 'cheat_menu_open')}
       if self._pre_result_display is not None:
-        self.cheat, self.view, _ = self._pre_result_display
-        game.view = self.view
+        _, view, _, _ = self._pre_result_display
+        self._set_view(view)
         self._pre_result_display = None
       game.reset(game.Yellow, game.Blue)
       self._sync_model_controls()
@@ -270,20 +355,14 @@ class Main:
       os.system('clear')
       return True
     if key == py.K_c:
-      self.cheat = not self.cheat
+      color = perspective_color(self.view)
+      self._set_view(cheat_view(color) if not self.cheat else color)
       print('Game mode ->', 'cheat' if self.cheat else 'normal')
-      if self.cheat:
-        self.view = 'god'
-      elif self.view == 'god':
-        self.view = 'yellow'
-      game.view = self.view
-      self._clear_board_selection()
       return False
     if key == py.K_v:
-      views = VIEWS if self.cheat or self.view == 'god' else AVIEWS
-      self.view = self._next_view(views)
-      game.view = self.view
-      self._clear_board_selection()
+      color = perspective_color(self.view)
+      next_color = 'blue' if color == 'yellow' else 'yellow'
+      self._set_view(cheat_view(next_color) if self.cheat else next_color)
       return False
     if key == py.K_SPACE:
       os.system('clear')
@@ -314,8 +393,8 @@ class Main:
       print(f'{turn}.{entry}', end='\n' if turn % 5 == 0 else ' ')
     print()
     for player in game.players:
-      if (game.ruleset.name == 'modern' and self.view != 'god' and
-          player.color != self.view):
+      if (game.ruleset.name == 'modern' and not is_cheat_view(self.view) and
+          player.color != perspective_color(self.view)):
         print(player.name, ':', '[hidden skills]')
       else:
         print(player.name, ':',

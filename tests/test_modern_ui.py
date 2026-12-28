@@ -243,9 +243,9 @@ def exercise_hidden_cards_status_and_keys():
   game.drawSkills(spy, game.Yellow, game.Blue)
   assert sum(image is IMAGES['yellow_skill_back'] for image in spy.images) == 5
   assert main._handle_key(py.K_c) is False
-  assert main.cheat and main.view == game.view == 'god'
+  assert main.cheat and main.view == game.view == 'god_blue'
   assert main._handle_key(py.K_c) is False
-  assert not main.cheat and main.view == game.view == 'yellow'
+  assert not main.cheat and main.view == game.view == 'blue'
 
   canvas = py.Surface((750, 960))
   canvas.fill((7, 8, 9))
@@ -257,7 +257,7 @@ def exercise_hidden_cards_status_and_keys():
 
   with patch('modules.ui.main.print_board') as print_board:
     main._handle_key(py.K_b)
-    print_board.assert_called_once_with(game, 'yellow')
+    print_board.assert_called_once_with(game, 'blue')
   with contextlib.redirect_stdout(io.StringIO()) as output:
     main._handle_key(py.K_i)
   assert '[hidden skills]' in output.getvalue()

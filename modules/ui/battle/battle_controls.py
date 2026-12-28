@@ -22,8 +22,9 @@ MODEL_PANEL_RECT = py.Rect(214, 70, 260, 178)
 MODEL_CHOICES_RECT = py.Rect(8, 70, 194, 0)
 SKILL_SCOPE_CHOICES_RECT = py.Rect(8, 154, 194, 94)
 SKILL_SCOPE_CHOICES = (('all', 'All plies'), ('reply', 'Next reply only'))
-VIEW_CHOICES_RECT = py.Rect(214, 112, 260, 136)
-VIEW_CHOICES = (('yellow', 'Yellow'), ('blue', 'Blue'), ('god', 'God'))
+VIEW_CHOICES_RECT = py.Rect(214, 112, 260, 178)
+VIEW_CHOICES = (('yellow', 'Yellow'), ('blue', 'Blue'),
+                ('god', 'Yellow cheat'), ('god_blue', 'Blue cheat'))
 CHEAT_CHOICES_RECT = py.Rect(214, 154, 260, 94)
 CHEAT_CHOICES = (('off', 'off'), ('on', 'on'))
 MODEL_VISIBLE_ROWS = 8
@@ -184,8 +185,9 @@ class BattleControls:
     panel = OPTIONS_PANEL_RECT
     py.draw.rect(surface, PANEL, panel, border_radius=10)
     py.draw.rect(surface, ACCENT, panel, 2, border_radius=10)
+    view_label = dict(VIEW_CHOICES).get(view, view)
     labels = (tr(language, 'Main menu'),
-              f'{tr(language, "View")}: {tr(language, view.title())}',
+              f'{tr(language, "View")}: {tr(language, view_label)}',
               f'{tr(language, "Cheat")}: {tr(language, "on" if cheat else "off")}',
               tr(language, 'Undo last action'),
               tr(language, 'Restart game'), tr(language, 'Give up'),
@@ -287,8 +289,7 @@ class BattleControls:
                      panel.width - 10, OPTION_ROW_HEIGHT - 6)
       if value == selected:
         py.draw.rect(surface, (53, 73, 103), rect, border_radius=5)
-      shown = tr(language, label.title() if value in ('yellow', 'blue', 'god')
-                 else label)
+      shown = tr(language, label)
       font = name_font(18)
       image = font.render(shown, True, TEXT)
       surface.blit(image, image.get_rect(midleft=(rect.left + 8, rect.centery)))

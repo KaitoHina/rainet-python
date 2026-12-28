@@ -46,9 +46,9 @@ class KeyboardTests(unittest.TestCase):
     self.assertFalse(game.displayOption)
 
     self.main._handle_key(py.K_c)
-    self.assertEqual((self.main.view, game.view), ('god', 'god'))
+    self.assertEqual((self.main.view, game.view), ('god_blue', 'god_blue'))
     self.main._handle_key(py.K_c)
-    self.assertEqual((self.main.view, game.view), ('yellow', 'yellow'))
+    self.assertEqual((self.main.view, game.view), ('blue', 'blue'))
 
   def test_undo_and_reset_keys_restore_the_visible_game(self):
     game = self.main.game
@@ -162,7 +162,7 @@ class KeyboardTests(unittest.TestCase):
       pos=(CHEAT_CHOICES_RECT.centerx,
            CHEAT_CHOICES_RECT.top + OPTION_ROW_HEIGHT + 21)))
     self.assertTrue(self.main.cheat)
-    self.assertEqual(game.view, 'god')
+    self.assertEqual(game.view, 'god_blue')
     self.assertTrue(game.controls.options_open)
     self.assertTrue(game.controls.cheat_menu_open)
     self.assertTrue(game.apply_move(Move((8, 0), (7, 0))))
@@ -244,6 +244,30 @@ class KeyboardTests(unittest.TestCase):
     old_environment.close.assert_called_once_with()
     main._handle_key(py.K_z)
     self.assertEqual(game.turn, 1)
+
+  def test_switching_pve_perspective_moves_ai_policy_to_the_other_side(self):
+    main = Main(Recursion('classic', 'AI', 'yellow', 'vvvvllll', depth=1),
+                Player('classic', 'Human', 'blue', 'llllvvvv'),
+                view='blue')
+    game = main.game
+    self.assertEqual(main._control_color, 'blue')
+    self.assertFalse(game.Yellow.isHuman)
+
+    self.assertTrue(main._set_view('god'))
+    self.assertEqual((main.view, game.view, main._control_color),
+                     ('god', 'god', 'yellow'))
+    self.assertTrue(game.Yellow.isHuman)
+    self.assertFalse(game.Blue.isHuman)
+    self.assertIsInstance(game.Blue, Recursion)
+    self.assertTrue(main._turn_is_human())
+
+    self.assertTrue(main._set_view('god_blue'))
+    self.assertEqual((main.view, game.view, main._control_color),
+                     ('god_blue', 'god_blue', 'blue'))
+    self.assertFalse(game.Yellow.isHuman)
+    self.assertTrue(game.Blue.isHuman)
+    self.assertTrue(main._turn_is_human() if game.player.color == 'blue'
+                    else not main._turn_is_human())
 
   def test_in_match_model_tuning_does_not_persist_preferences(self):
     settings = UISettings(recursion_depth=4, skill_scope='all')

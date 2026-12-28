@@ -10,15 +10,18 @@ class HumanInput:
   def __init__(self, game):
     self.game = game
 
-  def handle_click(self, pos, view):
+  def handle_click(self, pos, view, control_color=None):
     game = self.game
-    if game.gameOver or not game.player.isHuman or game.moveMade or game.skillUsed:
+    if (game.gameOver or game.moveMade or game.skillUsed or
+        (control_color is None and not game.player.isHuman) or
+        (control_color is not None and game.player.color != control_color)):
       return
     clicker = game.clicker
     clicker.updateMouse(pos)
     screen_row, col = clicker.getRowCol()
     row = (clicker.convertBlueRow(screen_row)
-           if view == 'blue' and 0 <= screen_row < ROWS else screen_row)
+           if view in ('blue', 'god_blue') and 0 <= screen_row < ROWS
+           else screen_row)
     if self._handle_skill_click((row, col)):
       return
     self._handle_piece_click(row, col)
