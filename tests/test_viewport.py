@@ -75,8 +75,6 @@ class ViewportTests(unittest.TestCase):
       point = window_point(py.Rect(slot).center, rect)
       click = py.event.Event(py.MOUSEBUTTONDOWN, button=1, pos=point)
       events.append(click)
-      if index >= 4:
-        events.append(click)
     events.append(py.event.Event(py.KEYDOWN, key=py.K_RETURN))
     with patch('pygame.event.get', return_value=events):
       result = choose_match_opening(

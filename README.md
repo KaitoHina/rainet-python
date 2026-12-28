@@ -28,7 +28,7 @@ python -m pip install -r requirements.txt
 python Rai-Net.py
 ```
 
-直接執行 `Rai-Net.py` 時，修改檔案開頭的 `GAME_MODE = 'modern'` 或 `'classic'` 即可切換規則；兩種規則都會先顯示開局主選單。第一個下拉選單選 Human、Random 或 Recursion 對手；`rl` 分支有可用模型時也可選 Trained PPO。第二個下拉選單在 Recursion 時選搜尋深度（1–8），在 PPO 時選模型檔；模型較多時可用滑鼠滾輪捲動。Human 與 Random 的第二欄留空。遊戲開始前可在同一畫面選開局棋子與技能，AI 會自行選合法配置。
+直接執行 `Rai-Net.py` 時，主選單可用第一個下拉選單切換通常版 `classic` 與新版 `modern`；檔案開頭的 `GAME_MODE` 只決定首次顯示的版本。第二個下拉選單選 Human、Random 或 Recursion 對手；`rl` 分支有可用模型時也可選 Trained PPO。第三個下拉選單在 Recursion 時選搜尋深度（1–8），在 PPO 時選模型檔；模型較多時可用滑鼠滾輪捲動。Human 與 Random 的第三欄留空。遊戲開始前可在同一畫面選開局棋子與技能，AI 會自行選合法配置。切換版本時保留棋子排列，並記住各版本已選的技能。
 
 點八個起始格設定棋子：第一次是 Link，第二次是 Virus，再點一次清空；某種棋已選滿四顆時會自動跳過該種類。需恰好四 Link、四 Virus 才能開始。格下方顯示固定棋盤座標。
 
@@ -45,7 +45,7 @@ python -m tools.play --ruleset modern --opponent recursion --depth 2
 python -m tools.play --ruleset modern --skills lb,fw,rv,za,sb --opponent random
 ```
 
-`--opponent human` 是 PvP，`recursion` 或 `random` 是 PvE；這些參數會預選主選單選項，仍可在畫面切換。`--depth` 會預選 Recursion 深度。未指定時為 `classic` 與 `recursion`。`--skills` 可固定 AI 技能組，並在人類玩家的畫面預選這五張卡。
+`--opponent human` 是 PvP，`recursion` 或 `random` 是 PvE；`--ruleset`、`--opponent` 與 `--depth` 會預選主選單選項，仍可在畫面切換。未指定時為 `classic` 與 `recursion`。`--skills` 可固定 AI 技能組，並在人類玩家的畫面預選這五張卡；若在選單切到不相容的規則版本，該預設技能組不會套用。
 
 建立玩家時的參數依序為 `ruleset, name, color, pieceInit, selected_skills`；`selected_skills` 可省略，名稱不需要時傳入 `None`。例如：
 

@@ -11,11 +11,14 @@ os.environ.setdefault('SDL_AUDIODRIVER', 'dummy')
 import pygame as py
 
 from modules.core.player import Player
+from modules.core.rules import CLASSIC, MODERN
 from modules.ui.dropdown import Dropdown, ROW_HEIGHT
 from modules.ui.main import Main
 from modules.ui.menu import run_menu
-from modules.ui.setup import (OPPONENT_DROPDOWN_RECT, SETTING_DROPDOWN_RECT,
-                              SKILL_RECTS, choose_match_opening, slot_rects)
+from modules.ui.setup import (GAME_MODE_DROPDOWN_RECT,
+                              OPPONENT_DROPDOWN_RECT, SETTING_DROPDOWN_RECT,
+                              OpeningSelection, SKILL_RECTS,
+                              choose_match_opening, slot_rects)
 
 
 def dropdown_clicks(rect, row, visible):
@@ -44,8 +47,6 @@ class MenuTests(unittest.TestCase):
       event = py.event.Event(py.MOUSEBUTTONDOWN, button=1,
                             pos=py.Rect(rect).center)
       clicks.append(event)
-      if index >= 4:
-        clicks.append(event)
     for rect in SKILL_RECTS[:5]:
       clicks.append(py.event.Event(py.MOUSEBUTTONDOWN, button=1,
                                     pos=py.Rect(rect).center))
@@ -56,7 +57,37 @@ class MenuTests(unittest.TestCase):
         screen, Player('modern', 'Yellow', 'yellow'),
         opponents=('human', 'random', 'recursion'))
     self.assertEqual(result, ('llllvvvv',
-                              ('lb', 'fw', 'vc', '404', 'rv'), 'random', None))
+                              ('lb', 'fw', 'vc', '404', 'rv'),
+                              'random', None, MODERN))
+
+  def test_mode_switch_preserves_formation_and_previous_skill_choice(self):
+    selection = OpeningSelection('modern')
+    for index in range(8):
+      selection.click_piece(index)
+    for name in ('lb', 'fw', 'sb', 'za', '404'):
+      selection.click_skill(name)
+    selection.choose_ruleset('classic')
+    self.assertEqual(selection.result(),
+                     ('llllvvvv', ('lb', 'fw', 'vc', '404')))
+    selection.choose_ruleset('modern')
+    self.assertEqual(selection.result(),
+                     ('llllvvvv', ('lb', 'fw', 'sb', 'za', '404')))
+
+  def test_game_mode_dropdown_changes_the_rules_returned_by_menu(self):
+    py.init()
+    screen = py.display.set_mode((750, 960))
+    clicks = []
+    for index, rect in enumerate(slot_rects('yellow')):
+      event = py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                            pos=py.Rect(rect).center)
+      clicks.append(event)
+    clicks += dropdown_clicks(GAME_MODE_DROPDOWN_RECT, 0, 2)
+    clicks.append(py.event.Event(py.KEYDOWN, key=py.K_RETURN))
+    with patch('pygame.event.get', return_value=clicks):
+      result = choose_match_opening(
+        screen, Player('modern', 'Yellow', 'yellow'))
+    self.assertEqual(result, ('llllvvvv', ('lb', 'fw', 'vc', '404'),
+                              'recursion', 4, CLASSIC))
 
   def test_skill_cards_use_match_artwork(self):
     from modules.ui import setup
@@ -80,14 +111,12 @@ class MenuTests(unittest.TestCase):
       event = py.event.Event(py.MOUSEBUTTONDOWN, button=1,
                             pos=py.Rect(rect).center)
       clicks.append(event)
-      if index >= 4:
-        clicks.append(event)
     clicks += dropdown_clicks(SETTING_DROPDOWN_RECT, 5, 8)
     clicks.append(py.event.Event(py.KEYDOWN, key=py.K_RETURN))
     with patch('pygame.event.get', return_value=clicks):
       result = choose_match_opening(
         screen, Player('classic', 'Yellow', 'yellow'), initial_depth=4)
-    self.assertEqual(result[-2:], ('recursion', 6))
+    self.assertEqual(result[-3:], ('recursion', 6, CLASSIC))
 
   def test_model_dropdown_scrolls_to_available_files(self):
     py.init()
@@ -97,8 +126,6 @@ class MenuTests(unittest.TestCase):
       event = py.event.Event(py.MOUSEBUTTONDOWN, button=1,
                             pos=py.Rect(rect).center)
       clicks.append(event)
-      if index >= 4:
-        clicks.append(event)
     clicks += dropdown_clicks(OPPONENT_DROPDOWN_RECT, 3, 4)
     clicks.append(py.event.Event(py.MOUSEBUTTONDOWN, button=1,
                                   pos=py.Rect(SETTING_DROPDOWN_RECT).center))
@@ -114,7 +141,7 @@ class MenuTests(unittest.TestCase):
         screen, Player('classic', 'Yellow', 'yellow'),
         opponents=('human', 'random', 'recursion', 'model'),
         model_paths=models)
-    self.assertEqual(result[-2:], ('model', models[6]))
+    self.assertEqual(result[-3:], ('model', models[6], CLASSIC))
 
   def test_empty_setting_field_stays_closed(self):
     menu = Dropdown(SETTING_DROPDOWN_RECT)
@@ -124,8 +151,8 @@ class MenuTests(unittest.TestCase):
 
   def test_return_to_menu_can_choose_a_new_opponent(self):
     with patch('modules.ui.menu.choose_match_opening', side_effect=[
-        ('llllvvvv', ('lb', 'fw', 'vc', '404'), 'random', None),
-        ('vvvvllll', ('lb', 'fw', 'vc', '404'), 'human', None),
+        ('llllvvvv', ('lb', 'fw', 'vc', '404'), 'random', None, CLASSIC),
+        ('vvvvllll', ('lb', 'fw', 'vc', '404'), 'human', None, CLASSIC),
         SystemExit]), patch('modules.ui.menu.Main') as game, \
         patch('modules.ui.menu.wait_for_player'), \
         patch('modules.ui.menu.choose_human_opening',
@@ -139,8 +166,8 @@ class MenuTests(unittest.TestCase):
 
   def test_selected_depth_reaches_recursion_and_is_kept_after_q(self):
     with patch('modules.ui.menu.choose_match_opening', side_effect=[
-        ('llllvvvv', ('lb', 'fw', 'vc', '404'), 'recursion', 6),
-        ('llllvvvv', ('lb', 'fw', 'vc', '404'), 'recursion', 6),
+        ('llllvvvv', ('lb', 'fw', 'vc', '404'), 'recursion', 6, CLASSIC),
+        ('llllvvvv', ('lb', 'fw', 'vc', '404'), 'recursion', 6, CLASSIC),
         SystemExit]) as choose, \
         patch('modules.ui.menu.make_opponent') as opponent, \
         patch('modules.ui.menu.Main') as game:
@@ -151,6 +178,22 @@ class MenuTests(unittest.TestCase):
     self.assertEqual([call.kwargs['depth'] for call in opponent.call_args_list],
                      [6, 6])
     self.assertEqual(choose.call_args_list[1].kwargs['initial_depth'], 6)
+
+  def test_switched_mode_reaches_both_players_and_survives_q(self):
+    modern_skills = ('lb', 'fw', 'sb', 'za', '404')
+    with patch('modules.ui.menu.choose_match_opening', side_effect=[
+        ('llllvvvv', CLASSIC.available_skills, 'random', None, CLASSIC),
+        ('llllvvvv', CLASSIC.available_skills, 'random', None, CLASSIC),
+        SystemExit]) as choose, \
+        patch('modules.ui.menu.Main') as game:
+      game.return_value.Gback.return_value = 'menu'
+      with self.assertRaises(SystemExit):
+        run_menu('modern', selected_skills=modern_skills)
+    for call in game.call_args_list:
+      self.assertEqual(call.args[0].ruleset, CLASSIC)
+      self.assertEqual(call.args[1].ruleset, CLASSIC)
+    self.assertEqual(choose.call_args_list[1].args[1].ruleset, CLASSIC)
+    self.assertIsNone(choose.call_args_list[1].kwargs['initial_skills'])
 
 
 if __name__ == '__main__':

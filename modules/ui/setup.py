@@ -36,8 +36,13 @@ SKILL_RECTS = tuple((38 + index % 4 * 174,
                     for index in range(7))
 START_RECT = (267, 818, 216, 66)
 MENU_START_RECT = (267, 861, 216, 58)
-OPPONENT_DROPDOWN_RECT = (38, 768, 326, 62)
-SETTING_DROPDOWN_RECT = (386, 768, 326, 62)
+GAME_MODE_DROPDOWN_RECT = (38, 729, 674, 46)
+OPPONENT_DROPDOWN_RECT = (38, 804, 326, 44)
+SETTING_DROPDOWN_RECT = (386, 804, 326, 44)
+GAME_MODE_LABELS = {
+  'classic': 'Classic (four fixed skills)',
+  'modern': 'Modern (choose five of seven)',
+}
 OPPONENT_LABELS = {
   'human': 'Human', 'random': 'Random',
   'recursion': 'Recursion', 'model': 'Trained PPO',
@@ -60,6 +65,17 @@ class OpeningSelection:
                    if self.ruleset.name == 'classic' else
                    list(self.ruleset.select_skills(initial_skills))
                    if initial_skills is not None else [])
+    self._skills_by_ruleset = {self.ruleset.name: list(self.skills)}
+
+  def choose_ruleset(self, ruleset):
+    """Keep the formation and restore each mode's skill choices."""
+    chosen = resolve_ruleset(ruleset)
+    if chosen == self.ruleset:
+      return
+    self._skills_by_ruleset[self.ruleset.name] = list(self.skills)
+    self.ruleset = chosen
+    self.skills = list(self._skills_by_ruleset.get(
+      chosen.name, chosen.available_skills if chosen.name == 'classic' else ()))
 
   def click_piece(self, index):
     if not 0 <= index < 8:
@@ -106,7 +122,7 @@ def _skill_icon(name, color):
     SKILL_ICON_SIZE)
 
 
-def _draw(screen, player, selection, *, opponent_menu=None,
+def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
           setting_menu=None, error=None):
   screen.fill(BACKGROUND)
   accent = (248, 208, 88) if player.color == 'yellow' else LINK
@@ -136,10 +152,10 @@ def _draw(screen, player, selection, *, opponent_menu=None,
           (375, 433), 30)
   if selection.ruleset.name == 'classic':
     _label(screen, 'Classic uses all four skills',
-           (375, 710 if opponent_menu else 731), 25, MUTED)
+           (375, 689 if opponent_menu else 731), 25, MUTED)
   else:
     _label(screen, 'Click to choose or remove; selection order sets the sidebar',
-            (375, 710 if opponent_menu else 731), 24, MUTED)
+            (375, 689 if opponent_menu else 731), 24, MUTED)
   for index, name in enumerate(selection.ruleset.available_skills):
     rect = py.Rect(SKILL_RECTS[index])
     chosen = name in selection.skills
@@ -156,14 +172,15 @@ def _draw(screen, player, selection, *, opponent_menu=None,
               (rect.right - 15, rect.top + 14), 20, RED)
 
   if opponent_menu is not None:
-    _label(screen, 'OPPONENT', (201, 746), 25, MUTED)
+    _label(screen, 'GAME MODE', (375, 711), 23, MUTED)
+    _label(screen, 'OPPONENT', (201, 790), 23, MUTED)
     if opponent_menu.selected == 'recursion':
       setting_label = 'SEARCH DEPTH'
     elif opponent_menu.selected == 'model':
       setting_label = f'PPO MODEL  ·  {len(setting_menu.options)} available'
     else:
       setting_label = 'SETTING'
-    _label(screen, setting_label, (549, 746), 25, MUTED)
+    _label(screen, setting_label, (549, 790), 23, MUTED)
     start_rect = MENU_START_RECT
     footer = 'Enter starts  ·  Esc quits  ·  Q returns here during play'
   else:
@@ -179,6 +196,7 @@ def _draw(screen, player, selection, *, opponent_menu=None,
   _label(screen, error or footer, (375, 941 if opponent_menu else 925),
           21 if opponent_menu else 24, RED if error else MUTED)
   if opponent_menu is not None:
+    mode_menu.draw(screen)
     opponent_menu.draw(screen)
     setting_menu.draw(screen)
   present(screen)
@@ -244,10 +262,12 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
                          opponents=('human', 'random', 'recursion'),
                          initial_opponent='recursion', initial_depth=4,
                          model_paths=(), error=None):
-  """Choose the human opening and opponent on the same menu screen."""
+  """Choose rules, formation, skills, and opponent on one menu screen."""
   if not opponents:
     raise ValueError('The menu needs at least one opponent')
   selection = OpeningSelection(player.ruleset, initial_skills)
+  mode_menu = Dropdown(GAME_MODE_DROPDOWN_RECT,
+                       tuple(GAME_MODE_LABELS.items()), selection.ruleset.name)
   opponent_menu = Dropdown(OPPONENT_DROPDOWN_RECT,
                            tuple((name, OPPONENT_LABELS[name])
                                  for name in opponents), initial_opponent)
@@ -272,53 +292,53 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
   update_setting()
   clock = clock or py.time.Clock()
   while True:
-    _draw(screen, player, selection, opponent_menu=opponent_menu,
+    _draw(screen, player, selection, mode_menu=mode_menu,
+          opponent_menu=opponent_menu,
           setting_menu=setting_menu, error=error)
     for event in py.event.get():
       if event.type == py.QUIT:
         py.quit()
         raise SystemExit
       if event.type == py.KEYDOWN and event.key == py.K_ESCAPE:
-        if opponent_menu.open or setting_menu.open:
-          opponent_menu.open = setting_menu.open = False
+        if mode_menu.open or opponent_menu.open or setting_menu.open:
+          mode_menu.open = opponent_menu.open = setting_menu.open = False
           continue
         py.quit()
         raise SystemExit
       if event.type == py.KEYDOWN and event.key == py.K_RETURN:
-        if (not opponent_menu.open and not setting_menu.open and
+        if (not mode_menu.open and not opponent_menu.open and
+            not setting_menu.open and
             selection.ready and
             (opponent_menu.selected != 'model' or setting_menu.selected is not None)):
-          return *selection.result(), opponent_menu.selected, setting_menu.selected
+          return (*selection.result(), opponent_menu.selected,
+                  setting_menu.selected, selection.ruleset)
       if event.type == py.MOUSEWHEEL:
-        if opponent_menu.open:
-          opponent_menu.wheel(event.y)
-        elif setting_menu.open:
-          setting_menu.wheel(event.y)
+        for menu in (mode_menu, opponent_menu, setting_menu):
+          if menu.wheel(event.y):
+            break
         continue
       if event.type != py.MOUSEBUTTONDOWN or event.button != 1:
         continue
       pos = logical_pos(event.pos, screen)
       if pos is None:
         continue
-      had_popup = opponent_menu.open or setting_menu.open
-      previous_opponent = opponent_menu.selected
-      if opponent_menu.click(pos):
-        setting_menu.open = False
-        if opponent_menu.selected != previous_opponent:
-          update_setting()
-          error = None
-        continue
-      previous_setting = setting_menu.selected
-      if setting_menu.click(pos):
-        opponent_menu.open = False
-        if setting_menu.selected != previous_setting:
-          if opponent_menu.selected == 'recursion':
-            depth = setting_menu.selected
+      menus = (mode_menu, opponent_menu, setting_menu)
+      opened = next((menu for menu in menus if menu.open), None)
+      if opened is not None:
+        previous = opened.selected
+        opened.click(pos)
+        if opened.selected != previous:
+          if opened is mode_menu:
+            selection.choose_ruleset(opened.selected)
+          elif opened is opponent_menu:
+            update_setting()
+          elif opponent_menu.selected == 'recursion':
+            depth = opened.selected
           elif opponent_menu.selected == 'model':
-            model = setting_menu.selected
+            model = opened.selected
           error = None
         continue
-      if had_popup:
+      if any(menu.click(pos) for menu in menus):
         continue
       for index, coords in enumerate(slot_rects(player.color)):
         if py.Rect(coords).collidepoint(pos):
@@ -333,5 +353,6 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
           if (py.Rect(MENU_START_RECT).collidepoint(pos) and
               selection.ready and
               (opponent_menu.selected != 'model' or setting_menu.selected is not None)):
-            return *selection.result(), opponent_menu.selected, setting_menu.selected
+            return (*selection.result(), opponent_menu.selected,
+                    setting_menu.selected, selection.ruleset)
     clock.tick(30)

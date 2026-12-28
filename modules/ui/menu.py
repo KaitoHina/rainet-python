@@ -12,6 +12,16 @@ from .setup import choose_human_opening, choose_match_opening, wait_for_player
 from .viewport import canvas
 
 
+def _compatible_skills(ruleset, selected_skills):
+  """A command line skill preset only applies to its matching rule mode."""
+  if selected_skills is None:
+    return None
+  try:
+    return ruleset.select_skills(selected_skills)
+  except ValueError:
+    return None
+
+
 def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=4,
              selected_skills=None, model_path=None):
   """Keep returning to opening setup after Q, with a new game each time."""
@@ -25,6 +35,7 @@ def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=4,
   preferred_model = Path(model_path) if model_path is not None else None
   error = None
   while True:
+    preset_skills = _compatible_skills(ruleset, selected_skills)
     models = available_models()
     if preferred_model is not None:
       models = (preferred_model,) + tuple(
@@ -32,12 +43,14 @@ def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=4,
     options = ('human', 'random', 'recursion')
     if models:
       options += ('model',)
-    yellow = Player(ruleset, 'Yellow', 'yellow', selected_skills=selected_skills)
-    pieces, skills, kind, setting = choose_match_opening(
-      screen, yellow, clock, initial_skills=selected_skills,
+    yellow = Player(ruleset, 'Yellow', 'yellow', selected_skills=preset_skills)
+    pieces, skills, kind, setting, ruleset = choose_match_opening(
+      screen, yellow, clock, initial_skills=preset_skills,
       opponents=options, initial_opponent=preferred_opponent,
       initial_depth=preferred_depth, model_paths=models, error=error)
     error = None
+    preset_skills = _compatible_skills(ruleset, selected_skills)
+    yellow = Player(ruleset, 'Yellow', 'yellow', selected_skills=preset_skills)
     yellow.configure_opening(pieces, skills)
     preferred_opponent = kind
     if kind == 'recursion':
@@ -47,7 +60,7 @@ def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=4,
     try:
       blue = make_opponent(
         ruleset, kind, depth=preferred_depth,
-        selected_skills=selected_skills if selected_skills is not None else None,
+        selected_skills=preset_skills,
         model_path=preferred_model if kind == 'model' else None)
     except (ImportError, FileNotFoundError, ValueError) as exc:
       error = str(exc)[:76]
@@ -55,8 +68,8 @@ def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=4,
     if blue.isHuman:
       wait_for_player(screen, blue, clock)
       pieces, skills = choose_human_opening(
-        screen, blue, clock, initial_skills=selected_skills)
+        screen, blue, clock, initial_skills=preset_skills)
       blue.configure_opening(pieces, skills)
     else:
-      blue.choose_opening(choose_skills=selected_skills is None)
+      blue.choose_opening(choose_skills=preset_skills is None)
     Main(yellow, blue, view='yellow').Gback()

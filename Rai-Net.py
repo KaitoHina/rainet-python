@@ -3,7 +3,7 @@
 from modules.ui.menu import run_menu
 
 
-# 'modern' is seven skills, choose five; 'classic' has four fixed skills.
+# Initial menu choice; the rule mode can also be changed in the menu.
 GAME_MODE = 'modern'
 
 
