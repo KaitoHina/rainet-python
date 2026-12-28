@@ -214,7 +214,7 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
   if color_menu:
     _label(screen, selection.ruleset.name.upper(), (375, 74), 27, accent,
            name_font(27))
-    instruction = error or tr(language, 'Click: Link  >  Virus  >  empty')
+    instruction = error or tr(language, 'Click: Link  >  Virus  >  unknown')
     instruction_font = name_font(22) if language != 'en' else py.font.Font(None, 24)
     if error:
       while (len(instruction) > 1 and
@@ -227,7 +227,7 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
     _label(screen, f'{selection.name or player.name}  ·  {side_label}  ·  '
             f'{selection.ruleset.name.upper()}', (375, 74), 27, accent,
             name_font(27))
-    _label(screen, tr(language, 'Click a square: Link  >  Virus  >  empty'),
+    _label(screen, tr(language, 'Click a square: Link  >  Virus  >  unknown'),
            (375, 108), 26, MUTED)
   _label(screen, f'{tr(language, "LINK")}  {selection.pieces.count("l")}/4     '
           f'{tr(language, "VIRUS")}  {selection.pieces.count("v")}/4',

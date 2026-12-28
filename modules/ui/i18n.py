@@ -19,8 +19,8 @@ class UISettings:
 STRINGS = {
   'cht': {
     'Play': '開始遊戲', 'Player Guide': '玩家指南', 'Settings': '設定',
-    'Language': '語言', 'Click: Link  >  Virus  >  empty': '點擊：Link → Virus → 清空',
-    'Click a square: Link  >  Virus  >  empty': '點擊格子：Link → Virus → 清空',
+    'Language': '語言', 'Click: Link  >  Virus  >  unknown': '點擊：Link → Virus → 未知',
+    'Click a square: Link  >  Virus  >  unknown': '點擊格子：Link → Virus → 未知',
     'Random Formation': '隨機陣型', 'NAME': '名稱', 'Name': '名稱',
     'SKILLS': '技能', 'LINK': '連結', 'VIRUS': '病毒',
     'Link': '連結', 'Virus': '病毒', 'God': '全視角',
@@ -59,8 +59,8 @@ STRINGS = {
   },
   'chs': {
     'Play': '开始游戏', 'Player Guide': '玩家指南', 'Settings': '设置',
-    'Language': '语言', 'Click: Link  >  Virus  >  empty': '点击：Link → Virus → 清空',
-    'Click a square: Link  >  Virus  >  empty': '点击格子：Link → Virus → 清空',
+    'Language': '语言', 'Click: Link  >  Virus  >  unknown': '点击：Link → Virus → 未知',
+    'Click a square: Link  >  Virus  >  unknown': '点击格子：Link → Virus → 未知',
     'Random Formation': '随机阵型', 'NAME': '名称', 'Name': '名称',
     'SKILLS': '技能', 'LINK': '链接', 'VIRUS': '病毒',
     'Link': '链接', 'Virus': '病毒', 'God': '全视角',
