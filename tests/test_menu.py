@@ -35,15 +35,18 @@ def dropdown_clicks(rect, row, visible):
 class MenuTests(unittest.TestCase):
   def test_named_ai_opponents_fit_score_panels(self):
     py.init()
-    surface = py.Surface((750, 890))
+    surface = py.Surface((750, 890), py.SRCALPHA)
     for kind, expected in (('random', '鳳凰院凶真'),
                            ('recursion', '超級嗨客')):
       with self.subTest(kind=kind):
+        surface.fill((0, 0, 0, 0))
         opponent = make_opponent('classic', kind, depth=1)
         self.assertEqual(opponent.name, expected)
-        drawn = _draw_score_name(surface, opponent.name, 450, 837, 160)
+        drawn = _draw_score_name(surface, opponent.name, 450, 852, 160)
         self.assertLessEqual(drawn.right, 610)
         self.assertLessEqual(drawn.bottom, 890)
+        ink = surface.subsurface((450, 817, 160, 70)).get_bounding_rect()
+        self.assertLessEqual(abs(817 + ink.centery - 852), 1)
 
   def test_name_field_updates_each_human_player(self):
     py.init()

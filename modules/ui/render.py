@@ -11,19 +11,23 @@ from ..core.piece import Unknown
 from .clicker import Clicker
 from .skill_slots import skill_slots
 from .skill_art import skill_art_path
-from .text import name_font
+from .text import name_font, score_name_font
 from .viewport import present
 
 
-def _draw_score_name(surface, name, x, y, max_width):
-  """Keep Chinese and longer player names inside their score panel."""
+SCORE_NAME_CENTER_Y = 852
+
+
+def _draw_score_name(surface, name, x, center_y, max_width):
+  """Center visible name glyphs vertically inside the score bar."""
   text = str(name)
   for size in range(45, 19, -1):
-    font = name_font(size)
-    font.set_bold(True)
+    font = score_name_font(size)
     if font.size(text)[0] <= max_width:
       break
-  return surface.blit(font.render(text, True, py.Color('black')), (x, y))
+  image = font.render(text, True, py.Color('black'))
+  ink = image.get_bounding_rect()
+  return surface.blit(image, (x, center_y - ink.centery))
 
 
 class RenderGame(Game):
@@ -194,8 +198,10 @@ class RenderGame(Game):
   def drawGameInfo(self, surface, Yellow:object, Blue:object):
     if self.view == 'god' or self.view == 'yellow':
       # name
-      _draw_score_name(surface, Yellow.name or 'yellow', 20, 837, 165)
-      _draw_score_name(surface, Blue.name or 'blue', 450, 837, 160)
+      _draw_score_name(surface, Yellow.name or 'yellow', 20,
+                       SCORE_NAME_CENTER_Y, 165)
+      _draw_score_name(surface, Blue.name or 'blue', 450,
+                       SCORE_NAME_CENTER_Y, 160)
 
       # score
       font = py.font.SysFont(os.path.join('assets/font/SoukouMincho.ttf'), 40, True, False)
@@ -222,8 +228,10 @@ class RenderGame(Game):
 
     elif self.view == 'blue':
       # name
-      _draw_score_name(surface, Blue.name or 'blue', 10, 837, 175)
-      _draw_score_name(surface, Yellow.name or 'yellow', 450, 837, 160)
+      _draw_score_name(surface, Blue.name or 'blue', 10,
+                       SCORE_NAME_CENTER_Y, 175)
+      _draw_score_name(surface, Yellow.name or 'yellow', 450,
+                       SCORE_NAME_CENTER_Y, 160)
 
       # score
       font = py.font.SysFont(os.path.join('assets/font/SoukouMincho.ttf'), 40, True, False)
