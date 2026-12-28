@@ -22,6 +22,10 @@ MODEL_PANEL_RECT = py.Rect(214, 70, 260, 178)
 MODEL_CHOICES_RECT = py.Rect(8, 70, 194, 0)
 SKILL_SCOPE_CHOICES_RECT = py.Rect(8, 154, 194, 94)
 SKILL_SCOPE_CHOICES = (('all', 'All plies'), ('reply', 'Next reply only'))
+VIEW_CHOICES_RECT = py.Rect(214, 112, 260, 136)
+VIEW_CHOICES = (('yellow', 'Yellow'), ('blue', 'Blue'), ('god', 'God'))
+CHEAT_CHOICES_RECT = py.Rect(214, 154, 260, 94)
+CHEAT_CHOICES = (('off', 'off'), ('on', 'on'))
 MODEL_VISIBLE_ROWS = 8
 
 
@@ -38,6 +42,8 @@ class BattleControls:
     self.model_config_open = False
     self.model_picker_open = False
     self.skill_scope_open = False
+    self.view_menu_open = False
+    self.cheat_menu_open = False
     self.model_kind = None
     self.model_depth = 4
     self.skill_scope = 'all'
@@ -86,6 +92,16 @@ class BattleControls:
           if row < len(SKILL_SCOPE_CHOICES):
             return ('skill_scope', SKILL_SCOPE_CHOICES[row][0])
           return 'consumed'
+      if self.view_menu_open and VIEW_CHOICES_RECT.collidepoint(point):
+        row = (point[1] - VIEW_CHOICES_RECT.top) // OPTION_ROW_HEIGHT
+        if row < len(VIEW_CHOICES):
+          return ('view_choice', VIEW_CHOICES[row][0])
+        return 'consumed'
+      if self.cheat_menu_open and CHEAT_CHOICES_RECT.collidepoint(point):
+        row = (point[1] - CHEAT_CHOICES_RECT.top) // OPTION_ROW_HEIGHT
+        if row < len(CHEAT_CHOICES):
+          return ('cheat_choice', CHEAT_CHOICES[row][0] == 'on')
+        return 'consumed'
       if self.model_config_open and self.model_picker_open:
         picker = self.model_choices_rect
         if picker.collidepoint(point):
@@ -93,8 +109,6 @@ class BattleControls:
           index = self.model_first_visible + row
           if index < len(self.model_entries):
             kind, path, _ = self.model_entries[index]
-            self.options_open = self.model_config_open = False
-            self.model_picker_open = self.skill_scope_open = False
             return ('switch_model', kind, path)
           return 'consumed'
       if self.model_config_open and MODEL_PANEL_RECT.collidepoint(point):
@@ -114,23 +128,40 @@ class BattleControls:
       if OPTIONS_PANEL_RECT.collidepoint(point):
         row = (point[1] - OPTIONS_PANEL_RECT.top) // OPTION_ROW_HEIGHT
         if row < len(OPTION_ACTIONS):
-          if OPTION_ACTIONS[row] == 'model_config':
-            self.model_config_open = not self.model_config_open
+          action = OPTION_ACTIONS[row]
+          if action == 'menu':
+            self.options_open = False
+            self.model_config_open = self.model_picker_open = False
+            self.skill_scope_open = self.view_menu_open = False
+            self.cheat_menu_open = False
+            return action
+          if action == 'view':
+            self.view_menu_open = not self.view_menu_open
+            self.cheat_menu_open = self.model_config_open = False
             self.model_picker_open = self.skill_scope_open = False
             return 'consumed'
-          self.options_open = False
-          self.model_config_open = self.model_picker_open = False
-          self.skill_scope_open = False
-          return OPTION_ACTIONS[row]
+          if action == 'cheat':
+            self.cheat_menu_open = not self.cheat_menu_open
+            self.view_menu_open = self.model_config_open = False
+            self.model_picker_open = self.skill_scope_open = False
+            return 'consumed'
+          if action == 'model_config':
+            self.model_config_open = not self.model_config_open
+            self.view_menu_open = self.cheat_menu_open = False
+            self.model_picker_open = self.skill_scope_open = False
+            return 'consumed'
+          return action
         return 'consumed'
       if OPTIONS_BUTTON_RECT.collidepoint(point):
         self.options_open = False
         self.model_config_open = self.model_picker_open = False
         self.skill_scope_open = False
+        self.view_menu_open = self.cheat_menu_open = False
         return 'consumed'
       self.options_open = False
       self.model_config_open = self.model_picker_open = False
       self.skill_scope_open = False
+      self.view_menu_open = self.cheat_menu_open = False
       return 'consumed'
 
     if OPTIONS_BUTTON_RECT.collidepoint(point):
@@ -169,10 +200,16 @@ class BattleControls:
       font = name_font(21) if language != 'en' else py.font.Font(None, 24)
       image = font.render(label, True, TEXT)
       surface.blit(image, image.get_rect(midleft=(rect.left + 12, rect.centery)))
-      if row == len(labels) - 1:
+      if row in (1, 2, len(labels) - 1):
         self._submenu_arrow(surface, rect)
     if self.model_config_open:
       self._draw_model_panel(surface, language)
+    if self.view_menu_open:
+      self._draw_choices(surface, VIEW_CHOICES_RECT, VIEW_CHOICES,
+                         view, language)
+    if self.cheat_menu_open:
+      self._draw_choices(surface, CHEAT_CHOICES_RECT, CHEAT_CHOICES,
+                         'on' if cheat else 'off', language)
 
   def _draw_model_panel(self, surface, language):
     panel = MODEL_PANEL_RECT
@@ -241,6 +278,20 @@ class BattleControls:
         font = name_font(size)
       image = font.render(shown, True, TEXT)
       surface.blit(image, image.get_rect(midleft=(rect.left + 6, rect.centery)))
+
+  def _draw_choices(self, surface, panel, choices, selected, language):
+    py.draw.rect(surface, PANEL, panel, border_radius=9)
+    py.draw.rect(surface, ACCENT, panel, 2, border_radius=9)
+    for row, (value, label) in enumerate(choices):
+      rect = py.Rect(panel.left + 5, panel.top + row * OPTION_ROW_HEIGHT + 3,
+                     panel.width - 10, OPTION_ROW_HEIGHT - 6)
+      if value == selected:
+        py.draw.rect(surface, (53, 73, 103), rect, border_radius=5)
+      shown = tr(language, label.title() if value in ('yellow', 'blue', 'god')
+                 else label)
+      font = name_font(18)
+      image = font.render(shown, True, TEXT)
+      surface.blit(image, image.get_rect(midleft=(rect.left + 8, rect.centery)))
 
   @staticmethod
   def _submenu_arrow(surface, rect):

@@ -17,7 +17,9 @@ from modules.ui.battle.battle_controls import (OPTIONS_BUTTON_RECT,
                                         OPTIONS_PANEL_RECT, OPTION_ROW_HEIGHT,
                                         SKILLS_BUTTON_RECT, MODEL_PANEL_RECT,
                                         MODEL_CHOICES_RECT,
-                                        SKILL_SCOPE_CHOICES_RECT)
+                                        SKILL_SCOPE_CHOICES_RECT,
+                                        VIEW_CHOICES_RECT,
+                                        CHEAT_CHOICES_RECT)
 from ai.recursion import Recursion
 from ai.randomAI import RamdomMove
 from modules.ui.opening.setup import BACKGROUND
@@ -136,18 +138,33 @@ class KeyboardTests(unittest.TestCase):
   def test_options_control_actions_and_reset_use_current_controls(self):
     game = self.main.game
     def choose(row):
-      self.main._handle_event(py.event.Event(
-        py.MOUSEBUTTONDOWN, button=1, pos=OPTIONS_BUTTON_RECT.center))
+      if not game.controls.options_open:
+        self.main._handle_event(py.event.Event(
+          py.MOUSEBUTTONDOWN, button=1, pos=OPTIONS_BUTTON_RECT.center))
       return self.main._handle_event(py.event.Event(
         py.MOUSEBUTTONDOWN, button=1,
         pos=(OPTIONS_PANEL_RECT.centerx, OPTIONS_PANEL_RECT.top + 21 +
              OPTION_ROW_HEIGHT * row)))
 
     choose(1)
+    self.assertTrue(game.controls.view_menu_open)
+    self.main._handle_event(py.event.Event(
+      py.MOUSEBUTTONDOWN, button=1,
+      pos=(VIEW_CHOICES_RECT.centerx,
+           VIEW_CHOICES_RECT.top + OPTION_ROW_HEIGHT + 21)))
     self.assertEqual(game.view, 'blue')
+    self.assertTrue(game.controls.options_open)
+    self.assertTrue(game.controls.view_menu_open)
     choose(2)
+    self.assertTrue(game.controls.cheat_menu_open)
+    self.main._handle_event(py.event.Event(
+      py.MOUSEBUTTONDOWN, button=1,
+      pos=(CHEAT_CHOICES_RECT.centerx,
+           CHEAT_CHOICES_RECT.top + OPTION_ROW_HEIGHT + 21)))
     self.assertTrue(self.main.cheat)
     self.assertEqual(game.view, 'god')
+    self.assertTrue(game.controls.options_open)
+    self.assertTrue(game.controls.cheat_menu_open)
     self.assertTrue(game.apply_move(Move((8, 0), (7, 0))))
     choose(3)
     self.assertEqual(game.turn, 1)
@@ -165,7 +182,7 @@ class KeyboardTests(unittest.TestCase):
     self.assertEqual((self.main.view, game.view), ('god', 'god'))
     with patch('modules.ui.main.os.system'):
       self.main._handle_key(py.K_r)
-    self.assertFalse(game.controls.options_open)
+    self.assertTrue(game.controls.options_open)
     choose(0)
     self.assertTrue(self.main._return_to_menu)
 
@@ -207,11 +224,15 @@ class KeyboardTests(unittest.TestCase):
     press((MODEL_CHOICES_RECT.centerx, MODEL_CHOICES_RECT.top + 21))
     self.assertIs(game.Blue, opponent)
     self.assertIsInstance(opponent, RamdomMove)
+    self.assertTrue(game.controls.options_open)
+    self.assertTrue(game.controls.model_config_open)
+    self.assertTrue(game.controls.model_picker_open)
     self.assertEqual(game.turn, 2)
     self.assertIsNotNone(game.board.squares[7][0].piece)
     old_environment = Mock()
     opponent._env = old_environment
-    press(OPTIONS_BUTTON_RECT.center)
+    press(OPTIONS_BUTTON_RECT.center)  # close the persistent panel
+    press(OPTIONS_BUTTON_RECT.center)  # reopen it for the next selection
     press((OPTIONS_PANEL_RECT.centerx,
            OPTIONS_PANEL_RECT.top + OPTION_ROW_HEIGHT * 6 + 21))
     press((MODEL_PANEL_RECT.centerx, MODEL_PANEL_RECT.top + 21))

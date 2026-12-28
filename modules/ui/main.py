@@ -124,7 +124,16 @@ class Main:
 
   def _handle_control_action(self, action):
     if isinstance(action, tuple):
-      if action[0] == 'switch_model':
+      if action[0] == 'view_choice':
+        self.view = action[1]
+        if self.view == 'god':
+          self.cheat = True
+        self.game.view = self.view
+        self._clear_board_selection()
+      elif action[0] == 'cheat_choice':
+        if bool(action[1]) != self.cheat:
+          self._handle_key(py.K_c)
+      elif action[0] == 'switch_model':
         self._switch_model(action[1], action[2])
       elif action[0] == 'model_depth':
         self._model_depth = max(1, min(8, self._model_depth + action[1]))
@@ -245,12 +254,19 @@ class Main:
       game.clicker.claerPlayerClicks()
       return False
     if key == py.K_r:
+      control_state = {
+        name: getattr(game.controls, name)
+        for name in ('options_open', 'model_config_open',
+                     'model_picker_open', 'skill_scope_open',
+                     'view_menu_open', 'cheat_menu_open')}
       if self._pre_result_display is not None:
         self.cheat, self.view, _ = self._pre_result_display
         game.view = self.view
         self._pre_result_display = None
       game.reset(game.Yellow, game.Blue)
       self._sync_model_controls()
+      for name, value in control_state.items():
+        setattr(game.controls, name, value)
       os.system('clear')
       return True
     if key == py.K_c:
