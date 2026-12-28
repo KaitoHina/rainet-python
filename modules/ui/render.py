@@ -14,6 +14,7 @@ from .skill_slots import skill_slots
 from .skill_art import skill_art_path
 from .swap_prompt import draw_swap_prompt
 from .text import name_font, score_name_font
+from .i18n import game_message, tr
 from .viewport import LETTERBOX_COLOR, present
 
 
@@ -35,9 +36,10 @@ def _draw_score_name(surface, name, x, center_y, max_width):
 class RenderGame(Game):
   """Add drawing and animation to the rules-only Game class."""
 
-  def __init__(self, yellow, blue, view='god', cheat=False):
+  def __init__(self, yellow, blue, view='god', cheat=False, language='en'):
     super().__init__(yellow, blue)
     self.view = view
+    self.language = language
     self.clicker = Clicker()
     self.controls = BattleControls()
     self.animate = False
@@ -55,7 +57,7 @@ class RenderGame(Game):
   def reset(self, yellow, blue):
     yellow.reset()
     blue.reset()
-    self.__init__(yellow, blue, self.view)
+    self.__init__(yellow, blue, self.view, language=self.language)
 
   def apply_skill(self, which, target0, target1=None, swap=None):
     color = self.player.color
@@ -159,7 +161,9 @@ class RenderGame(Game):
     # The board already draws its original top artwork behind this text.
     board_width = min(WIDTH, surface.get_width())
     if not text:
-      text = f'Turn {self.turn} · {self.player.name}'
+      text = f'{tr(self.language, "Turn")} {self.turn} · {self.player.name}'
+    else:
+      text = game_message(self.language, text)
     size = 28
     text_width = max(1, board_width - 44)
     while size > 16:
@@ -183,7 +187,8 @@ class RenderGame(Game):
     if self.controls.skills_expanded:
       self.drawSkills(surface, self.Yellow, self.Blue)
     self.showMoves(surface)
-    self.controls.draw(surface, cheat=self.view == 'god', view=self.view)
+    self.controls.draw(surface, cheat=self.view == 'god', view=self.view,
+                       language=self.language)
 
   def drawBoard(self, surface):
     surface.blit(IMAGES['BG'], (0, 0))
@@ -199,65 +204,24 @@ class RenderGame(Game):
       surface.blit(IMAGES['b_bottom'], (0, 817))
 
   def drawGameInfo(self, surface, Yellow:object, Blue:object):
-    if self.view == 'god' or self.view == 'yellow':
-      # name
-      _draw_score_name(surface, Yellow.name or 'yellow', 20,
-                       SCORE_NAME_CENTER_Y, 165)
-      _draw_score_name(surface, Blue.name or 'blue', 450,
-                       SCORE_NAME_CENTER_Y, 160)
-
-      # score
-      font = py.font.SysFont(os.path.join('assets/font/SoukouMincho.ttf'), 40, True, False)
-
-      text = 'link: ' + str(Yellow.link_eat)
-      yellowInfo = font.render(text, 1, py.Color('black'))
-      textLocation = py.Rect(190, 825, WIDTH/5, 70)
-      surface.blit(yellowInfo, textLocation)
-
-      text = 'virus: ' + str(Yellow.virus_eat)
-      yellowInfo = font.render(text, 1, py.Color('black'))
-      textLocation = py.Rect(190, 855, WIDTH/5, 70)
-      surface.blit(yellowInfo, textLocation)
-
-      text = 'link: ' + str(Blue.link_eat)
-      blueInfo = font.render(text, 0, py.Color('black'))
-      textLocation = py.Rect(340, 825, WIDTH/5, 70)
-      surface.blit(blueInfo, textLocation)
-
-      text = 'virus: ' + str(Blue.virus_eat)
-      blueInfo = font.render(text, 0, py.Color('black'))
-      textLocation = py.Rect(340, 855, WIDTH/5, 70)
-      surface.blit(blueInfo, textLocation)
-
-    elif self.view == 'blue':
-      # name
-      _draw_score_name(surface, Blue.name or 'blue', 10,
-                       SCORE_NAME_CENTER_Y, 175)
-      _draw_score_name(surface, Yellow.name or 'yellow', 450,
-                       SCORE_NAME_CENTER_Y, 160)
-
-      # score
-      font = py.font.SysFont(os.path.join('assets/font/SoukouMincho.ttf'), 40, True, False)
-
-      text = 'link: ' + str(Blue.link_eat)
-      blueInfo = font.render(text, 0, py.Color('black'))
-      textLocation = py.Rect(190, 825, WIDTH/5, 70)
-      surface.blit(blueInfo, textLocation)
-
-      text = 'virus: ' + str(Blue.virus_eat)
-      blueInfo = font.render(text, 0, py.Color('black'))
-      textLocation = py.Rect(190, 855, WIDTH/5, 70)
-      surface.blit(blueInfo, textLocation)
-
-      text = 'link: ' + str(Yellow.link_eat)
-      yellowInfo = font.render(text, 1, py.Color('black'))
-      textLocation = py.Rect(340, 825, WIDTH/5, 70)
-      surface.blit(yellowInfo, textLocation)
-
-      text = 'virus: ' + str(Yellow.virus_eat)
-      yellowInfo = font.render(text, 1, py.Color('black'))
-      textLocation = py.Rect(340, 855, WIDTH/5, 70)
-      surface.blit(yellowInfo, textLocation)
+    left, right = ((Blue, Yellow) if self.view == 'blue'
+                   else (Yellow, Blue))
+    _draw_score_name(surface, left.name or left.color,
+                     10 if self.view == 'blue' else 20,
+                     SCORE_NAME_CENTER_Y,
+                     175 if self.view == 'blue' else 165)
+    _draw_score_name(surface, right.name or right.color,
+                     450, SCORE_NAME_CENTER_Y, 160)
+    font = (name_font(25) if self.language != 'en' else
+            py.font.SysFont(os.path.join('assets/font/SoukouMincho.ttf'),
+                            40, True, False))
+    for player, x in ((left, 190), (right, 340)):
+      for label, count, y in (('Link', player.link_eat, 825),
+                              ('Virus', player.virus_eat, 855)):
+        shown_label = tr(self.language, label) if self.language != 'en' else label.lower()
+        image = font.render(f'{shown_label}: {count}',
+                            True, py.Color('black'))
+        surface.blit(image, (x, y))
 
   def drawPiece(self, surface, row, col, piece, drawStatus=False):
     if self.view == 'god' or piece.checked or piece.color == self.view:
@@ -427,7 +391,7 @@ class RenderGame(Game):
                         SQ_SIZE, SQ_SIZE), 3, border_radius=8)
 
     if self.displayOption:
-      draw_swap_prompt(surface)
+      draw_swap_prompt(surface, self.language)
 
   def animateMove(self, surface, move, piece, rush=False):
     start_row = BROW[move.start_row] if self.view == 'blue' else move.start_row

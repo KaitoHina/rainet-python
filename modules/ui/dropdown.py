@@ -1,6 +1,7 @@
 """Small pygame dropdown used by the opening menu."""
 
 import pygame as py
+from .text import name_font
 
 
 PANEL = (27, 44, 69)
@@ -86,7 +87,9 @@ class Dropdown:
                  2 if self.open else 1, border_radius=9)
     if not self.options:
       return
-    font = py.font.Font(None, 27)
+    font = (name_font(24) if any(ord(char) > 127 for _, label in self.options
+                                 for char in label)
+            else py.font.Font(None, 27))
     label = next(label for value, label in self.options
                  if value == self.selected)
     image = font.render(_fit_label(label, font, self.rect.width - 62),

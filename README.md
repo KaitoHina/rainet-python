@@ -30,6 +30,8 @@ python Rai-Net.py
 
 直接執行 `Rai-Net.py` 時，主選單可用第一個下拉選單切換通常版 `classic` 與新版 `modern`；檔案開頭的 `GAME_MODE` 只決定首次顯示的版本。第二個下拉選單選 Human、Random 或 Recursion 對手；`rl` 分支有可用模型時也可選 Trained PPO。第三個下拉選單在 Recursion 時選搜尋深度（1–8），在 PPO 時選模型檔；模型較多時可用滑鼠滾輪捲動。Human 與 Random 的第三欄留空。遊戲開始前可在同一畫面選開局棋子與技能，AI 會自行選合法配置。切換版本時保留棋子排列，並記住各版本已選的技能。
 
+主選單底部的「設定／Settings」頁可用「語言／Language」下拉選單切換 English、繁體中文（CHT）或简体中文（CHS）。語言會套用至開局與對局畫面；返回選單或開始新局時會保留，重新啟動程式時預設為 English。
+
 對局中的 AI 顯示名稱為 Random「鳳凰院凶真」、Recursion「超級嗨客」及 Trained PPO「菲利斯喵喵」；下拉選單仍以對手類型標示。
 
 點八個起始格設定棋子：第一次是 Link，第二次是 Virus，再點一次清空；某種棋已選滿四顆時會自動跳過該種類。也可點 b1 上方的「Random Formation」一次產生四 Link、四 Virus 的隨機陣型；藍方開局畫面在 b8 下方。點 g1 上方的「NAME」欄可輸入最多七字的對局顯示名稱，藍方則在 g8 下方輸入；點入欄位後可直接打字，Backspace 刪除，Enter 完成輸入。格下方顯示固定棋盤座標。

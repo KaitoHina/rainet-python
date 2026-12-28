@@ -9,12 +9,13 @@ from .console import print_board
 from .render import RenderGame
 from .human_input import HumanInput
 from .setup import choose_human_opening, wait_for_player
+from .i18n import UISettings
 from .viewport import canvas, logical_pos, present, resize_window
 
 class Main:
   def __init__(self, yellow: object, blue: object,
                view: Literal['god', 'yellow', 'blue']='god', cheat=False,
-               *, setup=False, auto_ai_skills=True) -> None:
+               *, setup=False, auto_ai_skills=True, settings=None) -> None:
     if yellow is None or blue is None or yellow.color == blue.color:
       raise ValueError('Invalid Player, please try again')
 
@@ -22,6 +23,7 @@ class Main:
     self.screen = canvas()
     py.display.set_caption('RaiNet AccessBattlers')
     self.clock = py.time.Clock()
+    self.settings = settings if settings is not None else UISettings()
 
     getcontext().prec = 6
 
@@ -34,7 +36,7 @@ class Main:
         self._return_to_menu = True
         return
 
-    self.game = RenderGame(yellow, blue, view)
+    self.game = RenderGame(yellow, blue, view, language=self.settings.language)
     self.human_input = HumanInput(self.game)
 
     # only do this once, before the while loop
@@ -44,10 +46,11 @@ class Main:
     for player in (yellow, blue):
       if player.isHuman:
         if player is blue and yellow.isHuman:
-          wait_for_player(self.screen, player, self.clock)
+          wait_for_player(self.screen, player, self.clock, settings=self.settings)
         preset = player.selected_skills if not auto_ai_skills else None
         opening = choose_human_opening(
-          self.screen, player, self.clock, initial_skills=preset)
+          self.screen, player, self.clock, initial_skills=preset,
+          settings=self.settings)
         if opening is None:
           return False
         pieces, skills = opening

@@ -9,6 +9,7 @@ from ai.catalog import available_models, make_opponent
 from modules.core.player import Player
 from modules.core.rules import resolve_ruleset
 from .main import Main
+from .i18n import UISettings
 from .setup import choose_human_opening, choose_match_opening, wait_for_player
 from .viewport import canvas
 
@@ -24,7 +25,7 @@ def _compatible_skills(ruleset, selected_skills):
 
 
 def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=4,
-             selected_skills=None, model_path=None):
+             selected_skills=None, model_path=None, language='en'):
   """Keep returning to opening setup after Q, with a new game each time."""
   ruleset = resolve_ruleset(ruleset)
   py.init()
@@ -36,6 +37,7 @@ def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=4,
   preferred_model = Path(model_path) if model_path is not None else None
   preferred_name = 'Yellow'
   preferred_color = 'yellow'
+  settings = UISettings(language)
   error = None
   while True:
     preset_skills = _compatible_skills(ruleset, selected_skills)
@@ -51,7 +53,7 @@ def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=4,
       screen, yellow, clock, initial_skills=preset_skills,
       opponents=options, initial_opponent=preferred_opponent,
       initial_depth=preferred_depth, model_paths=models,
-      initial_color=preferred_color, error=error)
+      initial_color=preferred_color, error=error, settings=settings)
     error = None
     preset_skills = _compatible_skills(ruleset, selected_skills)
     preferred_name = yellow.name
@@ -80,10 +82,10 @@ def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=4,
     if opponent.isHuman:
       if random_pvp:
         opponent.name = 'Player2'
-      wait_for_player(screen, opponent, clock)
+      wait_for_player(screen, opponent, clock, settings=settings)
       opening = choose_human_opening(
         screen, opponent, clock, initial_skills=preset_skills,
-        random_side=random_pvp)
+        random_side=random_pvp, settings=settings)
       if opening is None:
         continue
       pieces, skills = opening
@@ -100,4 +102,4 @@ def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=4,
       opponent.choose_opening(choose_skills=preset_skills is None)
     yellow, blue = ((human, opponent) if human_color == 'yellow' else
                     (opponent, human))
-    Main(yellow, blue, view=human_color).Gback()
+    Main(yellow, blue, view=human_color, settings=settings).Gback()

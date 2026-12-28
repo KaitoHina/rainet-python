@@ -3,6 +3,8 @@
 import pygame as py
 
 from ..core.const import SQ_SIZE
+from .i18n import tr
+from .text import name_font
 
 
 PROMPT_RECT = py.Rect(31 + (8 * SQ_SIZE - 360) // 2,
@@ -25,7 +27,7 @@ def swap_choice_at(pos):
                if option_rect(index).collidepoint(pos)), None)
 
 
-def draw_swap_prompt(surface):
+def draw_swap_prompt(surface, language='en'):
   """Draw a translucent panel over the board with separated choices."""
   panel = py.Surface(PROMPT_RECT.size, py.SRCALPHA)
   py.draw.rect(panel, (18, 29, 45, 202), panel.get_rect(),
@@ -36,7 +38,8 @@ def draw_swap_prompt(surface):
                (12, TITLE_HEIGHT),
                (PROMPT_RECT.width - 12, TITLE_HEIGHT), 2)
 
-  title = py.font.Font(None, 42).render('Swap?', True, (248, 250, 255))
+  title_font = name_font(34) if language != 'en' else py.font.Font(None, 42)
+  title = title_font.render(tr(language, 'Swap?'), True, (248, 250, 255))
   panel.blit(title, title.get_rect(center=(PROMPT_RECT.width // 2,
                                           TITLE_HEIGHT // 2)))
   width = PROMPT_RECT.width // len(OPTIONS)
@@ -46,7 +49,8 @@ def draw_swap_prompt(surface):
       py.draw.line(panel, (235, 242, 250, 145),
                    (x, TITLE_HEIGHT + 10),
                    (x, PROMPT_RECT.height - 10), 2)
-    image = py.font.Font(None, 36).render(label, True, (248, 250, 255))
+    font = name_font(29) if language != 'en' else py.font.Font(None, 36)
+    image = font.render(tr(language, label), True, (248, 250, 255))
     panel.blit(image, image.get_rect(center=(index * width + width // 2,
                                              TITLE_HEIGHT +
                                              (PROMPT_RECT.height - TITLE_HEIGHT) // 2)))
