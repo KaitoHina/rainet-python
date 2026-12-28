@@ -412,11 +412,13 @@ class RenderGame(Game):
         surface.blit(shade, rect.topleft)
         py.draw.rect(surface, (235, 53, 65), rect, 4, border_radius=8)
 
-    if self.useSkill and self.whichSkill == 'za':
+    skill = self.player.skills.get(self.whichSkill) if self.useSkill else None
+    if (self.whichSkill in ('lb', 'vc', 'sb', 'rv', 'za') or
+        (self.whichSkill == 'fw' and skill is not None and skill.used)) and skill:
       for row in self.board.squares:
         for square in row:
           start = (square.row, square.col)
-          if not self.is_skill_legal('za', start):
+          if not self.is_skill_legal(self.whichSkill, start):
             continue
           screen_row = 9-square.row if self.view == 'blue' else square.row
           py.draw.rect(surface, (235, 53, 65),

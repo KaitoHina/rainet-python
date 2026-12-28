@@ -47,7 +47,9 @@ class HumanInput:
       if game.useSkill:
         game.message = {
           'lb': 'Select a ally piece to use LineBoost',
-          'fw': 'Select a square to use FireWall',
+          'fw': ('Click the red FireWall square to cancel it'
+                 if game.player.skills['fw'].used else
+                 'Select a square to use FireWall'),
           'vc': 'Select a enemy piece to check',
           '404': 'Select 2 ally pieces to swap',
           'rv': 'Select an ally piece to place Rabbit Virus',

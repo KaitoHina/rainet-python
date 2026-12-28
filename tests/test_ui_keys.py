@@ -76,6 +76,57 @@ class KeyboardTests(unittest.TestCase):
       py.MOUSEBUTTONDOWN, button=1, pos=SKILLS_BUTTON_RECT.center))
     self.assertFalse(game.controls.skills_expanded)
 
+  def test_skill_targets_highlight_only_legal_squares_in_either_view(self):
+    skills = ('lb', 'fw', 'vc', 'sb', 'rv')
+    game = Main(Player('modern', 'Human', 'yellow', 'llllvvvv', skills),
+                Player('modern', 'Other', 'blue', 'vvvvllll', skills),
+                view='yellow').game
+    surface = py.Surface((750, 890))
+
+    def outlined(skill, row, col, view='yellow'):
+      game.view = view
+      game.useSkill = True
+      game.whichSkill = skill
+      surface.fill((0, 0, 0))
+      game.showMoves(surface)
+      screen_row = 9 - row if view == 'blue' else row
+      return surface.get_at((64 + col * 70, 95 + screen_row * 70))[:3] == (235, 53, 65)
+
+    self.assertTrue(outlined('lb', 8, 0))
+    self.assertFalse(outlined('lb', 1, 0))
+    self.assertTrue(outlined('vc', 1, 0))
+    self.assertFalse(outlined('vc', 8, 0))
+    game.board.squares[1][0].piece.checked = True
+    self.assertFalse(outlined('vc', 1, 0))
+    self.assertTrue(outlined('rv', 8, 0, 'blue'))
+    self.assertFalse(outlined('rv', 1, 0))
+    self.assertFalse(outlined('sb', 8, 0))
+    game.board.squares[8][0].piece.lb = True
+    self.assertTrue(outlined('sb', 8, 0))
+    self.assertFalse(outlined('sb', 8, 1))
+    game.board.squares[1][0].piece.lb = True
+    self.assertTrue(outlined('sb', 1, 0))
+
+  def test_placed_firewall_is_highlighted_and_can_be_cancelled(self):
+    game = self.main.game
+    self.main.human_input.handle_click((670, 558), 'yellow')
+    self.main.human_input.handle_click((64, 620), 'yellow')
+    self.assertTrue(game.board.squares[7][0].has_ally_fw('yellow'))
+    self.main._finish_action()
+    game.next_player()  # Return to yellow after the other player's turn.
+
+    self.main.human_input.handle_click((670, 558), 'yellow')
+    self.assertEqual(game.message, 'Click the red FireWall square to cancel it')
+    surface = py.Surface((750, 890))
+    surface.fill((0, 0, 0))
+    game.showMoves(surface)
+    self.assertEqual(surface.get_at((64, 585))[:3], (235, 53, 65))
+    self.assertEqual(surface.get_at((134, 585))[:3], (0, 0, 0))
+
+    self.main.human_input.handle_click((64, 620), 'yellow')
+    self.assertFalse(game.board.squares[7][0].has_fw())
+    self.assertFalse(game.Yellow.skills['fw'].used)
+
   def test_options_control_actions_and_reset_use_current_controls(self):
     game = self.main.game
     def choose(row):
