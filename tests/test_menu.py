@@ -59,6 +59,10 @@ class MenuTests(unittest.TestCase):
     self.assertEqual(MATCH_NAME_RECT.top, 164)
     self.assertEqual(MATCH_RANDOM_RECT.top, 210)
     self.assertEqual(py.Rect(COLOR_DROPDOWN_RECT).top, 210)
+    self.assertEqual(MATCH_NAME_RECT.left,
+                     py.Rect(COLOR_DROPDOWN_RECT).left)
+    self.assertGreater(MATCH_NAME_RECT.left, 500)
+    self.assertLessEqual(MATCH_NAME_RECT.right, 712)
     for color, random_top in (('yellow', 210), ('blue', 348)):
       cards = tuple(py.Rect(card) for card in slot_rects(color))
       name, random_button, dropdown = match_control_rects(color)
