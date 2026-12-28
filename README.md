@@ -30,7 +30,7 @@ python Rai-Net.py
 
 直接執行 `Rai-Net.py` 時，主選單可用第一個下拉選單切換通常版 `classic` 與新版 `modern`；檔案開頭的 `GAME_MODE` 只決定首次顯示的版本。第二個下拉選單選 Human、Random 或 Recursion 對手；`rl` 分支有可用模型時也可選 Trained PPO。第三個下拉選單在 Recursion 時選搜尋深度（1–8），在 PPO 時選模型檔；模型較多時可用滑鼠滾輪捲動。Human 與 Random 的第三欄留空。遊戲開始前可在同一畫面選開局棋子與技能，AI 會自行選合法配置。切換版本時保留棋子排列，並記住各版本已選的技能。
 
-主選單底部的「設定／Settings」頁可用「語言／Language」下拉選單切換 English、繁體中文（CHT）或简体中文（CHS）。語言會套用至開局與對局畫面；返回選單或開始新局時會保留，重新啟動程式時預設為 English。
+主選單底部的「設定／Settings」頁可切換 English、繁體中文（CHT）或简体中文（CHS）。選擇 Recursion 對手時，此頁也能設定搜尋深度和技能推演範圍：「每一層可使用技能」讓雙方在整棵搜尋樹使用技能；「僅對手下一手可使用技能」讓下一手回應可用技能，之後只推演走棋。前者較慢。Random 與 PPO 暫無其他設定。設定在返回主選單後仍會保留。
 
 對局中的 AI 顯示名稱為 Random「鳳凰院凶真」、Recursion「超級嗨客」及 Trained PPO「菲利斯喵喵」；下拉選單仍以對手類型標示。
 
@@ -45,11 +45,11 @@ python Rai-Net.py
 ```bash
 python -m tools.play --ruleset classic --opponent human
 python -m tools.play --ruleset modern --opponent human
-python -m tools.play --ruleset modern --opponent recursion --depth 2
+python -m tools.play --ruleset modern --opponent recursion --depth 2 --skill-scope all
 python -m tools.play --ruleset modern --skills lb,fw,rv,za,sb --opponent random
 ```
 
-`--opponent human` 是 PvP，`recursion` 或 `random` 是 PvE；`--ruleset`、`--opponent` 與 `--depth` 會預選主選單選項，仍可在畫面切換。未指定時為 `classic` 與 `recursion`。`--skills` 可固定 AI 技能組，並在人類玩家的畫面預選這五張卡；若在選單切到不相容的規則版本，該預設技能組不會套用。
+`--opponent human` 是 PvP，`recursion` 或 `random` 是 PvE；`--ruleset`、`--opponent`、`--depth` 與 `--skill-scope all|reply` 會預選主選單選項，仍可在畫面切換。未指定時為 `classic`、`recursion` 與 `all`。`--skills` 可固定 AI 技能組，並在人類玩家的畫面預選這五張卡；若在選單切到不相容的規則版本，該預設技能組不會套用。
 
 建立玩家時的參數依序為 `ruleset, name, color, pieceInit, selected_skills`；`selected_skills` 可省略，名稱不需要時傳入 `None`。例如：
 
@@ -74,6 +74,8 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m unittest discover -s tests
 | `modern`（Ver 1.32） | 七選五，預設 LB、FW、SB、ZA、404 | 空格或己方棋子所在格 |
 
 滑鼠先點己方棋子，再點目的地移動；點右側技能格，再點目標使用技能。ZA 只需選己方棋子，會自動向前突進最多三格，遇首個敵棋則吃子並停下。RV 對設置方可見，對敵方隱藏。
+
+對局右上角「Options → Model config」會向左展開設定：Recursion 可即時調整深度與技能推演範圍；「Switch model」再展開清單，可在不重開對局的情況下切換 Random、Recursion 或現有的 PPO 模型。棋盤、分數、技能使用狀態與悔棋紀錄會保留；若 PPO 模型的規則或技能組不相容，畫面會顯示原因並維持原對手。此處暫不切換 PvP。Random 與 PPO 的其他設定目前留空。
 
 ### 按鍵操作
 
@@ -101,7 +103,7 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m unittest discover -s tests
 - `modules/core/`：`Game` 管理回合、動作驗證、勝負與 undo；`Board` 管理棋盤、移動、吃子、伺服器及同步的 bit masks；`Move` 保存不可變的座標動作。
 - `modules/skills/`：各技能繼承 `Skill`，各自判斷合法性、套用及 undo。
 - `ai/`：隨機與遞迴搜尋對手、統一的對手建立入口；`ai/models/` 存放本機訓練模型，不納入 Git。
-- `modules/ui/`：pygame 顯示、輸入及遊戲迴圈。
+- `modules/ui/`：pygame 顯示與遊戲迴圈；`opening/` 放開局選單與下拉元件，`battle/` 放對局輸入與控制元件。
 - `tests/`：核心、規則、AI 及介面測試。
 
 人類與 AI 都透過 `Game.apply_move()` 或 `Game.apply_skill()` 提交動作。`Game.observe(color)` 提供隱藏敵方未查明棋子的觀測副本。棋盤以 `Square` 為規則狀態來源，80 格 bit masks 供快速佔用查詢。資料流見 [架構說明](docs/ARCHITECTURE.md)。

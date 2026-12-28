@@ -2,7 +2,7 @@
 
 ## 動作流程
 
-`modules/ui/menu.py` 負責開局主選單和對手建立流程，`modules/ui/main.py` 負責 pygame 對局迴圈，`modules/ui/human_input.py` 將點擊轉成座標動作，`modules/ui/render.py` 負責顯示與動畫。人類和 AI 都透過 `Game` 提交動作：
+`modules/ui/menu.py` 負責開局主選單和對手建立流程，`modules/ui/opening/` 放開局選擇與下拉元件，`modules/ui/main.py` 負責 pygame 對局迴圈，`modules/ui/battle/human_input.py` 將點擊轉成座標動作，`modules/ui/battle/` 也放對局控制元件，`modules/ui/render.py` 負責顯示與動畫。人類和 AI 都透過 `Game` 提交動作：
 
 ```text
 HumanInput / AI policy
