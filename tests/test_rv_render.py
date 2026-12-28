@@ -49,7 +49,7 @@ class RabbitRenderTests(unittest.TestCase):
                        [expected_alpha, expected_alpha])
     for position in ((8, 0), (8, 1)):
       self.assertEqual([layer.get_alpha() for layer in
-                        marker_layers('blue', position)], [255, 255])
+                        marker_layers('blue', position)], [191, 191])
 
   def test_rabbit_frame_is_drawn_over_occupied_square(self):
     game = self.game

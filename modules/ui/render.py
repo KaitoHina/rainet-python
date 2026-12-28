@@ -337,7 +337,7 @@ class RenderGame(Game):
         square = self.board.squares[board_row][col]
         screen_row = 9 - board_row if self.view == 'blue' else board_row
         actual = square.rv is not None and square.rv.color == color
-        alpha = (210 if actual else 65) if self.view in ('god', color) else 255
+        alpha = (210 if actual else 65) if self.view in ('god', color) else 191
         center = (28 + col * SQ_SIZE + SQ_SIZE // 2,
                   95 + screen_row * SQ_SIZE + SQ_SIZE // 2)
         for key in ('rv_frame', 'rv_marker'):

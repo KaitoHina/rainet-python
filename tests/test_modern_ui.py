@@ -378,7 +378,7 @@ def exercise_rv_art_and_red_selection():
   enemy_markers = [image for image in spy.images
                    if image.get_size() == IMAGES['rv_marker'].get_size()]
   assert len(enemy_markers) == 8
-  assert {image.get_alpha() for image in enemy_markers} == {255}
+  assert {image.get_alpha() for image in enemy_markers} == {191}
   game.view = 'yellow'
   game.next_player()  # Return to yellow for the selected-skill border check.
 
