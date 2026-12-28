@@ -4,7 +4,8 @@
 
 - `GzeroDayAttack`／`BzeroDayAttack`：ZA 技能卡。
 - `Gsandbox`／`Bsandbox`：SB 技能卡。
-- `GwormDiffusion`／`BwormDiffusion`：保留原名供核對技能對應。`Grandomverification`／`Brandomverification` 用作 RV 技能卡。
+- `Grandomverification`／`Brandomverification`：RV 黃、藍兔頭技能卡面。`RandomValication-2` 是棋盤候選格的白色兔頭，`RandomValication-3` 是包住兔頭的四角邊框。
+- `GwormDiffusion`／`BwormDiffusion`：保留原名供核對技能對應。
 - `particle_zda`、`particle_rv` 等：特效使用的靜態粒子貼圖，並非完整動畫。
 - `sandboxLock`、`sandboxUnlock2`、`sandboxTag`、`vc_tag`：狀態標記圖；SB 被 RV 驅散後顯示 `sandboxUnlock2`。
 - `contact-sheet.png`：方便檢視上述貼圖的縮圖索引。

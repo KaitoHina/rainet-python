@@ -90,6 +90,9 @@ class RenderGame(Game):
     IMAGES['rv_marker'] = py.transform.smoothscale(
       py.image.load('assets/reference_apk/RandomValication-2.png').convert_alpha(),
       (20, 28))
+    IMAGES['rv_frame'] = py.transform.smoothscale(
+      py.image.load('assets/reference_apk/RandomValication-3.png').convert_alpha(),
+      (68, 68))
 
     # init skills' image
     for player in self.players:
@@ -334,10 +337,13 @@ class RenderGame(Game):
         square = self.board.squares[board_row][col]
         screen_row = 9 - board_row if self.view == 'blue' else board_row
         actual = square.rv is not None and square.rv.color == color
-        alpha = (185 if actual and self.view in ('god', color) else 80)
-        marker = IMAGES['rv_marker'].copy()
-        marker.set_alpha(alpha)
-        surface.blit(marker, (40+col*SQ_SIZE, 100+screen_row*SQ_SIZE))
+        alpha = (210 if actual else 65) if self.view in ('god', color) else 255
+        center = (28 + col * SQ_SIZE + SQ_SIZE // 2,
+                  95 + screen_row * SQ_SIZE + SQ_SIZE // 2)
+        for key in ('rv_frame', 'rv_marker'):
+          marker = IMAGES[key].copy()
+          marker.set_alpha(alpha)
+          surface.blit(marker, marker.get_rect(center=center))
 
   @staticmethod
   def _is_excluded_piece(piece, except_piece, except_pieces):

@@ -25,28 +25,50 @@ class RabbitRenderTests(unittest.TestCase):
       view='yellow')
     self.game.loadImages()
 
-  def test_owner_sees_actual_marker_bright_but_opponent_sees_equal_hints(self):
+  def test_rabbit_head_and_frame_share_center_with_view_specific_opacity(self):
     game = self.game
     self.assertTrue(game.apply_skill('rv', (8, 0)))
     self.assertEqual(len(game.board.rv_candidates['yellow']), 8)
-    white_marker = py.Surface((20, 28), py.SRCALPHA)
-    white_marker.fill((255, 255, 255, 255))
-    IMAGES['rv_marker'] = white_marker
 
-    def marker_brightness(view, position):
+    def marker_layers(view, position):
       game.view = view
-      surface = py.Surface((750, 960))
-      surface.fill((0, 0, 0))
+      surface = MagicMock()
       game._draw_rv_markers(surface)
       row, col = position
       screen_row = 9-row if view == 'blue' else row
-      return surface.get_at((45 + col*SQ_SIZE,
-                             105 + screen_row*SQ_SIZE)).r
+      center = (28 + col*SQ_SIZE + SQ_SIZE//2,
+                95 + screen_row*SQ_SIZE + SQ_SIZE//2)
+      return [call.args[0] for call in surface.blit.call_args_list
+              if call.args[1].center == center]
 
-    self.assertGreater(marker_brightness('yellow', (8, 0)),
-                       marker_brightness('yellow', (8, 1)))
-    self.assertEqual(marker_brightness('blue', (8, 0)),
-                     marker_brightness('blue', (8, 1)))
+    for position, expected_alpha in (((8, 0), 210), ((8, 1), 65)):
+      layers = marker_layers('yellow', position)
+      self.assertEqual([layer.get_size() for layer in layers],
+                       [(68, 68), (20, 28)])
+      self.assertEqual([layer.get_alpha() for layer in layers],
+                       [expected_alpha, expected_alpha])
+    for position in ((8, 0), (8, 1)):
+      self.assertEqual([layer.get_alpha() for layer in
+                        marker_layers('blue', position)], [255, 255])
+
+  def test_rabbit_frame_is_drawn_over_occupied_square(self):
+    game = self.game
+    self.assertTrue(game.apply_skill('rv', (8, 0)))
+    piece = game.board.squares[8][0].piece
+    surface = MagicMock()
+    game.drawSquare(surface)
+    calls = surface.blit.call_args_list
+    center = (28 + SQ_SIZE//2, 95 + 8*SQ_SIZE + SQ_SIZE//2)
+    piece_index = next(index for index, call in enumerate(calls)
+                       if call.args[0] is IMAGES[piece.texture] and
+                       call.args[1].center == center)
+    frame_index = next(index for index, call in enumerate(calls)
+                       if call.args[0].get_size() == (68, 68) and
+                       call.args[1].center == center)
+    self.assertLess(piece_index, frame_index)
+    frame = calls[frame_index].args[0]
+    self.assertGreater(frame.get_at((2, 2)).a, 0)
+    self.assertEqual(frame.get_at((34, 34)).a, 0)
 
   def test_rabbit_unlock_uses_unlock2_icon_without_sandbox(self):
     game = self.game
