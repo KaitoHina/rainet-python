@@ -1,6 +1,7 @@
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
+from modules.AI.BattleArray import battleArraies, random_formation
 from modules.AI.randomAI import RamdomMove, RandomMove
 from modules.AI.random_policy import RandomPolicy
 from modules.AI.recursion import Recursion
@@ -22,6 +23,22 @@ class AiPolicyTests(unittest.TestCase):
     game = Game(Player('classic', None, 'yellow', 'vvvvllll'), Player('classic', None, 'blue', 'llllvvvv'))
     with self.assertRaises(ValueError):
       policy.search_alpha_beta('yellow', game, 1.5, float('-inf'), float('inf'))
+
+  def test_ai_defaults_use_catalog_formation_and_explicit_setup_stays_fixed(self):
+    import random
+
+    expected = random.Random(17).choice(battleArraies)
+    self.assertEqual(random_formation(random.Random(17)), expected)
+    with patch('modules.AI.recursion.random_formation', return_value=expected):
+      search = Recursion('classic', 'Search', 'blue', depth=1)
+    with patch('modules.AI.randomAI.random_formation', return_value=expected):
+      random_ai = RamdomMove('classic', 'Random', 'yellow')
+    self.assertEqual(search.pieceInit, expected)
+    self.assertEqual(random_ai.pieceInit, expected)
+    self.assertEqual(Recursion('classic', None, 'blue', 'vvvvllll', depth=1).pieceInit,
+                     'vvvvllll')
+    self.assertEqual(RamdomMove('classic', None, 'yellow', 'vvvvllll').pieceInit,
+                     'vvvvllll')
 
   def test_ai_players_compose_their_decision_policy(self):
     random_ai = RamdomMove('classic', 'Random', 'yellow', 'vvvvllll')

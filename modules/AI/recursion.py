@@ -1,11 +1,14 @@
 from ..core.player import Player
+from .BattleArray import random_formation
 from .search_policy import SearchPolicy
 
 class Recursion(Player):
   
   def __init__(self, ruleset, name: str | None, color: str,
-               pieceInit: str, selected_skills=None, *, depth: int=7) -> None:
-    super().__init__(ruleset, name, color, pieceInit, selected_skills)
+               pieceInit: str | None=None, selected_skills=None, *, depth: int=7) -> None:
+    super().__init__(ruleset, name, color,
+                     random_formation() if pieceInit is None else pieceInit,
+                     selected_skills)
     self.isHuman = False
     self.policy = SearchPolicy(depth)
 
