@@ -55,9 +55,9 @@ START_RECT = (267, 718, 216, 60)
 BACK_RECT = py.Rect(38, 782, 130, 44)
 MENU_START_RECT = (267, 778, 216, 48)
 GAME_MODE_DROPDOWN_RECT = (38, 652, 674, 42)
-MATCH_NAME_RECT = py.Rect(498, 84, 160, 40)
-MATCH_RANDOM_RECT = py.Rect(98, 130, 120, 40)
-COLOR_DROPDOWN_RECT = (498, 130, 160, 38)
+MATCH_NAME_RECT = py.Rect(498, 164, 160, 40)
+MATCH_RANDOM_RECT = py.Rect(98, 210, 120, 40)
+COLOR_DROPDOWN_RECT = (498, 210, 160, 38)
 COLOR_OPTIONS = (('yellow', 'Yellow'), ('blue', 'Blue'),
                  ('random', 'Random'))
 OPPONENT_DROPDOWN_RECT = (38, 724, 326, 40)
@@ -76,6 +76,14 @@ SKILL_LABELS = {
   'rv': ('RV', 'Rabbit trap'), 'za': ('ZA', 'Rush forward'),
   'sb': ('SB', 'Lock a piece'),
 }
+
+
+def match_control_rects(color):
+  """Place opening controls beside the middle files without covering cards."""
+  offset = 138 if color == 'blue' else 0
+  return (MATCH_NAME_RECT.move(0, offset),
+          MATCH_RANDOM_RECT.move(0, offset),
+          py.Rect(COLOR_DROPDOWN_RECT).move(0, offset))
 
 
 class OpeningSelection:
@@ -214,12 +222,13 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
           f'VIRUS  {selection.pieces.count("v")}/4',
           (375, 142), 28)
 
-  button = MATCH_RANDOM_RECT if color_menu else random_rect(player.color)
+  match_name, match_random, _ = match_control_rects(layout_color)
+  button = match_random if color_menu else random_rect(player.color)
   py.draw.rect(screen, PANEL, button, border_radius=10)
   py.draw.rect(screen, LINK, button, 2, border_radius=10)
   _label(screen, 'Random', button.center, 26)
 
-  field = MATCH_NAME_RECT if color_menu else name_rect(player.color)
+  field = match_name if color_menu else name_rect(player.color)
   _label(screen, 'NAME', (field.centerx, field.top - 10), 18, MUTED)
   py.draw.rect(screen, PANEL, field, border_radius=10)
   py.draw.rect(screen, LINK if selection.name_focused else MUTED,
@@ -393,8 +402,9 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
   if not opponents:
     raise ValueError('The menu needs at least one opponent')
   selection = OpeningSelection(player.ruleset, initial_skills, player.name)
-  color_menu = Dropdown(COLOR_DROPDOWN_RECT, COLOR_OPTIONS, initial_color,
-                        open_down=True)
+  layout_color = initial_color if initial_color != 'random' else player.color
+  color_menu = Dropdown(match_control_rects(layout_color)[2], COLOR_OPTIONS,
+                        initial_color, open_down=True)
   mode_menu = Dropdown(GAME_MODE_DROPDOWN_RECT,
                        tuple(GAME_MODE_LABELS.items()), selection.ruleset.name)
   opponent_menu = Dropdown(OPPONENT_DROPDOWN_RECT,
@@ -481,7 +491,10 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
         continue
       if page != 'play':
         continue
-      if selection.name_focused and not MATCH_NAME_RECT.collidepoint(pos):
+      layout_color = (color_menu.selected if color_menu.selected != 'random'
+                      else player.color)
+      match_name, match_random, _ = match_control_rects(layout_color)
+      if selection.name_focused and not match_name.collidepoint(pos):
         selection.focus_name(False)
       menus = (mode_menu, opponent_menu, setting_menu, color_menu)
       opened = next((menu for menu in menus if menu.open), None)
@@ -497,6 +510,9 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
             if selection.name == previous.title():
               selection.name = (opened.selected.title()
                                 if opened.selected != 'random' else 'Player')
+            layout_color = (opened.selected if opened.selected != 'random'
+                            else player.color)
+            color_menu.rect = match_control_rects(layout_color)[2]
           elif opponent_menu.selected == 'recursion':
             depth = opened.selected
           elif opponent_menu.selected == 'model':
@@ -505,14 +521,12 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
         continue
       if any(menu.click(pos) for menu in menus):
         continue
-      if MATCH_NAME_RECT.collidepoint(pos):
+      if match_name.collidepoint(pos):
         selection.focus_name(True)
         continue
-      if MATCH_RANDOM_RECT.collidepoint(pos):
+      if match_random.collidepoint(pos):
         selection.randomize_pieces()
         continue
-      layout_color = (color_menu.selected if color_menu.selected != 'random'
-                      else player.color)
       for index, coords in enumerate(slot_rects(layout_color)):
         if py.Rect(coords).collidepoint(pos):
           selection.click_piece(index)

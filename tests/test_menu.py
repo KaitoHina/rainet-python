@@ -27,7 +27,8 @@ from modules.ui.setup import (BACK_RECT, COLOR_DROPDOWN_RECT,
                               OPPONENT_DROPDOWN_RECT, SETTING_DROPDOWN_RECT,
                               OpeningSelection, SKILL_RECTS,
                               choose_human_opening, choose_match_opening,
-                              name_rect, random_rect, slot_rects)
+                              match_control_rects, name_rect, random_rect,
+                              slot_rects)
 
 
 def dropdown_clicks(rect, row, visible):
@@ -50,15 +51,22 @@ class MenuTests(unittest.TestCase):
     self.assertNotEqual(surface.get_at((WIDTH - 11, 37))[:3], untouched)
     self.assertEqual(surface.get_at((WIDTH, 37))[:3], untouched)
 
-  def test_match_controls_clear_first_row_after_moving_down(self):
-    first_row = tuple(py.Rect(card) for card in slot_rects('blue')
-                      if card[1] == 174)
-    self.assertEqual(MATCH_NAME_RECT.top, 84)
-    self.assertEqual(MATCH_RANDOM_RECT.top, 130)
-    self.assertEqual(py.Rect(COLOR_DROPDOWN_RECT).top, 130)
-    for rect in (MATCH_NAME_RECT, MATCH_RANDOM_RECT,
-                 py.Rect(COLOR_DROPDOWN_RECT)):
-      self.assertTrue(all(not rect.colliderect(card) for card in first_row))
+  def test_match_controls_move_down_without_covering_either_formation(self):
+    self.assertEqual(MATCH_NAME_RECT.top, 164)
+    self.assertEqual(MATCH_RANDOM_RECT.top, 210)
+    self.assertEqual(py.Rect(COLOR_DROPDOWN_RECT).top, 210)
+    for color, random_top in (('yellow', 210), ('blue', 348)):
+      cards = tuple(py.Rect(card) for card in slot_rects(color))
+      name, random_button, dropdown = match_control_rects(color)
+      self.assertEqual(random_button.top, random_top)
+      self.assertEqual(dropdown.top, random_top)
+      self.assertEqual(name.bottom + 6, dropdown.top)
+      if color == 'blue':
+        self.assertGreater(name.top - 10,
+                           max(card.bottom + 20 for card in cards
+                               if card.top == 174))
+      for rect in (name, random_button, dropdown):
+        self.assertTrue(all(not rect.colliderect(card) for card in cards))
 
   def test_second_player_back_returns_to_main_menu(self):
     py.init()
@@ -280,6 +288,32 @@ class MenuTests(unittest.TestCase):
         screen, Player('classic', 'Yellow', 'yellow'))
     self.assertEqual(result, ('llllvvvv', CLASSIC.available_skills,
                               'recursion', 4, CLASSIC, 'blue'))
+
+  def test_name_and_random_controls_follow_blue_color_selection(self):
+    py.init()
+    screen = py.display.set_mode((750, 890))
+    player = Player('classic', 'Yellow', 'yellow')
+    color = Dropdown(COLOR_DROPDOWN_RECT,
+                     (('yellow', 'Yellow'), ('blue', 'Blue'),
+                      ('random', 'Random')), 'yellow', open_down=True)
+    blue_name, blue_random, _ = match_control_rects('blue')
+    clicks = [py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                             pos=color.rect.center),
+              py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                             pos=color._row_rect(1).center),
+              py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                             pos=blue_name.center),
+              py.event.Event(py.TEXTINPUT, text='Daru'),
+              py.event.Event(py.KEYDOWN, key=py.K_RETURN),
+              py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                             pos=blue_random.center),
+              py.event.Event(py.KEYDOWN, key=py.K_RETURN)]
+    with patch('modules.ui.setup.random.sample', return_value=(0, 2, 4, 6)), \
+         patch('pygame.event.get', side_effect=[clicks, [py.event.Event(py.QUIT)]]):
+      result = choose_match_opening(screen, player)
+    self.assertEqual(player.name, 'Daru')
+    self.assertEqual(result[0], 'lvlvlvlv')
+    self.assertEqual(result[-1], 'blue')
 
   def test_blue_or_random_color_places_human_on_selected_side(self):
     for choice in ('blue', 'random'):
