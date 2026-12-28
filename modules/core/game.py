@@ -145,6 +145,7 @@ class Game:
     skill = self.player.skills.get(which)
     if skill is None:
       return False
+    removing_firewall = which == 'fw' and skill.used
     if not skill.use(self, target0, target1, swap):
       return False
 
@@ -152,7 +153,9 @@ class Game:
       targets = skill.log[-1].move.row_col_label
     else:
       targets = str(target0) if target1 is None else f'{target0} and {target1}'
-    self.message = f'{self.player.name} Used: {which} in {targets}'
+    self.message = (f'{self.player.name} Removed: fw at {targets}'
+                    if removing_firewall else
+                    f'{self.player.name} Used: {which} in {targets}')
     self.gamelog[self.turn] = which
     self.next_player()
     return True

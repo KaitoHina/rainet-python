@@ -119,7 +119,7 @@ class KeyboardTests(unittest.TestCase):
     game.next_player()  # Return to yellow after the other player's turn.
 
     self.main.human_input.handle_click((670, 558), 'yellow')
-    self.assertEqual(game.message, 'Click the red FireWall square to cancel it')
+    self.assertEqual(game.message, 'Click the red FireWall square to remove it')
     surface = py.Surface((750, 890))
     surface.fill((0, 0, 0))
     game.showMoves(surface)
@@ -129,6 +129,7 @@ class KeyboardTests(unittest.TestCase):
     self.main.human_input.handle_click((64, 620), 'yellow')
     self.assertFalse(game.board.squares[7][0].has_fw())
     self.assertFalse(game.Yellow.skills['fw'].used)
+    self.assertEqual(game.message, 'Human Removed: fw at (7, 0)')
 
   def test_options_control_actions_and_reset_use_current_controls(self):
     game = self.main.game

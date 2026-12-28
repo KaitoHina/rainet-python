@@ -59,6 +59,16 @@ class LanguageTests(unittest.TestCase):
         self.assertIn(tr(language, 'wins'),
                       game_message(language, 'Daru wins'))
 
+  def test_firewall_removal_has_distinct_chinese_message(self):
+    self.assertEqual(tr('cht', 'Click the red FireWall square to remove it'),
+                     '點擊紅框防火牆格以撤回放置')
+    self.assertEqual(game_message('cht', 'Yellow Removed: fw at (2, 1)'),
+                     'Yellow 撤回放置於 (2, 1) 的 fw')
+    self.assertEqual(game_message('chs', 'Yellow Removed: fw at (2, 1)'),
+                     'Yellow 撤回放置于 (2, 1) 的 fw')
+    self.assertEqual(game_message('cht', 'Yellow Used: fw in (2, 1)'),
+                     'Yellow 使用：fw 於 (2, 1)')
+
   def test_recursion_skill_scope_can_be_selected_in_settings_page(self):
     py.init()
     screen = py.display.set_mode((750, 890))

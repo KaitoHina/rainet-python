@@ -53,7 +53,7 @@ STRINGS = {
     'Moved': '移動', 'Used': '使用', 'Undo move': '撤銷移動',
     'undo': '撤銷', 'cancel to use': '取消使用',
     'Select a ally piece to use LineBoost': '選擇己方棋子使用 LB',
-    'Click the red FireWall square to cancel it': '點擊紅框防火牆格以取消',
+    'Click the red FireWall square to remove it': '點擊紅框防火牆格以撤回放置',
     'Select a square to use FireWall': '選擇格子放置 FW',
     'Select a enemy piece to check': '選擇敵方棋子查驗',
     'Select 2 ally pieces to swap': '選擇兩枚己方棋子洗牌',
@@ -97,7 +97,7 @@ STRINGS = {
     'Moved': '移动', 'Used': '使用', 'Undo move': '撤销移动',
     'undo': '撤销', 'cancel to use': '取消使用',
     'Select a ally piece to use LineBoost': '选择己方棋子使用 LB',
-    'Click the red FireWall square to cancel it': '点击红框防火墙格以取消',
+    'Click the red FireWall square to remove it': '点击红框防火墙格以撤回放置',
     'Select a square to use FireWall': '选择格子放置 FW',
     'Select a enemy piece to check': '选择敌方棋子查验',
     'Select 2 ally pieces to swap': '选择两枚己方棋子洗牌',
@@ -118,6 +118,10 @@ def game_message(language, message):
   """Translate legacy core action notices only at the UI boundary."""
   if language == 'en' or not message:
     return message
+  match = re.fullmatch(r'(.+?) Removed: fw at (\(\d+, \d+\))', message)
+  if match:
+    place = '於' if language == 'cht' else '于'
+    return f'{match[1]} 撤回放置{place} {match[2]} 的 fw'
   match = re.fullmatch(r'(.+?) (Moved|Used): (.+)', message)
   if match:
     name, verb, detail = match.groups()

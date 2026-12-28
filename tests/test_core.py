@@ -145,8 +145,10 @@ class CoreTests(unittest.TestCase):
   def test_firewall_toggle_and_undo(self):
     game = Game(Player('classic', None, 'yellow', 'vvvvllll'), Player('classic', None, 'blue', 'vvvvllll'))
     self.assertTrue(game.apply_skill('fw', (5, 0)))
+    self.assertEqual(game.message, 'yellow Used: fw in (5, 0)')
     self.assertTrue(game.apply_skill('lb', (1, 0)))
     self.assertTrue(game.apply_skill('fw', (5, 0)))
+    self.assertEqual(game.message, 'yellow Removed: fw at (5, 0)')
     self.assertIsNone(game.board.squares[5][0].fw)
     game.undo()
     self.assertTrue(game.Yellow.skills['fw'].used)
