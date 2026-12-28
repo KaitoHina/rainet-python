@@ -28,7 +28,7 @@ def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=4,
   ruleset = resolve_ruleset(ruleset)
   py.init()
   screen = canvas()
-  py.display.set_caption('Rai-Net')
+  py.display.set_caption('RaiNet AccessBattlers')
   clock = py.time.Clock()
   preferred_opponent = initial_opponent
   preferred_depth = depth

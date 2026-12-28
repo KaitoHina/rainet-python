@@ -26,19 +26,19 @@ def slot_rects(color):
   """Place opening cards on their actual board files and ranks."""
   positions = POS_INIT[color]
   top_row = min(row for row, _ in positions)
-  return tuple((38 + col * 84, 205 + (row - top_row) * 95, 72, 80)
+  return tuple((38 + col * 84, 174 + (row - top_row) * 95, 72, 80)
                for row, col in positions)
 
 
 SLOT_RECTS = slot_rects('yellow')
 SKILL_RECTS = tuple((38 + index % 4 * 174,
-                     470 + index // 4 * 112, 152, 92)
+                     426 + index // 4 * 102, 152, 92)
                     for index in range(7))
-START_RECT = (267, 818, 216, 66)
-MENU_START_RECT = (267, 861, 216, 58)
-GAME_MODE_DROPDOWN_RECT = (38, 729, 674, 46)
-OPPONENT_DROPDOWN_RECT = (38, 804, 326, 44)
-SETTING_DROPDOWN_RECT = (386, 804, 326, 44)
+START_RECT = (267, 718, 216, 60)
+MENU_START_RECT = (267, 809, 216, 52)
+GAME_MODE_DROPDOWN_RECT = (38, 676, 674, 42)
+OPPONENT_DROPDOWN_RECT = (38, 752, 326, 40)
+SETTING_DROPDOWN_RECT = (386, 752, 326, 40)
 GAME_MODE_LABELS = {
   'classic': 'Classic (four fixed skills)',
   'modern': 'Modern (choose five of seven)',
@@ -126,14 +126,14 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
           setting_menu=None, error=None):
   screen.fill(BACKGROUND)
   accent = (248, 208, 88) if player.color == 'yellow' else LINK
-  _label(screen, 'RAI-NET  /  OPENING SETUP', (375, 45), 41)
+  _label(screen, 'RaiNet AccessBattlers', (375, 34), 41)
   _label(screen, f'{player.name}  ·  {player.color.upper()}  ·  '
-          f'{selection.ruleset.name.upper()}', (375, 96), 27, accent)
+          f'{selection.ruleset.name.upper()}', (375, 74), 27, accent)
   _label(screen, 'Click a square: Link  >  Virus  >  empty',
-          (375, 139), 26, MUTED)
+          (375, 108), 26, MUTED)
   _label(screen, f'LINK  {selection.pieces.count("l")}/4     '
           f'VIRUS  {selection.pieces.count("v")}/4',
-          (375, 173), 28)
+          (375, 142), 28)
 
   for index, coords in enumerate(slot_rects(player.color)):
     rect = py.Rect(coords)
@@ -149,13 +149,13 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
 
   count = selection.ruleset.selected_count
   _label(screen, f'SKILLS  {len(selection.skills)}/{count}',
-          (375, 433), 30)
+          (375, 394), 30)
   if selection.ruleset.name == 'classic':
     _label(screen, 'Classic uses all four skills',
-           (375, 689 if opponent_menu else 731), 25, MUTED)
+           (375, 638 if opponent_menu else 663), 25, MUTED)
   else:
     _label(screen, 'Click to choose or remove; selection order sets the sidebar',
-            (375, 689 if opponent_menu else 731), 24, MUTED)
+            (375, 638 if opponent_menu else 663), 24, MUTED)
   for index, name in enumerate(selection.ruleset.available_skills):
     rect = py.Rect(SKILL_RECTS[index])
     chosen = name in selection.skills
@@ -172,15 +172,15 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
               (rect.right - 15, rect.top + 14), 20, RED)
 
   if opponent_menu is not None:
-    _label(screen, 'GAME MODE', (375, 711), 23, MUTED)
-    _label(screen, 'OPPONENT', (201, 790), 23, MUTED)
+    _label(screen, 'GAME MODE', (375, 661), 23, MUTED)
+    _label(screen, 'OPPONENT', (201, 739), 23, MUTED)
     if opponent_menu.selected == 'recursion':
       setting_label = 'SEARCH DEPTH'
     elif opponent_menu.selected == 'model':
       setting_label = f'PPO MODEL  ·  {len(setting_menu.options)} available'
     else:
       setting_label = 'SETTING'
-    _label(screen, setting_label, (549, 790), 23, MUTED)
+    _label(screen, setting_label, (549, 739), 23, MUTED)
     start_rect = MENU_START_RECT
     footer = 'Enter starts  ·  Esc quits  ·  Q returns here during play'
   else:
@@ -193,7 +193,7 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
                start_rect, border_radius=12)
   _label(screen, 'START GAME' if can_start else 'FINISH SETUP',
           py.Rect(start_rect).center, 31)
-  _label(screen, error or footer, (375, 941 if opponent_menu else 925),
+  _label(screen, error or footer, (375, 877 if opponent_menu else 848),
           21 if opponent_menu else 24, RED if error else MUTED)
   if opponent_menu is not None:
     mode_menu.draw(screen)

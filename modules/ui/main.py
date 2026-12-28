@@ -20,7 +20,7 @@ class Main:
 
     py.init()
     self.screen = canvas()
-    py.display.set_caption('Rai-Net')
+    py.display.set_caption('RaiNet AccessBattlers')
     self.clock = py.time.Clock()
 
     getcontext().prec = 6

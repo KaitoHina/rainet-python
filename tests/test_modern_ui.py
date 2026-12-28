@@ -63,8 +63,8 @@ def exercise_opening_setup():
   assert state.ready
   assert state.result() == ('llllvvvv', ('lb', 'fw', 'sb', 'za', '404'))
 
-  assert [rect[1] for rect in SLOT_RECTS] == [300, 300, 300, 205, 205, 300, 300, 300]
-  assert [rect[1] for rect in slot_rects('blue')] == [205, 205, 205, 300, 300, 205, 205, 205]
+  assert [rect[1] for rect in SLOT_RECTS] == [269, 269, 269, 174, 174, 269, 269, 269]
+  assert [rect[1] for rect in slot_rects('blue')] == [174, 174, 174, 269, 269, 174, 174, 174]
   assert [rect[0] for rect in SLOT_RECTS] == [38 + index * 84 for index in range(8)]
   assert all(not py.Rect(slot).colliderect(py.Rect(skill))
              for color in ('yellow', 'blue')
