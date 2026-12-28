@@ -8,6 +8,7 @@ from ..core.const import COL2FILE, POS_INIT, ROW2RANK
 from ..core.rules import resolve_ruleset
 from .dropdown import Dropdown
 from .skill_art import skill_art_path
+from .viewport import logical_pos, present
 
 
 BACKGROUND = (14, 25, 45)
@@ -180,7 +181,7 @@ def _draw(screen, player, selection, *, opponent_menu=None,
   if opponent_menu is not None:
     opponent_menu.draw(screen)
     setting_menu.draw(screen)
-  py.display.flip()
+  present(screen)
 
 
 def choose_human_opening(screen, player, clock=None, *,
@@ -200,17 +201,20 @@ def choose_human_opening(screen, player, clock=None, *,
           return selection.result()
       if event.type != py.MOUSEBUTTONDOWN or event.button != 1:
         continue
+      pos = logical_pos(event.pos, screen)
+      if pos is None:
+        continue
       for index, coords in enumerate(slot_rects(player.color)):
-        if py.Rect(coords).collidepoint(event.pos):
+        if py.Rect(coords).collidepoint(pos):
           selection.click_piece(index)
           break
       else:
         for index, name in enumerate(selection.ruleset.available_skills):
-          if py.Rect(SKILL_RECTS[index]).collidepoint(event.pos):
+          if py.Rect(SKILL_RECTS[index]).collidepoint(pos):
             selection.click_skill(name)
             break
         else:
-          if py.Rect(START_RECT).collidepoint(event.pos) and selection.ready:
+          if py.Rect(START_RECT).collidepoint(pos) and selection.ready:
             return selection.result()
     clock.tick(30)
 
@@ -223,14 +227,15 @@ def wait_for_player(screen, player, clock=None):
     _label(screen, f'PASS TO {player.name.upper()}', (375, 405), 43)
     _label(screen, 'Press Enter or click when ready',
             (375, 470), 28, MUTED)
-    py.display.flip()
+    present(screen)
     for event in py.event.get():
       if event.type == py.QUIT or (event.type == py.KEYDOWN and
                                    event.key == py.K_ESCAPE):
         py.quit()
         raise SystemExit
-      if (event.type == py.MOUSEBUTTONDOWN or
-          event.type == py.KEYDOWN and event.key == py.K_RETURN):
+      if ((event.type == py.MOUSEBUTTONDOWN and
+           logical_pos(event.pos, screen) is not None) or
+          (event.type == py.KEYDOWN and event.key == py.K_RETURN)):
         return
     clock.tick(30)
 
@@ -292,16 +297,19 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
         continue
       if event.type != py.MOUSEBUTTONDOWN or event.button != 1:
         continue
+      pos = logical_pos(event.pos, screen)
+      if pos is None:
+        continue
       had_popup = opponent_menu.open or setting_menu.open
       previous_opponent = opponent_menu.selected
-      if opponent_menu.click(event.pos):
+      if opponent_menu.click(pos):
         setting_menu.open = False
         if opponent_menu.selected != previous_opponent:
           update_setting()
           error = None
         continue
       previous_setting = setting_menu.selected
-      if setting_menu.click(event.pos):
+      if setting_menu.click(pos):
         opponent_menu.open = False
         if setting_menu.selected != previous_setting:
           if opponent_menu.selected == 'recursion':
@@ -313,16 +321,16 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
       if had_popup:
         continue
       for index, coords in enumerate(slot_rects(player.color)):
-        if py.Rect(coords).collidepoint(event.pos):
+        if py.Rect(coords).collidepoint(pos):
           selection.click_piece(index)
           break
       else:
         for index, name in enumerate(selection.ruleset.available_skills):
-          if py.Rect(SKILL_RECTS[index]).collidepoint(event.pos):
+          if py.Rect(SKILL_RECTS[index]).collidepoint(pos):
             selection.click_skill(name)
             break
         else:
-          if (py.Rect(MENU_START_RECT).collidepoint(event.pos) and
+          if (py.Rect(MENU_START_RECT).collidepoint(pos) and
               selection.ready and
               (opponent_menu.selected != 'model' or setting_menu.selected is not None)):
             return *selection.result(), opponent_menu.selected, setting_menu.selected

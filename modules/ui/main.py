@@ -9,6 +9,7 @@ from .console import print_board
 from .render import RenderGame
 from .human_input import HumanInput
 from .setup import choose_human_opening, wait_for_player
+from .viewport import canvas, logical_pos, present
 
 class Main:
   def __init__(self, yellow: object, blue: object,
@@ -18,7 +19,7 @@ class Main:
       raise ValueError('Invalid Player, please try again')
 
     py.init()
-    self.screen = py.display.set_mode((750, 960), RESIZABLE)
+    self.screen = canvas()
     py.display.set_caption('Rai-Net')
     self.clock = py.time.Clock()
 
@@ -74,14 +75,16 @@ class Main:
         game.message = winner + ' wins'
         game.gameOver = True
       self.clock.tick(MAX_FPS)
-      py.display.flip()
+      present(self.screen)
 
   def _handle_event(self, event):
     if event.type == py.QUIT:
       py.quit()
       sys.exit()
     if event.type == py.MOUSEBUTTONDOWN:
-      self.human_input.handle_click(event.pos, self.view)
+      pos = logical_pos(event.pos, self.screen)
+      if pos is not None:
+        self.human_input.handle_click(pos, self.view)
     elif event.type == py.KEYDOWN:
       return self._handle_key(event.key)
     return False

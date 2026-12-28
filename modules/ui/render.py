@@ -11,6 +11,7 @@ from ..core.piece import Unknown
 from .clicker import Clicker
 from .skill_slots import skill_slots
 from .skill_art import skill_art_path
+from .viewport import present
 
 
 class RenderGame(Game):
@@ -456,7 +457,7 @@ class RenderGame(Game):
         py.draw.circle(glow, (255, 197, 53, 88), center, 37, 5)
         surface.blit(glow, (0, 0))
       self.drawText(surface, self.message)
-      py.display.flip()
+      present(surface)
       clock.tick(60)
 
   def animate404(self, surface, first, second, piece0, piece1, swap,
@@ -519,7 +520,7 @@ class RenderGame(Game):
                      shown1 if frame < 0 and shown1 is not None else piece1,
                      drawStatus=True)
       self.drawText(surface, self.message)
-      py.display.flip()
+      present(surface)
       clock.tick(60)
 
   @staticmethod

@@ -9,6 +9,7 @@ from modules.core.player import Player
 from modules.core.rules import resolve_ruleset
 from .main import Main
 from .setup import choose_human_opening, choose_match_opening, wait_for_player
+from .viewport import canvas
 
 
 def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=4,
@@ -16,7 +17,7 @@ def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=4,
   """Keep returning to opening setup after Q, with a new game each time."""
   ruleset = resolve_ruleset(ruleset)
   py.init()
-  screen = py.display.set_mode((750, 960), py.RESIZABLE)
+  screen = canvas()
   py.display.set_caption('Rai-Net')
   clock = py.time.Clock()
   preferred_opponent = initial_opponent
@@ -24,7 +25,6 @@ def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=4,
   preferred_model = Path(model_path) if model_path is not None else None
   error = None
   while True:
-    screen = py.display.get_surface()
     models = available_models()
     if preferred_model is not None:
       models = (preferred_model,) + tuple(

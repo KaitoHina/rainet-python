@@ -63,6 +63,7 @@ class RenderTests(unittest.TestCase):
         with (patch.object(game, 'DrawGameState'),
               patch.object(game, 'drawPiece') as draw_piece,
               patch.object(game, 'drawText'),
+              patch.object(render, 'present'),
               patch.object(render, 'py', pygame_stub)):
           game.animate404(object(), *game.skill_404_animation)
 
