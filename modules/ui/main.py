@@ -70,10 +70,11 @@ class Main:
 
       game.DrawGameState(self.screen)
       game.drawText(self.screen, game.message)
-      winner = game.check_game_over()
-      if winner is not None:
-        game.message = winner + ' wins'
-        game.gameOver = True
+      if not game.gameOver:
+        winner = game.check_game_over()
+        if winner is not None:
+          game.message = winner + ' wins'
+          game.gameOver = True
       self.clock.tick(MAX_FPS)
       present(self.screen)
 
@@ -86,9 +87,30 @@ class Main:
     if event.type == py.MOUSEBUTTONDOWN:
       pos = logical_pos(event.pos, self.screen)
       if pos is not None:
+        action = self.game.controls.click(pos)
+        if action is not None:
+          return self._handle_control_action(action)
+        if pos[0] >= 615 and not self.game.controls.skills_expanded:
+          return False
         self.human_input.handle_click(pos, self.view)
     elif event.type == py.KEYDOWN:
       return self._handle_key(event.key)
+    return False
+
+  def _handle_control_action(self, action):
+    if action == 'menu':
+      return self._handle_key(py.K_q)
+    if action == 'view':
+      return self._handle_key(py.K_v)
+    if action == 'cheat':
+      return self._handle_key(py.K_c)
+    if action == 'give_up' and not self.game.gameOver:
+      humans = [player for player in self.game.players if player.isHuman]
+      resigning = humans[0] if len(humans) == 1 else self.game.player
+      winner = next(player for player in self.game.players if player is not resigning)
+      self.game.gameOver = True
+      self.game.message = f'{winner.name} wins ({resigning.name} gave up)'
+      self._clear_board_selection()
     return False
 
   def _handle_key(self, key):

@@ -9,6 +9,7 @@ from ..core.const import *
 from ..core.game import Game
 from ..core.piece import Unknown
 from .clicker import Clicker
+from .battle_controls import BattleControls
 from .skill_slots import skill_slots
 from .skill_art import skill_art_path
 from .text import name_font, score_name_font
@@ -37,6 +38,7 @@ class RenderGame(Game):
     super().__init__(yellow, blue)
     self.view = view
     self.clicker = Clicker()
+    self.controls = BattleControls()
     self.animate = False
     self.displayOption = False
     self.move = None
@@ -153,7 +155,8 @@ class RenderGame(Game):
     return icon
 
   def drawText(self, surface, text:str):
-    panel_width = max(1, min(WIDTH - 20, surface.get_width() - 20))
+    # Leave the top-right Options button visible beside the notification.
+    panel_width = max(1, min(626, surface.get_width() - 20))
     panel = py.Surface((panel_width, 58), py.SRCALPHA)
     panel.fill((13, 24, 47, 215))
     py.draw.rect(panel, (244, 193, 72), panel.get_rect(), 2,
@@ -181,8 +184,10 @@ class RenderGame(Game):
     self.drawBoard(surface)
     self.drawGameInfo(surface, self.Yellow, self.Blue)
     self.drawSquare(surface, exceptPiece, Srow, Scol, exceptPieces)
-    self.drawSkills(surface, self.Yellow, self.Blue)
+    if self.controls.skills_expanded:
+      self.drawSkills(surface, self.Yellow, self.Blue)
     self.showMoves(surface)
+    self.controls.draw(surface, cheat=self.view == 'god', view=self.view)
 
   def drawBoard(self, surface):
     surface.blit(IMAGES['BG'], (0, 0))

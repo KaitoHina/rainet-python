@@ -12,10 +12,14 @@ import pygame as py
 from modules.core.move import Move
 from modules.core.player import Player
 from modules.ui.main import Main
+from modules.ui.battle_controls import (OPTIONS_BUTTON_RECT,
+                                        OPTIONS_PANEL_RECT, SKILLS_BUTTON_RECT)
 
 
 class KeyboardTests(unittest.TestCase):
   def setUp(self):
+    py.init()
+    py.display.set_mode((750, 890))
     self.main = Main(Player('classic', 'Human', 'yellow', 'vvvvllll'),
                      Player('classic', 'Other', 'blue', 'vvvvllll'),
                      view='yellow')
@@ -51,6 +55,42 @@ class KeyboardTests(unittest.TestCase):
     self.assertEqual(game.turn, 1)
     self.assertIsNotNone(game.board.squares[8][0].piece)
 
+  def test_skills_panel_starts_hidden_and_toggles_from_bottom_button(self):
+    game = self.main.game
+    with patch.object(game, 'drawSkills') as draw_skills:
+      game.DrawGameState(self.main.screen)
+      draw_skills.assert_not_called()
+      self.main._handle_event(py.event.Event(
+        py.MOUSEBUTTONDOWN, button=1, pos=SKILLS_BUTTON_RECT.center))
+      game.DrawGameState(self.main.screen)
+      draw_skills.assert_called_once()
+    self.assertTrue(game.controls.skills_expanded)
+    self.main._handle_event(py.event.Event(
+      py.MOUSEBUTTONDOWN, button=1, pos=SKILLS_BUTTON_RECT.center))
+    self.assertFalse(game.controls.skills_expanded)
+
+  def test_options_control_actions_and_reset_use_current_controls(self):
+    game = self.main.game
+    def choose(row):
+      self.main._handle_event(py.event.Event(
+        py.MOUSEBUTTONDOWN, button=1, pos=OPTIONS_BUTTON_RECT.center))
+      self.main._handle_event(py.event.Event(
+        py.MOUSEBUTTONDOWN, button=1,
+        pos=(OPTIONS_PANEL_RECT.centerx, OPTIONS_PANEL_RECT.top + 21 + 42 * row)))
+
+    choose(1)
+    self.assertEqual(game.view, 'blue')
+    choose(3)
+    self.assertTrue(self.main.cheat)
+    self.assertEqual(game.view, 'god')
+    choose(2)
+    self.assertTrue(game.gameOver)
+    self.assertIn('gave up', game.message)
+    with patch('modules.ui.main.os.system'):
+      self.main._handle_key(py.K_r)
+    self.assertFalse(game.controls.options_open)
+    choose(0)
+    self.assertTrue(self.main._return_to_menu)
 
 if __name__ == '__main__':
   unittest.main()
