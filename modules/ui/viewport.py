@@ -1,32 +1,50 @@
 """Draw the fixed game layout at any window size without changing hit boxes."""
 
 import pygame as py
-from pygame._sdl2.video import Window
 
 
 LAYOUT_SIZE = (750, 960)
 MIN_WINDOW_SIZE = (525, 672)
 LETTERBOX_COLOR = (14, 25, 45)
+RESIZE_EVENTS = (py.VIDEORESIZE, py.WINDOWRESIZED, py.WINDOWSIZECHANGED)
+_window_size = None
 
 
 def canvas():
   """Create a logical drawing surface and preserve an existing resized window."""
+  global _window_size
   if py.display.get_surface() is None:
     py.display.set_mode(LAYOUT_SIZE, py.RESIZABLE)
-  enforce_minimum_size()
+  current = py.display.get_surface().get_size()
+  if current[0] < MIN_WINDOW_SIZE[0] or current[1] < MIN_WINDOW_SIZE[1]:
+    py.display.set_mode(MIN_WINDOW_SIZE, py.RESIZABLE)
+  _window_size = py.display.get_surface().get_size()
   return py.Surface(LAYOUT_SIZE)
 
 
-def enforce_minimum_size():
-  """Restore the smallest usable window size after a resize event."""
-  surface = py.display.get_surface()
-  if surface is None:
-    return
-  current = surface.get_size()
-  minimum = (max(current[0], MIN_WINDOW_SIZE[0]),
-             max(current[1], MIN_WINDOW_SIZE[1]))
-  if minimum != current:
-    Window.from_display_module().size = minimum
+def resize_window(event):
+  """Keep the native window's aspect ratio when a user resizes either edge."""
+  if event.type not in RESIZE_EVENTS:
+    return False
+  window = py.display.get_surface()
+  if window is None:
+    return False
+  global _window_size
+  previous = _window_size or window.get_size()
+  requested = (getattr(event, 'w', getattr(event, 'x', window.get_width())),
+               getattr(event, 'h', getattr(event, 'y', window.get_height())))
+  if requested[0] <= 0 or requested[1] <= 0:
+    return True
+  if requested[0] != previous[0]:
+    width = max(requested[0], MIN_WINDOW_SIZE[0])
+    target = (width, round(width * LAYOUT_SIZE[1] / LAYOUT_SIZE[0]))
+  else:
+    height = max(requested[1], MIN_WINDOW_SIZE[1])
+    target = (round(height * LAYOUT_SIZE[0] / LAYOUT_SIZE[1]), height)
+  if window.get_size() != target:
+    py.display.set_mode(target, py.RESIZABLE)
+  _window_size = target
+  return True
 
 
 def content_rect(window_size):
@@ -56,9 +74,10 @@ def logical_pos(pos, surface):
 
 def present(surface):
   """Scale the logical frame and display it, including animation frames."""
-  enforce_minimum_size()
   window = py.display.get_surface()
   if window is None:
+    return
+  if window.get_width() <= 0 or window.get_height() <= 0:
     return
   if surface is not window:
     rect = content_rect(window.get_size())

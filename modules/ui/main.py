@@ -9,7 +9,7 @@ from .console import print_board
 from .render import RenderGame
 from .human_input import HumanInput
 from .setup import choose_human_opening, wait_for_player
-from .viewport import canvas, logical_pos, present
+from .viewport import canvas, logical_pos, present, resize_window
 
 class Main:
   def __init__(self, yellow: object, blue: object,
@@ -78,6 +78,8 @@ class Main:
       present(self.screen)
 
   def _handle_event(self, event):
+    if resize_window(event):
+      return False
     if event.type == py.QUIT:
       py.quit()
       sys.exit()

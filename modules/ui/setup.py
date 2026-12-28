@@ -8,7 +8,7 @@ from ..core.const import COL2FILE, POS_INIT, ROW2RANK
 from ..core.rules import resolve_ruleset
 from .dropdown import Dropdown
 from .skill_art import skill_art_path
-from .viewport import logical_pos, present
+from .viewport import logical_pos, present, resize_window
 
 
 BACKGROUND = (14, 25, 45)
@@ -210,6 +210,8 @@ def choose_human_opening(screen, player, clock=None, *,
   while True:
     _draw(screen, player, selection)
     for event in py.event.get():
+      if resize_window(event):
+        continue
       if event.type == py.QUIT or (event.type == py.KEYDOWN and
                                    event.key == py.K_ESCAPE):
         py.quit()
@@ -247,6 +249,8 @@ def wait_for_player(screen, player, clock=None):
             (375, 470), 28, MUTED)
     present(screen)
     for event in py.event.get():
+      if resize_window(event):
+        continue
       if event.type == py.QUIT or (event.type == py.KEYDOWN and
                                    event.key == py.K_ESCAPE):
         py.quit()
@@ -296,6 +300,8 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
           opponent_menu=opponent_menu,
           setting_menu=setting_menu, error=error)
     for event in py.event.get():
+      if resize_window(event):
+        continue
       if event.type == py.QUIT:
         py.quit()
         raise SystemExit

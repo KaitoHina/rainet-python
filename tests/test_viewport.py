@@ -13,7 +13,8 @@ from modules.core.player import Player
 from modules.ui.main import Main
 from modules.ui.setup import choose_match_opening, slot_rects
 from modules.ui.viewport import (LAYOUT_SIZE, canvas, content_rect,
-                                 logical_pos, MIN_WINDOW_SIZE, present)
+                                 logical_pos, MIN_WINDOW_SIZE, present,
+                                 resize_window)
 
 
 def window_point(pos, rect):
@@ -58,13 +59,31 @@ class ViewportTests(unittest.TestCase):
       self.assertLessEqual(abs(actual - expected), 4)
     self.assertEqual(window.get_at((0, 450))[:3], (14, 25, 45))
 
-  def test_window_smaller_than_minimum_returns_to_readable_size(self):
-    py.display.set_mode((400, 500), py.RESIZABLE)
+  def test_window_resize_keeps_window_and_content_in_proportion(self):
+    py.display.set_mode(LAYOUT_SIZE, py.RESIZABLE)
     surface = canvas()
-    self.assertEqual(py.display.get_surface().get_size(), MIN_WINDOW_SIZE)
-    py.display.set_mode((300, 300), py.RESIZABLE)
-    present(surface)
-    self.assertEqual(py.display.get_surface().get_size(), MIN_WINDOW_SIZE)
+    for requested, expected in (((600, 960), (600, 768)),
+                                ((600, 800), (625, 800)),
+                                ((400, 800), MIN_WINDOW_SIZE)):
+      with self.subTest(requested=requested):
+        py.display.set_mode(requested, py.RESIZABLE)
+        event = py.event.Event(py.VIDEORESIZE, w=requested[0],
+                               h=requested[1])
+        self.assertTrue(resize_window(event))
+        window = py.display.get_surface()
+        self.assertEqual(window.get_size(), expected)
+        self.assertEqual(content_rect(expected).size, expected)
+        present(surface)
+        self.assertEqual(window.get_size(), expected)
+
+  def test_programmatic_resize_event_does_not_trigger_another_resize(self):
+    py.display.set_mode(LAYOUT_SIZE, py.RESIZABLE)
+    canvas()
+    py.display.set_mode((600, 960), py.RESIZABLE)
+    resize_window(py.event.Event(py.VIDEORESIZE, w=600, h=960))
+    with patch('pygame.display.set_mode') as set_mode:
+      resize_window(py.event.Event(py.WINDOWRESIZED, x=600, y=768))
+    set_mode.assert_not_called()
 
   def test_menu_and_match_receive_scaled_clicks(self):
     window = py.display.set_mode((1200, 900), py.RESIZABLE)
