@@ -1,3 +1,4 @@
+import random
 import unittest
 from unittest.mock import Mock, patch
 
@@ -24,9 +25,24 @@ class AiPolicyTests(unittest.TestCase):
     with self.assertRaises(ValueError):
       policy.search_alpha_beta('yellow', game, 1.5, float('-inf'), float('inf'))
 
-  def test_ai_defaults_use_catalog_formation_and_explicit_setup_stays_fixed(self):
-    import random
+  def test_ai_opening_selects_legal_pieces_and_skills(self):
+    ai = Recursion('modern', 'AI', 'blue', depth=2)
+    pieces, skills = ai.choose_opening(rng=random.Random(7))
+    self.assertEqual(pieces, random.Random(7).choice(battleArraies))
+    self.assertEqual(pieces.count('l'), 4)
+    self.assertEqual(pieces.count('v'), 4)
+    self.assertEqual(len(skills), 5)
+    self.assertEqual(tuple(ai.skills), skills)
+    self.assertEqual(ai.DEPTH, 2)
 
+    fixed = ('lb', 'fw', 'vc', 'rv', 'za')
+    ai = RamdomMove('modern', 'Random', 'blue', selected_skills=fixed)
+    pieces, skills = ai.choose_opening(
+      choose_skills=False, rng=random.Random(8))
+    self.assertEqual(skills, fixed)
+    self.assertEqual(pieces.count('v'), 4)
+
+  def test_ai_defaults_use_catalog_formation_and_explicit_setup_stays_fixed(self):
     expected = random.Random(17).choice(battleArraies)
     self.assertEqual(random_formation(random.Random(17)), expected)
     with patch('modules.AI.recursion.random_formation', return_value=expected):

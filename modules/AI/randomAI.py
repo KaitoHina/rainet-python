@@ -3,6 +3,7 @@ from typing import Literal
 from ..core.player import Player
 from .BattleArray import random_formation
 from .random_policy import RandomPolicy
+from .opening import choose_ai_opening
 
 class RamdomMove(Player):
   def __init__(self, ruleset, name: str | None, color: str,
@@ -13,6 +14,9 @@ class RamdomMove(Player):
                      selected_skills)
     self.isHuman = False
     self.policy = RandomPolicy(mode, virusProb)
+
+  def choose_opening(self, *, choose_skills=True, rng=None):
+    return choose_ai_opening(self, choose_skills=choose_skills, rng=rng)
 
   @property
   def mode(self):

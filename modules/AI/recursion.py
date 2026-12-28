@@ -1,6 +1,7 @@
 from ..core.player import Player
 from .BattleArray import random_formation
 from .search_policy import SearchPolicy
+from .opening import choose_ai_opening
 
 class Recursion(Player):
   
@@ -11,6 +12,9 @@ class Recursion(Player):
                      selected_skills)
     self.isHuman = False
     self.policy = SearchPolicy(depth)
+
+  def choose_opening(self, *, choose_skills=True, rng=None):
+    return choose_ai_opening(self, choose_skills=choose_skills, rng=rng)
 
   @property
   def DEPTH(self):
