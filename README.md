@@ -123,7 +123,7 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m unittest discover -s tests
 
 ## Version History
 
-- 現行開發版（未標版號）：重整遊戲核心與介面，加入 `classic`／`modern` 規則、PvE／PvP 開局選單、Recursion 對手及 English／CHT／CHS 介面。
+- v2.0.0：重整遊戲核心與介面，加入 `classic`／`modern` 規則、PvE／PvP 開局選單、Recursion 對手及 English／CHT／CHS 介面。
 - 1.3：新增 `animateMove` 動畫。
 - 1.1：加入不使用技能的 Random AI（Okabe）。
 - 1.0：早期正式版本。
