@@ -14,6 +14,7 @@ LANGUAGE_OPTIONS = (
 @dataclass
 class UISettings:
   language: str = 'en'
+  skill_scope: str = 'all'
 
 
 STRINGS = {
@@ -44,6 +45,10 @@ STRINGS = {
     'Main menu': '主選單', 'View': '視角', 'Cheat': '透視',
     'on': '開', 'off': '關', 'Undo last action': '撤銷上一步',
     'Restart game': '重新開始', 'Give up': '認輸',
+    'Model config': '模型設定', 'Switch model': '切換模型',
+    'No settings yet': '暫無設定', 'No AI opponent': '目前為雙人對戰',
+    'Skill search': '技能推演', 'All plies': '每一層可使用技能',
+    'Next reply only': '僅對手下一手可使用技能',
     'Turn': '回合', 'wins': '獲勝', 'gave up': '認輸',
     'Moved': '移動', 'Used': '使用', 'Undo move': '撤銷移動',
     'undo': '撤銷', 'cancel to use': '取消使用',
@@ -84,6 +89,10 @@ STRINGS = {
     'Main menu': '主菜单', 'View': '视角', 'Cheat': '透视',
     'on': '开', 'off': '关', 'Undo last action': '撤销上一步',
     'Restart game': '重新开始', 'Give up': '认输',
+    'Model config': '模型设置', 'Switch model': '切换模型',
+    'No settings yet': '暂无设置', 'No AI opponent': '当前为双人对战',
+    'Skill search': '技能推演', 'All plies': '每一层可使用技能',
+    'Next reply only': '仅对手下一手可使用技能',
     'Turn': '回合', 'wins': '获胜', 'gave up': '认输',
     'Moved': '移动', 'Used': '使用', 'Undo move': '撤销移动',
     'undo': '撤销', 'cancel to use': '取消使用',

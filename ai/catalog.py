@@ -19,7 +19,7 @@ def available_models():
 
 
 def make_opponent(ruleset, kind, *, color='blue', depth=4, selected_skills=None,
-                  model_path=None):
+                  model_path=None, skill_scope='all'):
   """Construct the selected opponent on either side of the board."""
   if kind == 'human':
     return Player(ruleset, color.title(), color,
@@ -29,10 +29,13 @@ def make_opponent(ruleset, kind, *, color='blue', depth=4, selected_skills=None,
                       selected_skills=selected_skills)
   if kind == 'recursion':
     return Recursion(ruleset, '超級嗨客', color,
-                     selected_skills=selected_skills, depth=depth)
+                     selected_skills=selected_skills, depth=depth,
+                     skill_scope=skill_scope)
   if kind == 'model' and model_path is not None:
     from .rl_player import TrainedPlayer
-    return TrainedPlayer.load(ruleset, '菲利斯喵喵', color,
-                              selected_skills=selected_skills,
-                              model_path=model_path)
+    player = TrainedPlayer.load(ruleset, '菲利斯喵喵', color,
+                                selected_skills=selected_skills,
+                                model_path=model_path)
+    player.model_path = Path(model_path)
+    return player
   raise ValueError(f'Unknown opponent: {kind}')

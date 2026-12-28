@@ -8,11 +8,11 @@ import pygame as py
 from ..core.const import *
 from ..core.game import Game
 from ..core.piece import Unknown
-from .clicker import Clicker
-from .battle_controls import BattleControls
-from .skill_slots import skill_slots
+from .battle.clicker import Clicker
+from .battle.battle_controls import BattleControls
+from .battle.skill_slots import skill_slots
 from .skill_art import skill_art_path
-from .swap_prompt import draw_swap_prompt
+from .battle.swap_prompt import draw_swap_prompt
 from .text import name_font, score_name_font
 from .i18n import game_message, tr
 from .viewport import LETTERBOX_COLOR, present

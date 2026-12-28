@@ -39,7 +39,7 @@ def exercise_opening_setup():
   import pygame as py
   from modules.core.player import Player
   from modules.ui.main import Main
-  from modules.ui.setup import (OpeningSelection, SKILL_RECTS, SLOT_RECTS,
+  from modules.ui.opening.setup import (OpeningSelection, SKILL_RECTS, SLOT_RECTS,
                                 choose_human_opening, slot_rects)
 
   state = OpeningSelection('modern')

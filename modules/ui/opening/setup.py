@@ -5,14 +5,14 @@ from functools import lru_cache
 
 import pygame as py
 
-from ..core.const import COL2FILE, POS_INIT, ROW2RANK
-from ..core.rules import resolve_ruleset
+from ...core.const import COL2FILE, POS_INIT, ROW2RANK
+from ...core.rules import resolve_ruleset
 from .dropdown import Dropdown
-from .i18n import LANGUAGE_OPTIONS, UISettings, tr
+from ..i18n import LANGUAGE_OPTIONS, UISettings, tr
 from .menu_tabs import draw_menu_tabs, page_at
-from .skill_art import skill_art_path
-from .text import name_font
-from .viewport import logical_pos, present, resize_window
+from ..skill_art import skill_art_path
+from ..text import name_font
+from ..viewport import logical_pos, present, resize_window
 
 
 BACKGROUND = (14, 25, 45)
@@ -57,6 +57,8 @@ BACK_RECT = py.Rect(38, 782, 130, 44)
 MENU_START_RECT = (267, 778, 216, 48)
 GAME_MODE_DROPDOWN_RECT = (38, 652, 674, 42)
 LANGUAGE_DROPDOWN_RECT = (195, 172, 360, 44)
+SETTINGS_DEPTH_RECT = (195, 345, 360, 44)
+SKILL_SCOPE_RECT = (195, 525, 360, 44)
 MATCH_NAME_RECT = py.Rect(498, 164, 160, 40)
 MATCH_RANDOM_RECT = py.Rect(63, 210, 190, 40)
 COLOR_DROPDOWN_RECT = (498, 210, 160, 38)
@@ -194,7 +196,8 @@ def _skill_icon(name, color):
 
 def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
           setting_menu=None, color_menu=None, error=None, page='play',
-          random_side=False, settings=None, language_menu=None):
+          random_side=False, settings=None, language_menu=None,
+          settings_depth_menu=None, skill_scope_menu=None):
   language = settings.language if settings is not None else 'en'
   screen.fill(BACKGROUND)
   if opponent_menu is not None and page in ('guide', 'settings'):
@@ -204,6 +207,16 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
     if page == 'settings':
       _label(screen, tr(language, 'Language'), (375, 148), 26, MUTED)
       language_menu.draw(screen)
+      _label(screen, tr(language, 'Model config'), (375, 260), 30)
+      _label(screen, tr(language, OPPONENT_LABELS[opponent_menu.selected]),
+             (375, 295), 23, MUTED)
+      if opponent_menu.selected == 'recursion':
+        _label(screen, tr(language, 'SEARCH DEPTH'), (375, 326), 22, MUTED)
+        _label(screen, tr(language, 'Skill search'), (375, 503), 22, MUTED)
+        skill_scope_menu.draw(screen)
+        settings_depth_menu.draw(screen)
+      else:
+        _label(screen, tr(language, 'No settings yet'), (375, 335), 26, MUTED)
     draw_menu_tabs(screen, page, language)
     present(screen)
     return
@@ -444,6 +457,14 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
   setting_menu = Dropdown(SETTING_DROPDOWN_RECT)
   language_menu = Dropdown(LANGUAGE_DROPDOWN_RECT, LANGUAGE_OPTIONS,
                            settings.language, open_down=True)
+  settings_depth_menu = Dropdown(SETTINGS_DEPTH_RECT, depth_options(),
+                                 initial_depth, open_down=True,
+                                 max_visible=5)
+  scope_options = lambda: (
+    ('all', tr(settings.language, 'All plies')),
+    ('reply', tr(settings.language, 'Next reply only')))
+  skill_scope_menu = Dropdown(SKILL_SCOPE_RECT, scope_options(),
+                              settings.skill_scope, open_down=True)
   depth = initial_depth
   model = model_paths[0] if model_paths else None
   page = 'play'
@@ -452,6 +473,7 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
     if opponent_menu.selected == 'recursion':
       setting_menu.max_visible = len(DEPTH_CHOICES)
       setting_menu.configure(depth_options(), depth)
+      settings_depth_menu.configure(depth_options(), depth)
     elif opponent_menu.selected == 'model':
       setting_menu.max_visible = 5
       setting_menu.configure(model_options, model)
@@ -467,6 +489,7 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
                                   for name in opponents), opponent_menu.selected)
     color_menu.configure(tuple((value, tr(settings.language, label))
                                for value, label in COLOR_OPTIONS), color_menu.selected)
+    skill_scope_menu.configure(scope_options(), settings.skill_scope)
     update_setting()
 
   update_setting()
@@ -475,7 +498,9 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
     _draw(screen, player, selection, mode_menu=mode_menu,
           opponent_menu=opponent_menu, page=page,
           setting_menu=setting_menu, color_menu=color_menu, error=error,
-          settings=settings, language_menu=language_menu)
+          settings=settings, language_menu=language_menu,
+          settings_depth_menu=settings_depth_menu,
+          skill_scope_menu=skill_scope_menu)
     for event in py.event.get():
       if resize_window(event):
         continue
@@ -494,8 +519,10 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
         py.quit()
         raise SystemExit
       if event.type == py.KEYDOWN and event.key == py.K_ESCAPE:
-        if language_menu.open:
-          language_menu.open = False
+        if any(menu.open for menu in (language_menu, settings_depth_menu,
+                                      skill_scope_menu)):
+          for menu in (language_menu, settings_depth_menu, skill_scope_menu):
+            menu.open = False
           continue
         if any(menu.open for menu in (mode_menu, opponent_menu,
                                      setting_menu, color_menu)):
@@ -520,7 +547,9 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
             if menu.wheel(event.y):
               break
         elif page == 'settings':
-          language_menu.wheel(event.y)
+          for menu in (language_menu, settings_depth_menu, skill_scope_menu):
+            if menu.wheel(event.y):
+              break
         continue
       if event.type != py.MOUSEBUTTONDOWN or event.button != 1:
         continue
@@ -534,13 +563,28 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
         for menu in (mode_menu, opponent_menu, setting_menu, color_menu):
           menu.open = False
         language_menu.open = False
+        settings_depth_menu.open = False
+        skill_scope_menu.open = False
         page = selected_page
         continue
       if page == 'settings':
-        before = language_menu.selected
-        if language_menu.click(pos) and language_menu.selected != before:
+        opened = next((menu for menu in (language_menu, settings_depth_menu,
+                                          skill_scope_menu) if menu.open), None)
+        target = opened or next((menu for menu in (
+          language_menu, settings_depth_menu, skill_scope_menu)
+          if menu.rect.collidepoint(pos)), None)
+        if target is None:
+          continue
+        before = target.selected
+        target.click(pos)
+        if target is language_menu and target.selected != before:
           settings.language = language_menu.selected
           localize_menus()
+        elif target is settings_depth_menu and target.selected != before:
+          depth = target.selected
+          update_setting()
+        elif target is skill_scope_menu and target.selected != before:
+          settings.skill_scope = target.selected
         continue
       if page != 'play':
         continue
@@ -568,6 +612,7 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
             color_menu.rect = match_control_rects(layout_color)[2]
           elif opponent_menu.selected == 'recursion':
             depth = opened.selected
+            update_setting()
           elif opponent_menu.selected == 'model':
             model = opened.selected
           error = None

@@ -12,10 +12,13 @@ import pygame as py
 from modules.core.move import Move
 from modules.core.player import Player
 from modules.ui.main import Main
-from modules.ui.battle_controls import (OPTIONS_BUTTON_RECT,
+from modules.ui.battle.battle_controls import (OPTIONS_BUTTON_RECT,
                                         OPTIONS_PANEL_RECT, OPTION_ROW_HEIGHT,
-                                        SKILLS_BUTTON_RECT)
-from modules.ui.setup import BACKGROUND
+                                        SKILLS_BUTTON_RECT, MODEL_PANEL_RECT,
+                                        MODEL_CHOICES_RECT)
+from ai.recursion import Recursion
+from ai.randomAI import RamdomMove
+from modules.ui.opening.setup import BACKGROUND
 
 
 class KeyboardTests(unittest.TestCase):
@@ -162,6 +165,45 @@ class KeyboardTests(unittest.TestCase):
     self.assertFalse(game.controls.options_open)
     choose(0)
     self.assertTrue(self.main._return_to_menu)
+
+  def test_model_submenu_changes_recursion_settings_and_switches_ai(self):
+    main = Main(Player('classic', 'Human', 'yellow', 'vvvvllll'),
+                Recursion('classic', 'AI', 'blue', 'vvvvllll', depth=2),
+                view='yellow')
+    game = main.game
+    opponent = game.Blue
+    self.assertTrue(game.apply_move(Move((8, 0), (7, 0))))
+    def press(point):
+      main._handle_event(py.event.Event(py.MOUSEBUTTONDOWN,
+                                       button=1, pos=point))
+    press(OPTIONS_BUTTON_RECT.center)
+    press((OPTIONS_PANEL_RECT.centerx,
+           OPTIONS_PANEL_RECT.top + OPTION_ROW_HEIGHT * 6 + 21))
+    self.assertTrue(game.controls.model_config_open)
+    press((MODEL_PANEL_RECT.right - 20,
+           MODEL_PANEL_RECT.top + OPTION_ROW_HEIGHT + 21))
+    self.assertEqual(opponent.DEPTH, 3)
+    press((MODEL_PANEL_RECT.centerx,
+           MODEL_PANEL_RECT.top + OPTION_ROW_HEIGHT * 2 + 21))
+    self.assertEqual(opponent.skill_scope, 'reply')
+    press((MODEL_PANEL_RECT.centerx, MODEL_PANEL_RECT.top + 21))
+    self.assertTrue(game.controls.model_picker_open)
+    press((MODEL_CHOICES_RECT.centerx, MODEL_CHOICES_RECT.top + 21))
+    self.assertIs(game.Blue, opponent)
+    self.assertIsInstance(opponent, RamdomMove)
+    self.assertEqual(game.turn, 2)
+    self.assertIsNotNone(game.board.squares[7][0].piece)
+    press(OPTIONS_BUTTON_RECT.center)
+    press((OPTIONS_PANEL_RECT.centerx,
+           OPTIONS_PANEL_RECT.top + OPTION_ROW_HEIGHT * 6 + 21))
+    press((MODEL_PANEL_RECT.centerx, MODEL_PANEL_RECT.top + 21))
+    press((MODEL_CHOICES_RECT.centerx,
+           MODEL_CHOICES_RECT.top + OPTION_ROW_HEIGHT + 21))
+    self.assertIs(game.Blue, opponent)
+    self.assertIsInstance(opponent, Recursion)
+    self.assertEqual((opponent.DEPTH, opponent.skill_scope), (3, 'reply'))
+    main._handle_key(py.K_z)
+    self.assertEqual(game.turn, 1)
 
   def test_finished_match_stays_visible_and_reveals_both_sides(self):
     game = self.main.game

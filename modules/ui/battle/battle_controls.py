@@ -1,0 +1,216 @@
+"""Small, mouse friendly controls drawn over the battle view."""
+
+import pygame as py
+from ..i18n import tr
+from ..text import name_font
+from ..opening.dropdown import _fit_label
+
+
+PANEL = (14, 25, 45)
+TEXT = (243, 246, 250)
+ACCENT = (244, 193, 72)
+
+OPTIONS_BUTTON_RECT = py.Rect(646, 8, 98, 48)
+SKILLS_BUTTON_RECT = py.Rect(632, 836, 112, 44)
+OPTION_ROW_HEIGHT = 42
+OPTION_ACTIONS = ('menu', 'view', 'cheat', 'undo', 'restart', 'give_up',
+                  'model_config')
+OPTIONS_PANEL_RECT = py.Rect(486, 70, 258,
+                             len(OPTION_ACTIONS) * OPTION_ROW_HEIGHT + 10)
+MODEL_PANEL_RECT = py.Rect(214, 70, 260, 178)
+MODEL_CHOICES_RECT = py.Rect(8, 70, 194, 0)
+MODEL_VISIBLE_ROWS = 8
+
+
+class BattleControls:
+  """Own the battle overlay's hit boxes and presentation state.
+
+  The interface is deliberately small: callers pass a logical click and get
+  one action name back.  Main remains responsible for changing the game state.
+  """
+
+  def __init__(self):
+    self.options_open = False
+    self.skills_expanded = False
+    self.model_config_open = False
+    self.model_picker_open = False
+    self.model_kind = None
+    self.model_depth = 4
+    self.skill_scope = 'all'
+    self.model_paths = ()
+    self.model_path = None
+    self.model_first_visible = 0
+
+  def configure_model(self, kind, *, depth=4, skill_scope='all',
+                      model_paths=(), model_path=None):
+    self.model_kind = kind
+    self.model_depth = depth
+    self.skill_scope = skill_scope
+    self.model_paths = tuple(model_paths)
+    self.model_path = model_path
+    self.model_first_visible = 0
+
+  @property
+  def model_entries(self):
+    entries = [('random', None, 'Random'),
+               ('recursion', None, 'Recursion')]
+    entries.extend(('model', path, path.name) for path in self.model_paths)
+    return entries
+
+  @property
+  def model_choices_rect(self):
+    return py.Rect(MODEL_CHOICES_RECT.left, MODEL_CHOICES_RECT.top,
+                   MODEL_CHOICES_RECT.width,
+                   min(len(self.model_entries), MODEL_VISIBLE_ROWS)
+                   * OPTION_ROW_HEIGHT + 10)
+
+  def wheel(self, direction):
+    if not self.model_picker_open:
+      return False
+    self.model_first_visible = max(0, min(
+      self.model_first_visible - direction,
+      len(self.model_entries) - MODEL_VISIBLE_ROWS))
+    return True
+
+  def click(self, pos):
+    """Return an action for a click, or ``None`` when it belongs to the board."""
+    point = pos
+    if self.options_open:
+      if self.model_config_open and self.model_picker_open:
+        picker = self.model_choices_rect
+        if picker.collidepoint(point):
+          row = (point[1] - picker.top) // OPTION_ROW_HEIGHT
+          index = self.model_first_visible + row
+          if index < len(self.model_entries):
+            kind, path, _ = self.model_entries[index]
+            self.options_open = self.model_config_open = False
+            self.model_picker_open = False
+            return ('switch_model', kind, path)
+          return 'consumed'
+      if self.model_config_open and MODEL_PANEL_RECT.collidepoint(point):
+        row = (point[1] - MODEL_PANEL_RECT.top) // OPTION_ROW_HEIGHT
+        if row == 0 and self.model_kind is not None:
+          self.model_picker_open = not self.model_picker_open
+          return 'consumed'
+        if row == 1 and self.model_kind == 'recursion':
+          delta = -1 if point[0] < MODEL_PANEL_RECT.centerx else 1
+          return ('model_depth', delta)
+        if row == 2 and self.model_kind == 'recursion':
+          return ('skill_scope', 'reply' if self.skill_scope == 'all' else 'all')
+        return 'consumed'
+      if OPTIONS_PANEL_RECT.collidepoint(point):
+        row = (point[1] - OPTIONS_PANEL_RECT.top) // OPTION_ROW_HEIGHT
+        if row < len(OPTION_ACTIONS):
+          if OPTION_ACTIONS[row] == 'model_config':
+            self.model_config_open = not self.model_config_open
+            self.model_picker_open = False
+            return 'consumed'
+          self.options_open = False
+          self.model_config_open = self.model_picker_open = False
+          return OPTION_ACTIONS[row]
+        return 'consumed'
+      if OPTIONS_BUTTON_RECT.collidepoint(point):
+        self.options_open = False
+        self.model_config_open = self.model_picker_open = False
+        return 'consumed'
+      self.options_open = False
+      self.model_config_open = self.model_picker_open = False
+      return 'consumed'
+
+    if OPTIONS_BUTTON_RECT.collidepoint(point):
+      self.options_open = True
+      return 'consumed'
+    if SKILLS_BUTTON_RECT.collidepoint(point):
+      self.skills_expanded = not self.skills_expanded
+      return 'skills'
+    return None
+
+  def draw(self, surface, *, cheat=False, view='yellow', language='en'):
+    """Draw the two compact buttons and an open options panel."""
+    self._button(surface, OPTIONS_BUTTON_RECT, True,
+                 tr(language, 'Options'))
+    skills_label = tr(language, 'Hide skills' if self.skills_expanded else 'Skills')
+    self._button(surface, SKILLS_BUTTON_RECT, False, skills_label)
+    if not self.options_open:
+      return
+
+    panel = OPTIONS_PANEL_RECT
+    py.draw.rect(surface, PANEL, panel, border_radius=10)
+    py.draw.rect(surface, ACCENT, panel, 2, border_radius=10)
+    labels = (tr(language, 'Main menu'),
+              f'{tr(language, "View")}: {tr(language, view.title())}',
+              f'{tr(language, "Cheat")}: {tr(language, "on" if cheat else "off")}',
+              tr(language, 'Undo last action'),
+              tr(language, 'Restart game'), tr(language, 'Give up'),
+              tr(language, 'Model config') + '  ◀')
+    for row in range(1, len(labels)):
+      y = panel.top + row * OPTION_ROW_HEIGHT
+      py.draw.line(surface, (65, 78, 100),
+                   (panel.left + 13, y), (panel.right - 14, y))
+    for row, label in enumerate(labels):
+      rect = py.Rect(panel.left + 5, panel.top + row * OPTION_ROW_HEIGHT + 3,
+                     panel.width - 10, OPTION_ROW_HEIGHT - 6)
+      font = name_font(21) if language != 'en' else py.font.Font(None, 24)
+      image = font.render(label, True, TEXT)
+      surface.blit(image, image.get_rect(midleft=(rect.left + 12, rect.centery)))
+    if self.model_config_open:
+      self._draw_model_panel(surface, language)
+
+  def _draw_model_panel(self, surface, language):
+    panel = MODEL_PANEL_RECT
+    py.draw.rect(surface, PANEL, panel, border_radius=10)
+    py.draw.rect(surface, ACCENT, panel, 2, border_radius=10)
+    if self.model_kind is None:
+      rows = (tr(language, 'No AI opponent'),)
+    elif self.model_kind == 'recursion':
+      rows = (tr(language, 'Switch model') + '  ◀',
+              f'−    {tr(language, "Depth")} {self.model_depth}    +',
+              tr(language, 'All plies' if self.skill_scope == 'all'
+                 else 'Next reply only'))
+    else:
+      rows = (tr(language, 'Switch model') + '  ◀',
+              tr(language, 'No settings yet'))
+    font = name_font(18) if language != 'en' else py.font.Font(None, 23)
+    for row, label in enumerate(rows):
+      rect = py.Rect(panel.left + 7, panel.top + row * OPTION_ROW_HEIGHT + 4,
+                     panel.width - 14, OPTION_ROW_HEIGHT - 8)
+      image = font.render(_fit_label(label, font, rect.width - 16), True, TEXT)
+      surface.blit(image, image.get_rect(midleft=(rect.left + 8, rect.centery)))
+      if row:
+        py.draw.line(surface, (65, 78, 100),
+                     (rect.left + 3, rect.top - 4),
+                     (rect.right - 3, rect.top - 4))
+    if not self.model_picker_open:
+      return
+    picker = self.model_choices_rect
+    py.draw.rect(surface, PANEL, picker, border_radius=9)
+    py.draw.rect(surface, ACCENT, picker, 2, border_radius=9)
+    for row, (kind, path, label) in enumerate(self.model_entries[
+        self.model_first_visible:self.model_first_visible + MODEL_VISIBLE_ROWS]):
+      rect = py.Rect(picker.left + 5, picker.top + row * OPTION_ROW_HEIGHT + 3,
+                     picker.width - 10, OPTION_ROW_HEIGHT - 6)
+      selected = kind == self.model_kind and path == self.model_path
+      if selected:
+        py.draw.rect(surface, (53, 73, 103), rect, border_radius=5)
+      shown = tr(language, label) if path is None else label
+      image = font.render(_fit_label(shown, font, rect.width - 12), True, TEXT)
+      surface.blit(image, image.get_rect(midleft=(rect.left + 6, rect.centery)))
+
+  @staticmethod
+  def _button(surface, rect, options_icon, label):
+    py.draw.rect(surface, PANEL, rect, border_radius=9)
+    py.draw.rect(surface, ACCENT, rect, 2, border_radius=9)
+    center_y = rect.centery
+    if options_icon:
+      for offset in (-7, 0, 7):
+        py.draw.line(surface, TEXT, (rect.left + 12, center_y + offset),
+                     (rect.left + 27, center_y + offset), 3)
+    else:
+      py.draw.line(surface, TEXT, (rect.left + 12, center_y - 5),
+                   (rect.left + 27, center_y - 5), 3)
+      py.draw.line(surface, TEXT, (rect.left + 12, center_y + 5),
+                   (rect.left + 27, center_y + 5), 3)
+    font = (name_font(16) if any(ord(char) > 127 for char in label)
+            else py.font.Font(None, 20))
+    image = font.render(label, True, TEXT)
+    surface.blit(image, image.get_rect(midleft=(rect.left + 34, center_y)))

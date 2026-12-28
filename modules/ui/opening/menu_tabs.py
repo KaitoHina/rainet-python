@@ -1,8 +1,8 @@
 """Bottom navigation shared by the opening and guide menu pages."""
 
 import pygame as py
-from .i18n import tr
-from .text import name_font
+from ..i18n import tr
+from ..text import name_font
 
 
 BAR_RECT = py.Rect(0, 838, 750, 52)

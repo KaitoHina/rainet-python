@@ -11,7 +11,7 @@ import pygame as py
 
 from modules.core.player import Player
 from modules.ui.main import Main
-from modules.ui.setup import choose_match_opening, slot_rects
+from modules.ui.opening.setup import choose_match_opening, slot_rects
 from modules.ui.viewport import (LAYOUT_SIZE, canvas, content_rect,
                                  logical_pos, MIN_WINDOW_SIZE, present,
                                  resize_window)

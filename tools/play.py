@@ -15,6 +15,8 @@ def main():
                       default='recursion')
   parser.add_argument('--blue-model', help='PPO model zip for --opponent model')
   parser.add_argument('--depth', type=int, default=2)
+  parser.add_argument('--skill-scope', choices=('all', 'reply'), default='all',
+                      help='Search skills on all plies or only the next reply')
   args = parser.parse_args()
 
   if args.opponent == 'model' and not args.blue_model:
@@ -23,7 +25,8 @@ def main():
   selected = (ruleset.select_skills(args.skills.lower().split(','))
               if args.skills else None)
   run_menu(ruleset, initial_opponent=args.opponent, depth=args.depth,
-           selected_skills=selected, model_path=args.blue_model)
+           selected_skills=selected, model_path=args.blue_model,
+           skill_scope=args.skill_scope)
 
 
 if __name__ == '__main__':

@@ -1,7 +1,7 @@
 """Human input handling for a live game."""
 
-from ..core.const import ROWS
-from ..core.move import Move
+from ...core.const import ROWS
+from ...core.move import Move
 from .skill_slots import skill_slots
 from .swap_prompt import swap_choice_at
 

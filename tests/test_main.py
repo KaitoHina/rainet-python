@@ -2,10 +2,10 @@ import unittest
 from unittest.mock import patch
 
 from ai.recursion import Recursion
-from modules.ui.clicker import Clicker
+from modules.ui.battle.clicker import Clicker
 from modules.core.game import Game
-from modules.ui.human_input import HumanInput
-from modules.ui.swap_prompt import option_rect, swap_choice_at
+from modules.ui.battle.human_input import HumanInput
+from modules.ui.battle.swap_prompt import option_rect, swap_choice_at
 from modules.core.player import Player
 
 

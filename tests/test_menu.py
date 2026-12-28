@@ -14,13 +14,13 @@ from ai.catalog import make_opponent
 from modules.core.const import WIDTH
 from modules.core.player import Player
 from modules.core.rules import CLASSIC, MODERN
-from modules.ui.dropdown import Dropdown, ROW_HEIGHT
+from modules.ui.opening.dropdown import Dropdown, ROW_HEIGHT
 from modules.ui.main import Main
-from modules.ui.menu_tabs import PAGE_RECTS, page_at
+from modules.ui.opening.menu_tabs import PAGE_RECTS, page_at
 from modules.ui.menu import run_menu
 from modules.ui.render import RenderGame
 from modules.ui.render import _draw_score_name
-from modules.ui.setup import (BACK_RECT, COLOR_DROPDOWN_RECT,
+from modules.ui.opening.setup import (BACK_RECT, COLOR_DROPDOWN_RECT,
                               GAME_MODE_DROPDOWN_RECT,
                               MATCH_NAME_RECT, MATCH_RANDOM_RECT,
                               MENU_START_RECT, BACKGROUND, _draw,
@@ -185,7 +185,7 @@ class MenuTests(unittest.TestCase):
     screen = py.display.set_mode((750, 890))
     skills = ('lb', 'fw', 'sb', 'za', '404')
     modern = OpeningSelection('modern', skills)
-    with patch('modules.ui.setup.random.sample', return_value=(0, 2, 4, 6)):
+    with patch('modules.ui.opening.setup.random.sample', return_value=(0, 2, 4, 6)):
       modern.randomize_pieces()
     self.assertEqual(modern.result(), ('lvlvlvlv', skills))
     for color in ('yellow', 'blue'):
@@ -207,7 +207,7 @@ class MenuTests(unittest.TestCase):
                                  pos=(MATCH_RANDOM_RECT.center if color == 'yellow'
                                       else button.center)),
                   py.event.Event(py.KEYDOWN, key=py.K_RETURN)]
-        with patch('modules.ui.setup.random.sample',
+        with patch('modules.ui.opening.setup.random.sample',
                    return_value=(0, 2, 4, 6)), \
              patch('pygame.event.get', return_value=clicks):
           player = Player('classic', color.title(), color)
@@ -312,7 +312,7 @@ class MenuTests(unittest.TestCase):
               py.event.Event(py.MOUSEBUTTONDOWN, button=1,
                              pos=blue_random.center),
               py.event.Event(py.KEYDOWN, key=py.K_RETURN)]
-    with patch('modules.ui.setup.random.sample', return_value=(0, 2, 4, 6)), \
+    with patch('modules.ui.opening.setup.random.sample', return_value=(0, 2, 4, 6)), \
          patch('pygame.event.get', side_effect=[clicks, [py.event.Event(py.QUIT)]]):
       result = choose_match_opening(screen, player)
     self.assertEqual(player.name, 'Daru')
@@ -385,10 +385,10 @@ class MenuTests(unittest.TestCase):
     name, random_button, side = match_control_rects('blue')
     selection = OpeningSelection('classic', initial_name=player.name)
     labels = []
-    with patch('modules.ui.setup._label',
+    with patch('modules.ui.opening.setup._label',
                side_effect=lambda surface, text, *args, **kwargs:
                labels.append(text)), \
-         patch('modules.ui.setup.present'):
+         patch('modules.ui.opening.setup.present'):
       _draw(screen, player, selection, random_side=True)
     self.assertIn('Player2  ·  RANDOM  ·  CLASSIC', labels)
     self.assertIn('Random', labels)
@@ -436,7 +436,7 @@ class MenuTests(unittest.TestCase):
                               'recursion', 4, CLASSIC, 'yellow'))
 
   def test_skill_cards_use_match_artwork(self):
-    from modules.ui import setup
+    from modules.ui.opening import setup
     from modules.ui.skill_art import skill_art_path
     py.init()
     py.display.set_mode((750, 960))

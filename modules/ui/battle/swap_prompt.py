@@ -2,9 +2,9 @@
 
 import pygame as py
 
-from ..core.const import SQ_SIZE
-from .i18n import tr
-from .text import name_font
+from ...core.const import SQ_SIZE
+from ..i18n import tr
+from ..text import name_font
 
 
 PROMPT_RECT = py.Rect(31 + (8 * SQ_SIZE - 360) // 2,

@@ -3,12 +3,14 @@ import pygame as py
 from typing import Literal
 from pygame.locals import *
 
+from ai.catalog import available_models, make_opponent
+from ai.recursion import Recursion
 from ..core.const import *
 from ..core.move import Move
 from .console import print_board
 from .render import RenderGame
-from .human_input import HumanInput
-from .setup import choose_human_opening, wait_for_player
+from .battle.human_input import HumanInput
+from .opening.setup import choose_human_opening, wait_for_player
 from .i18n import UISettings
 from .viewport import canvas, logical_pos, present, resize_window
 
@@ -38,6 +40,14 @@ class Main:
 
     self.game = RenderGame(yellow, blue, view, language=self.settings.language)
     self.human_input = HumanInput(self.game)
+    opponent = next((player for player in self.game.players
+                     if not player.isHuman), None)
+    self._model_color = opponent.color if opponent is not None else None
+    self._model_depth = opponent.DEPTH if isinstance(opponent, Recursion) else 4
+    if isinstance(opponent, Recursion):
+      self.settings.skill_scope = opponent.skill_scope
+    self._model_path = getattr(opponent, 'model_path', None)
+    self._sync_model_controls()
 
     # only do this once, before the while loop
     self.game.loadImages()
@@ -95,6 +105,8 @@ class Main:
     if event.type == py.QUIT:
       py.quit()
       sys.exit()
+    if event.type == py.MOUSEWHEEL and self.game.controls.wheel(event.y):
+      return False
     if event.type == py.MOUSEBUTTONDOWN:
       pos = logical_pos(event.pos, self.screen)
       if pos is not None:
@@ -109,6 +121,22 @@ class Main:
     return False
 
   def _handle_control_action(self, action):
+    if isinstance(action, tuple):
+      if action[0] == 'switch_model':
+        self._switch_model(action[1], action[2])
+      elif action[0] == 'model_depth':
+        self._model_depth = max(1, min(8, self._model_depth + action[1]))
+        opponent = self._configured_opponent()
+        if isinstance(opponent, Recursion):
+          opponent.DEPTH = self._model_depth
+        self._sync_model_controls()
+      elif action[0] == 'skill_scope':
+        self.settings.skill_scope = action[1]
+        opponent = self._configured_opponent()
+        if isinstance(opponent, Recursion):
+          opponent.skill_scope = action[1]
+        self._sync_model_controls()
+      return False
     if action == 'menu':
       return self._handle_key(py.K_q)
     if action == 'view':
@@ -125,6 +153,51 @@ class Main:
       winner = next(player for player in self.game.players if player is not resigning)
       self._finish_game(f'{winner.name} wins ({resigning.name} gave up)')
     return False
+
+  def _configured_opponent(self):
+    return next((player for player in self.game.players
+                 if player.color == self._model_color), None)
+
+  def _sync_model_controls(self):
+    opponent = self._configured_opponent()
+    kind = (None if opponent is None else
+            'recursion' if isinstance(opponent, Recursion) else
+            'model' if hasattr(opponent, 'model') else 'random')
+    self.game.controls.configure_model(
+      kind, depth=self._model_depth,
+      skill_scope=self.settings.skill_scope,
+      model_paths=available_models(), model_path=self._model_path)
+
+  def _switch_model(self, kind, model_path):
+    """Replace the AI policy while retaining the current match state."""
+    current = self._configured_opponent()
+    if current is None:
+      return
+    if kind == 'model' and model_path is None:
+      return
+    try:
+      replacement = make_opponent(
+        self.game.ruleset, kind, color=current.color,
+        depth=self._model_depth, skill_scope=self.settings.skill_scope,
+        selected_skills=current.selected_skills, model_path=model_path)
+    except (ImportError, FileNotFoundError, ValueError) as error:
+      self.game.message = str(error)
+      return
+    # Keep the Player instance: move/skill undo logs and Game player pointers
+    # continue to refer to it after the policy class changes.
+    core_fields = {'color', 'pieceInit', 'ruleset', 'selected_skills',
+                   'link_eat', 'link_enter', 'virus_eat', 'virus_enter',
+                   'skills', 'serverStack', 'isHuman'}
+    current.__class__ = replacement.__class__
+    for key in ('policy', 'model', '_env', 'model_path'):
+      current.__dict__.pop(key, None)
+    current.__dict__.update((key, value) for key, value in
+                            replacement.__dict__.items()
+                            if key not in core_fields)
+    self._model_path = model_path if kind == 'model' else None
+    self._clear_board_selection()
+    self.game.message = f'{current.name}: {kind}'
+    self._sync_model_controls()
 
   def _finish_game(self, message):
     """Leave the final board visible with both sides' pieces and skills."""
@@ -172,6 +245,7 @@ class Main:
         game.view = self.view
         self._pre_result_display = None
       game.reset(game.Yellow, game.Blue)
+      self._sync_model_controls()
       os.system('clear')
       return True
     if key == py.K_c:

@@ -13,10 +13,11 @@ from modules.core.player import Player
 from modules.core.rules import CLASSIC, MODERN
 from modules.ui.i18n import UISettings, game_message, tr
 from modules.ui.menu import run_menu
-from modules.ui.menu_tabs import PAGE_RECTS, page_at
+from modules.ui.opening.menu_tabs import PAGE_RECTS, page_at
 from modules.ui.render import RenderGame
-from modules.ui.setup import (LANGUAGE_DROPDOWN_RECT, SKILL_RECTS,
-                              choose_match_opening, slot_rects)
+from modules.ui.opening.setup import (LANGUAGE_DROPDOWN_RECT, SKILL_RECTS,
+                              SKILL_SCOPE_RECT, choose_match_opening,
+                              slot_rects)
 
 
 def click(pos):
@@ -57,6 +58,22 @@ class LanguageTests(unittest.TestCase):
                       game_message(language, 'Daru Moved: (1, 2) → (2, 2)'))
         self.assertIn(tr(language, 'wins'),
                       game_message(language, 'Daru wins'))
+
+  def test_recursion_skill_scope_can_be_selected_in_settings_page(self):
+    py.init()
+    screen = py.display.set_mode((750, 890))
+    settings = UISettings()
+    scope = py.Rect(SKILL_SCOPE_RECT)
+    events = [click(py.Rect(rect).center) for rect in slot_rects('yellow')]
+    events.extend((click(PAGE_RECTS['settings'].center),
+                   click(scope.center),
+                   click((scope.centerx, scope.bottom + 46 + 23)),
+                   click(PAGE_RECTS['play'].center),
+                   py.event.Event(py.KEYDOWN, key=py.K_RETURN)))
+    with patch('pygame.event.get', return_value=events):
+      choose_match_opening(screen, Player('classic', 'Yellow', 'yellow'),
+                           settings=settings)
+    self.assertEqual(settings.skill_scope, 'reply')
 
   def test_language_survives_new_game_and_reaches_battle(self):
     seen = []

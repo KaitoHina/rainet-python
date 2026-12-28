@@ -1,7 +1,7 @@
 """Small pygame dropdown used by the opening menu."""
 
 import pygame as py
-from .text import name_font
+from ..text import name_font
 
 
 PANEL = (27, 44, 69)

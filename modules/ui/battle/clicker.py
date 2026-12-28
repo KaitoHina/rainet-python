@@ -1,4 +1,4 @@
-from ..core.const import *
+from ...core.const import *
 
 class Clicker:
 

@@ -10,7 +10,7 @@ from modules.core.player import Player
 from modules.core.rules import resolve_ruleset
 from .main import Main
 from .i18n import UISettings
-from .setup import choose_human_opening, choose_match_opening, wait_for_player
+from .opening.setup import choose_human_opening, choose_match_opening, wait_for_player
 from .viewport import canvas
 
 
@@ -25,7 +25,8 @@ def _compatible_skills(ruleset, selected_skills):
 
 
 def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=4,
-             selected_skills=None, model_path=None, language='en'):
+             selected_skills=None, model_path=None, language='en',
+             skill_scope='all'):
   """Keep returning to opening setup after Q, with a new game each time."""
   ruleset = resolve_ruleset(ruleset)
   py.init()
@@ -37,7 +38,7 @@ def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=4,
   preferred_model = Path(model_path) if model_path is not None else None
   preferred_name = 'Yellow'
   preferred_color = 'yellow'
-  settings = UISettings(language)
+  settings = UISettings(language, skill_scope)
   error = None
   while True:
     preset_skills = _compatible_skills(ruleset, selected_skills)
@@ -75,7 +76,8 @@ def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=4,
       opponent = make_opponent(
         ruleset, kind, color=opponent_color, depth=preferred_depth,
         selected_skills=preset_skills,
-        model_path=preferred_model if kind == 'model' else None)
+        model_path=preferred_model if kind == 'model' else None,
+        skill_scope=settings.skill_scope)
     except (ImportError, FileNotFoundError, ValueError) as exc:
       error = str(exc)[:76]
       continue
