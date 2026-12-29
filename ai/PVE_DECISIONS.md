@@ -161,3 +161,11 @@ depth 4（UI 預設）由 10.5s → 3 秒級。
   `observe()` 只遮罩敵人未 checked 嘅棋，己方棋永遠係 Link/Virus，所以
   永遠行唔到。120 個決策驗證命中 0 次。
 - `FormationBelief.opening_link_probability`：見上文第 1 節。
+
+## 6. SB 棋的機動性要打折（與 modern-recursion 共用）
+
+`ai/search_policy.py` 同 `modern-recursion` 完全相同，所以 SB 機動性折扣
+（`SB_MOBILITY_DISCOUNT = 0.5`）亦同步到本分支。classic 冇 SB 技能，
+所以對 classic 玩家係 no-op；保留同步係為咗兩個檔案唔會分岔。
+
+詳細原因見 `modern-recursion` 嘅 `PVE_DECISIONS.md` 第 7 節。
