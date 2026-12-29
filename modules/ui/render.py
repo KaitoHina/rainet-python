@@ -52,7 +52,6 @@ class RenderGame(Game):
     self.skillUsed = False
     self.undoSkill = False
     self.skill_404_animation = None
-    self.revealed_skills = {'yellow': set(), 'blue': set()}
 
   def reset(self, yellow, blue):
     yellow.reset()
@@ -60,7 +59,6 @@ class RenderGame(Game):
     self.__init__(yellow, blue, self.view, language=self.language)
 
   def apply_skill(self, which, target0, target1=None, swap=None):
-    color = self.player.color
     animation = None
     if (which == '404' and type(swap) is bool and target1 is not None and
         self._valid_position(target0) and self._valid_position(target1)):
@@ -72,7 +70,6 @@ class RenderGame(Game):
                    copy(first_piece), copy(second_piece))
     if not super().apply_skill(which, target0, target1, swap):
       return False
-    self.revealed_skills[color].add(which)
     if animation is not None:
       self.skill_404_animation = animation
       self.animate = True

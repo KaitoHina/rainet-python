@@ -118,6 +118,28 @@ class ObservationTests(unittest.TestCase):
     self.assertTrue(observed.apply_skill('fw', (8, 0)))
     self.assertIsNone(observed.board.squares[8][0].fw)
 
+  def test_observe_hides_unrevealed_modern_opponent_skills_until_used(self):
+    game = Game(
+      Player('modern', None, 'yellow', 'vvvvllll', ('lb', 'fw', 'rv', 'za', '404')),
+      Player('modern', None, 'blue', 'llllvvvv', ('lb', 'fw', 'vc', 'sb', '404')),
+    )
+    yellow_view = game.observe('yellow')
+    self.assertEqual(yellow_view.Blue.skills, {})
+    self.assertEqual(yellow_view.Blue.selected_skills, ())
+    self.assertEqual(set(yellow_view.Yellow.skills),
+                     {'lb', 'fw', 'rv', 'za', '404'})
+
+    game.next_player()
+    self.assertTrue(game.apply_skill('vc', (8, 0)))
+    yellow_after = game.observe('yellow')
+    self.assertEqual(set(yellow_after.Blue.skills), {'vc'})
+    self.assertEqual(yellow_after.Blue.selected_skills, ('vc',))
+
+    # Classic skills are public from turn 1.
+    classic = self.make_game()
+    self.assertEqual(set(classic.observe('yellow').Blue.skills),
+                     {'lb', 'fw', 'vc', '404'})
+
   def test_search_uses_copy_and_returns_live_move(self):
     search = Recursion('classic', 'Null', 'yellow', 'vvvvllll', depth=1)
     game = Game(search, Player('classic', None, 'blue', 'llllvvvv'))

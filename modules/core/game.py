@@ -21,6 +21,7 @@ class Game:
     self.gamelog = {}
     self._move_history = []
     self._action_history = []
+    self.revealed_skills = {'yellow': set(), 'blue': set()}
 
     self.Yellow, self.Blue = ((yellow, blue) if yellow.color == 'yellow'
                               else (blue, yellow))
@@ -170,6 +171,7 @@ class Game:
         targets = str(target0) if target1 is None else f'{target0} and {target1}'
       self.message = f'{self.player.name} Used: {which} in {targets}'
     self.gamelog[self.turn] = which
+    self.revealed_skills[self.player.color].add(which)
     self._action_history.append({
       'turn': self.turn,
       'color': self.player.color,
@@ -277,6 +279,13 @@ class Game:
           piece.checked and piece.name == 'virus'
           for piece in observer.serverStack
         )
+        if observed.ruleset.name == 'modern':
+          revealed = observed.revealed_skills[player.color]
+          player.skills = {
+            name: skill for name, skill in player.skills.items()
+            if name in revealed or skill.used
+          }
+          player.selected_skills = tuple(player.skills)
     for row in observed.board.squares:
       for square in row:
         if square.rv is not None and square.rv.color != color:
