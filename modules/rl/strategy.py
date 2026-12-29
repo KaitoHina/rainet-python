@@ -632,6 +632,15 @@ class StepRaceEvaluator:
         )
         return self.mobility_weight * mobility + self.link_risk_weight * risk
 
+    def tactical_potential(self, game, *, view=None) -> float:
+        """Compressed tactical bonus, for potential-based shaping.
+
+        The raw bonus is unbounded, so adding its per-step delta can sum to
+        more than the +/-1 terminal reward over a long game. The trainer uses
+        this bounded form instead.
+        """
+        return math.tanh(self.tactical_bonus(game, view=view) / 24)
+
     def potential(self, game) -> float:
         """Compress the step margin smoothly around the guide's 24-step mark."""
         return self.potential_from_margin(self.margin(game))
