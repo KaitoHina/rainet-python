@@ -30,7 +30,7 @@ class ModernDuelEnv(gym.Env):
 
     def __init__(self, *, selected_skills=None, max_steps=256,
                  tactical_starts=0.0, opponent='self-play',
-                 recursion_depth=2):
+                 recursion_depth=2, tactical_shaping=0.009):
         super().__init__()
         if opponent not in ('self-play', 'recursion', 'recursion-self-play',
                             'random'):
@@ -44,6 +44,9 @@ class ModernDuelEnv(gym.Env):
             raise ValueError('max_steps must be a positive integer')
         if not 0 <= tactical_starts <= 1:
             raise ValueError('tactical_starts must be between 0 and 1')
+        if tactical_shaping < 0:
+            raise ValueError('tactical_shaping must not be negative')
+        self.tactical_shaping = tactical_shaping
         self.selected_skills = MODERN.select_skills(selected_skills)
         self.opponent = opponent
         self.recursion_depth = recursion_depth
@@ -105,8 +108,12 @@ class ModernDuelEnv(gym.Env):
             prepare_tactical_start(self.game, self.agent_color, scenario,
                                    rng=self.np_random)
         self._strategy = StepRaceEvaluator(self.game, self.agent_color)
+        self._strategy.update_belief(
+            self.game.observe(self.agent_color), self.game.gamelog)
         if self.agent_color == 'blue' and not tactical:
             self._opponent_step()
+            self._strategy.update_belief(
+                self.game.observe(self.agent_color), self.game.gamelog)
         self._seen_states = {self._state_key()}
         return self._observation(self.agent_color), {
             'agent_color': self.agent_color,
@@ -267,6 +274,7 @@ class ModernDuelEnv(gym.Env):
         if action is None:
             raise RuntimeError('Masked modern action did not decode')
         before = self._score()
+        before_tactical = self._tactical_score()
         if not self._apply(action):
             raise RuntimeError('Masked modern action was rejected by Game')
         self._steps += 1
@@ -275,6 +283,9 @@ class ModernDuelEnv(gym.Env):
             self._opponent_step()
             winner = self.game.winner()
         after = self._score()
+        after_tactical = self._tactical_score()
+        self._strategy.update_belief(
+            self.game.observe(self.agent_color), self.game.gamelog)
         repeated = self._state_key() in self._seen_states
         self._seen_states.add(self._state_key())
         terminated = winner is not None or repeated
@@ -282,6 +293,7 @@ class ModernDuelEnv(gym.Env):
         reward = ((0 if winner is None else
                    1 if winner.color == self.agent_color else -1)
                   + 0.05 * (after - before) - 0.002
+                  + self.tactical_shaping * (after_tactical - before_tactical)
                   - (0.5 if repeated and winner is None else 0))
         info = {
             'action_type': action[0], 'agent_decision': self._steps,
@@ -299,6 +311,9 @@ class ModernDuelEnv(gym.Env):
 
     def _score(self):
         return self._strategy.margin(self.game)
+
+    def _tactical_score(self):
+        return self._strategy.tactical_bonus(self.game)
 
     def close(self):
         return None

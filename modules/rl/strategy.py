@@ -165,11 +165,11 @@ def _piece_can_reach(game, piece, start, target) -> bool:
 
 
 def _side_capture_risk(view, target_color: str, observer_color: str,
-                       *, link_only: bool = False) -> float:
+                       *, link_only: bool = False, belief=None) -> float:
     """Estimate attack pressure on one side using visible piece identities."""
     enemy_color = 'blue' if target_color == 'yellow' else 'yellow'
     target_roles = _role_weights(
-        view, target_color, target_color, observer_color
+        view, target_color, target_color, observer_color, belief
     )
     own_pieces = [
         ((square.row, square.col), square.piece)
@@ -238,8 +238,13 @@ def _remaining_links(view, color: str) -> int:
 
 
 def _role_weights(view, owner_color: str, objective_color: str,
-                  observer_color: str):
-    """Estimate Link/Virus roles using only the observer's visible state."""
+                  observer_color: str, belief=None):
+    """Estimate Link/Virus roles using only the observer's visible state.
+
+    ``belief`` optionally supplies per-square Link probabilities derived from
+    public history (movement, reveals, scores). Without it the remaining Link
+    mass is spread evenly over the unknown pieces.
+    """
     known_links = []
     known_viruses = []
     unknown = []
@@ -259,6 +264,13 @@ def _role_weights(view, owner_color: str, objective_color: str,
             else:
                 unknown.append(square)
 
+    if belief is not None and unknown:
+        weights = known_links + known_viruses
+        for square in unknown:
+            probability = belief.link_probability((square.row, square.col))
+            weights.append((square, probability, 1.0 - probability))
+        return weights
+
     unknown_link_mass = max(
         0.0, float(_remaining_links(view, owner_color) - len(known_links))
     )
@@ -274,11 +286,11 @@ def _role_weights(view, owner_color: str, objective_color: str,
 
 
 def _expected_link_targets(view, owner_color: str, objective_color: str,
-                           observer_color: str):
+                           observer_color: str, belief=None):
     """Return expected target Links from the acting side's information."""
     targets = []
     for square, link_probability, _ in _role_weights(
-        view, owner_color, objective_color, observer_color
+        view, owner_color, objective_color, observer_color, belief
     ):
         if link_probability:
             targets.append((
@@ -348,7 +360,7 @@ def _identity_exposure(view, color: str) -> float:
 
 
 def _goal_step_components(view, color: str, observer_color: str,
-                          *, ignore_lb=False):
+                          *, ignore_lb=False, belief=None):
     """Estimate Link entry and Virus capture routes separately."""
     player = _player(view, color)
     opponent = _player(view, 'blue' if color == 'yellow' else 'yellow')
@@ -356,11 +368,11 @@ def _goal_step_components(view, color: str, observer_color: str,
     # through row 0 and Blue through row 9.
     enemy_exit = EXITPOS[color]
     link_targets = _expected_link_targets(
-        view, opponent.color, color, observer_color
+        view, opponent.color, color, observer_color, belief
     )
     link_steps = 0.0
     virus_steps = 0.0
-    own_roles = _role_weights(view, color, color, observer_color)
+    own_roles = _role_weights(view, color, color, observer_color, belief)
     for square, link_probability, virus_probability in own_roles:
         start = (square.row, square.col)
         if link_probability:
@@ -376,15 +388,17 @@ def _goal_step_components(view, color: str, observer_color: str,
     return link_steps, virus_steps
 
 
-def _remaining_goal_steps(view, color: str, observer_color: str) -> float:
+def _remaining_goal_steps(view, color: str, observer_color: str,
+                          *, belief=None) -> float:
     """Return the guide's unweighted step account for both routes."""
     link_steps, virus_steps = _goal_step_components(
-        view, color, observer_color
+        view, color, observer_color, belief=belief
     )
     return link_steps + virus_steps
 
 
-def _field_wind_bias(view, color: str, observer_color: str) -> float:
+def _field_wind_bias(view, color: str, observer_color: str,
+                     *, belief=None) -> float:
     """Prefer V or L movement by phase without changing the LB step account.
 
     Ignore whether a piece currently has LB for this extra route preference:
@@ -392,15 +406,81 @@ def _field_wind_bias(view, color: str, observer_color: str) -> float:
     still changes the geometric route estimate and receives the field wind.
     """
     link_steps, virus_steps = _goal_step_components(
-        view, color, observer_color, ignore_lb=True
+        view, color, observer_color, ignore_lb=True, belief=belief
     )
-    roles = _role_weights(view, color, color, observer_color)
+    roles = _role_weights(view, color, color, observer_color, belief)
     link_mass = sum(link_probability for _, link_probability, _ in roles)
     virus_mass = sum(virus_probability for _, _, virus_probability in roles)
     link_progress = _GOAL_STEP_BUDGET * link_mass - link_steps
     virus_progress = _GOAL_STEP_BUDGET * virus_mass - virus_steps
     capture_weight = _field_wind_weight(view, color)
     return (2 * capture_weight - 1) * (virus_progress - link_progress)
+
+
+def _legal_destinations(view):
+    """Map every occupied square to the destinations its piece can reach.
+
+    Generating the move list once keeps the mobility and attack-risk terms
+    linear in the number of occupied squares instead of quadratic.
+    """
+    return {
+        (square.row, square.col): {
+            move.end
+            for move in view.board.legal_moves_from((square.row, square.col))
+        }
+        for row in view.board.squares for square in row
+        if square.piece is not None
+    }
+
+
+def _mobility_value(view, color: str, destinations) -> float:
+    """Value active LB/SB movement choices for ``color``.
+
+    A normal one-square move is not counted as boosted mobility. Long and
+    diagonal moves are, so a freshly installed LB gets credit for the options
+    it creates without changing the board's legal-move rules.
+    """
+    value = 0.0
+    for row in view.board.squares:
+        for square in row:
+            piece = square.piece
+            if piece is None or piece.color != color:
+                continue
+            position = (square.row, square.col)
+            boosted = sum(
+                abs(end[0] - position[0]) > 1 or abs(end[1] - position[1]) > 1
+                for end in destinations[position]
+            )
+            if piece.lb or (piece.sb and not piece.sb_captured):
+                value += 8.0 + 2.0 * boosted
+            value += 0.25 * boosted
+    return value
+
+
+def _link_attack_risk(view, color: str, observer_color: str,
+                      destinations, belief=None) -> float:
+    """Estimate immediate attacks against a side's Link mass."""
+    enemy = 'blue' if color == 'yellow' else 'yellow'
+    roles = _role_weights(view, color, color, observer_color, belief)
+    risk = 0.0
+    for square, link_probability, _ in roles:
+        if not link_probability:
+            continue
+        target = (square.row, square.col)
+        attackers = 0
+        supporters = 0
+        for row in view.board.squares:
+            for source in row:
+                piece = source.piece
+                if piece is None:
+                    continue
+                position = (source.row, source.col)
+                if piece.color == enemy:
+                    attackers += target in destinations[position]
+                elif piece.color == color and position != target:
+                    supporters += target in destinations[position]
+        risk += link_probability * max(0.0, attackers - 0.5 * supporters)
+    return risk
 
 
 def _virus_target_cost(start, player, piece, link_targets,
@@ -430,7 +510,8 @@ class StepRaceEvaluator:
     capture_risk_weight = 4.0
     server_pressure_weight = 1.5
     server_gate_weight = 3.0
-
+    mobility_weight = 3.5
+    link_risk_weight = 24.0
     def __init__(self, game, perspective: str):
         if perspective not in _COLORS:
             raise ValueError("perspective must be 'yellow' or 'blue'")
@@ -439,6 +520,18 @@ class StepRaceEvaluator:
         self._initial_goal_scores = {
             color: self._goal_score(game, color) for color in _COLORS
         }
+        self.belief = None
+
+    def update_belief(self, view, public_history) -> None:
+        """Feed public history into the opponent-identity belief tracker.
+
+        The tracker reads only visible state and the public action log, so it
+        never learns a hidden enemy identity that the rules did not reveal.
+        """
+        if self.belief is None:
+            from ai.belief import FormationBelief
+            self.belief = FormationBelief(self.perspective)
+        self.belief.update(view, public_history)
 
     @staticmethod
     def _goal_score(game, color: str) -> int:
@@ -453,10 +546,12 @@ class StepRaceEvaluator:
         """Return step, score, material, and tactical advantage."""
         if view is None:
             view = game.observe(self.perspective)
+        belief = self.belief
         progress = {}
         for color in _COLORS:
+            side_belief = belief if color == self.opponent else None
             current_steps = _remaining_goal_steps(
-                view, color, self.perspective
+                view, color, self.perspective, belief=side_belief
             )
             piece_count = (
                 view.board.piece_mask(color).bit_count()
@@ -469,16 +564,21 @@ class StepRaceEvaluator:
                 + self.link_score_weight * (
                     current_score - self._initial_goal_scores[color]
                 )
-                + _field_wind_bias(view, color, self.perspective)
+                + _field_wind_bias(
+                    view, color, self.perspective, belief=side_belief)
             )
         capture_risk_advantage = (
-            _side_capture_risk(view, self.opponent, self.perspective)
+            _side_capture_risk(
+                view, self.opponent, self.perspective, belief=belief)
             - _side_capture_risk(view, self.perspective, self.perspective)
         )
         entry_pressure = {}
         approach_urgency = {}
         for color in _COLORS:
-            roles = _role_weights(view, color, color, self.perspective)
+            roles = _role_weights(
+                view, color, color, self.perspective,
+                belief if color == self.opponent else None,
+            )
             probabilities = {
                 (square.row, square.col): probability
                 for square, probability, _ in roles
@@ -509,6 +609,28 @@ class StepRaceEvaluator:
             + _identity_exposure(view, self.opponent)
             - _identity_exposure(view, self.perspective)
         )
+
+    def tactical_bonus(self, game, *, view=None) -> float:
+        """Extra shaping for mobility and Link safety.
+
+        Kept out of ``margin()`` so the guide's zero-step LB accounting stays
+        exact; the trainer adds it as a separate, optional term.
+        """
+        if view is None:
+            view = game.observe(self.perspective)
+        destinations = _legal_destinations(view)
+        mobility = (
+            _mobility_value(view, self.perspective, destinations)
+            - _mobility_value(view, self.opponent, destinations)
+        )
+        risk = (
+            _link_attack_risk(
+                view, self.opponent, self.perspective, destinations,
+                self.belief)
+            - _link_attack_risk(
+                view, self.perspective, self.perspective, destinations)
+        )
+        return self.mobility_weight * mobility + self.link_risk_weight * risk
 
     def potential(self, game) -> float:
         """Compress the step margin smoothly around the guide's 24-step mark."""
