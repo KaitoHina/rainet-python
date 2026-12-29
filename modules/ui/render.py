@@ -471,19 +471,15 @@ class RenderGame(Game):
       present(surface)
       clock.tick(60)
 
-  def _can_see_404_identity(self, piece):
-    """Whether this view can tell a piece apart from the other 404 target."""
-    return (is_cheat_view(self.view) or
-            piece.color == perspective_color(self.view))
-
   def animate404(self, surface, first, second, piece0, piece1, swap,
                  shown0=None, shown1=None):
-    """Shuffle selected pieces through board center and return them.
+    """Lift both selected pieces to the board center, shuffle, then deal them.
 
-    The owner (and god view) sees the real paths, including which piece ends
-    where.  A viewer who cannot tell the pieces apart (the opponent) sees both
-    pieces meet at the exact same center point and separate again, so swap and
-    stay produce identical pixels.
+    Every view uses the same masked animation: the pieces collapse onto the
+    exact same center point, do a short card shuffle, and slide to their final
+    squares.  The motion never depends on ``swap`` and the pieces render as
+    card backs while moving, so neither player can track which piece lands
+    where; the board afterwards shows the real result.
     """
     screen_row0 = 9 - first[0] if is_blue_view(self.view) else first[0]
     screen_row1 = 9 - second[0] if is_blue_view(self.view) else second[0]
@@ -492,19 +488,12 @@ class RenderGame(Game):
     start0 = (screen_row0, first[1])
     start1 = (screen_row1, second[1])
     center = (4.5, 4.0)
-    radius = 0.62
-    stage0 = (center[0], center[1] - radius)
-    stage1 = (center[0], center[1] + radius)
-    visible = self._can_see_404_identity(piece0)
-    motion_swap = bool(swap) if visible else False
-    destination0 = start1 if motion_swap else start0
-    destination1 = start0 if motion_swap else start1
-    slot0, slot1 = (stage1, stage0) if motion_swap else (stage0, stage1)
-    if visible:
-      display0, display1 = piece0, piece1
-    else:
-      display0 = Unknown(piece0.color)
-      display1 = Unknown(piece1.color)
+    destination0 = start1 if swap else start0
+    destination1 = start0 if swap else start1
+    card0 = Unknown(piece0.color)
+    card1 = Unknown(piece1.color)
+    lane = 0.5
+    lift = 0.35
     frames = 54
     hold_frames = 120  # Show both selected pieces for 2 s at 60 FPS.
     clock = py.time.Clock()
@@ -512,41 +501,27 @@ class RenderGame(Game):
     for frame in range(-hold_frames, frames + 1):
       t = max(0, frame) / frames
       blending = 0.0
-      if t < 0.3:
-        progress = self._ease(t / 0.3)
-        position0 = self._interpolate(start0, stage0, progress)
-        position1 = self._interpolate(start1, stage1, progress)
-      elif visible and t < 0.68:
-        progress = self._ease((t - 0.3) / 0.38)
-        angle0 = math.pi + math.pi * progress
-        angle1 = math.pi * progress
-        position0 = (center[0] + radius * math.sin(angle0),
-                     center[1] + radius * math.cos(angle0))
-        position1 = (center[0] + radius * math.sin(angle1),
-                     center[1] + radius * math.cos(angle1))
-        blending = math.sin(math.pi * progress)
-      elif t < 0.68:
-        # Opponent view: both pieces collapse onto the exact same center
-        # point, linger there, then separate again, so neither path
-        # identifies a piece and swap/stay look identical.
-        u = (t - 0.3) / 0.38
-        if u < 0.45:
-          progress = self._ease(u / 0.45)
-          position0 = self._interpolate(stage0, center, progress)
-          position1 = self._interpolate(stage1, center, progress)
-          blending = progress
-        elif u < 0.55:
-          position0 = position1 = center
-          blending = 1.0
-        else:
-          progress = self._ease((u - 0.55) / 0.45)
-          position0 = self._interpolate(center, slot0, progress)
-          position1 = self._interpolate(center, slot1, progress)
-          blending = 1.0 - progress
+      if t < 0.24:
+        progress = self._ease(t / 0.24)
+        position0 = self._interpolate(start0, center, progress)
+        position1 = self._interpolate(start1, center, progress)
+      elif t < 0.36:
+        position0 = position1 = center
+        blending = 1.0
+      elif t < 0.64:
+        u = (t - 0.36) / 0.28
+        envelope = math.sin(math.pi * u)
+        phase = 2 * math.pi * 2 * u
+        ox = lane * envelope * math.sin(phase)
+        oy = lift * envelope * math.cos(phase)
+        position0 = (center[0] + ox, center[1] + oy)
+        position1 = (center[0] - ox, center[1] - oy)
+        blending = 1.0
       else:
-        progress = self._ease((t - 0.68) / 0.32)
-        position0 = self._interpolate(slot0, destination0, progress)
-        position1 = self._interpolate(slot1, destination1, progress)
+        progress = self._ease((t - 0.64) / 0.36)
+        position0 = self._interpolate(center, destination0, progress)
+        position1 = self._interpolate(center, destination1, progress)
+        blending = 1.0 - progress
 
       self.DrawGameState(surface, exceptPieces=(piece0, piece1))
 
@@ -570,12 +545,9 @@ class RenderGame(Game):
         self.drawPiece(surface, *position1,
                        shown1 if shown1 is not None else piece1,
                        drawStatus=True)
-      elif visible:
-        self.drawPiece(surface, *position0, display0, drawStatus=True)
-        self.drawPiece(surface, *position1, display1, drawStatus=True)
       else:
-        self.drawPiece(surface, *position0, display0, drawStatus=False)
-        self.drawPiece(surface, *position1, display1, drawStatus=False)
+        self.drawPiece(surface, *position0, card0, drawStatus=False)
+        self.drawPiece(surface, *position1, card1, drawStatus=False)
       self.drawText(surface, self.message)
       present(surface)
       clock.tick(60)
