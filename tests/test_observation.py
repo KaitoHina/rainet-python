@@ -141,6 +141,41 @@ class ObservationTests(unittest.TestCase):
     self.assertEqual(set(classic.observe('yellow').Blue.skills),
                      {'lb', 'fw', 'vc', '404'})
 
+  def test_undo_takes_back_the_skill_reveal(self):
+    game = Game(
+      Player('modern', None, 'yellow', 'vvvvllll', ('lb', 'fw', 'rv', 'za', '404')),
+      Player('modern', None, 'blue', 'llllvvvv', ('lb', 'fw', 'vc', 'sb', '404')),
+    )
+    self.assertEqual(game.observe('blue').Yellow.skills, {})
+
+    self.assertTrue(game.apply_skill('lb', (8, 0)))
+    self.assertEqual(set(game.observe('blue').Yellow.skills), {'lb'})
+
+    game.undo()
+    self.assertEqual(game.revealed_skills['yellow'], set())
+    self.assertEqual(game.observe('blue').Yellow.skills, {})
+
+    # Redo makes the skill public again.
+    self.assertTrue(game.redo())
+    self.assertEqual(set(game.observe('blue').Yellow.skills), {'lb'})
+
+  def test_skill_still_used_earlier_stays_revealed_after_one_undo(self):
+    game = Game(
+      Player('modern', None, 'yellow', 'vvvvllll', ('lb', 'fw', 'rv', 'za', '404')),
+      Player('modern', None, 'blue', 'llllvvvv', ('lb', 'fw', 'vc', 'sb', '404')),
+    )
+    self.assertTrue(game.apply_skill('lb', (8, 0)))
+    self.assertTrue(game.apply_move(game.legal_moves()[0]))
+    self.assertTrue(game.apply_skill('lb', (8, 0)))  # remove the LB again
+
+    # Only the last use is undone; the earlier use is still on record.
+    game.undo()
+    self.assertEqual(game.revealed_skills['yellow'], {'lb'})
+    game.undo()
+    self.assertEqual(game.revealed_skills['yellow'], {'lb'})
+    game.undo()
+    self.assertEqual(game.revealed_skills['yellow'], set())
+
   def test_search_uses_copy_and_returns_live_move(self):
     search = Recursion('classic', 'Null', 'yellow', 'vvvvllll', depth=1)
     game = Game(search, Player('classic', None, 'blue', 'llllvvvv'))
