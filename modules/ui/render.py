@@ -24,8 +24,10 @@ REUSABLE_SKILLS = ('lb', 'fw')
 BOTTOM_BAR_Y = 817
 BOTTOM_BAR_SIZE = (615, 70)
 TURN_BORDER_WIDTH = 6
+TURN_BORDER_INNER_WIDTH = 3
 TURN_BORDER_RADIUS = 8
-TURN_PULSE_PERIOD_MS = 1150.0
+TURN_BORDER_OUTER_COLOR = (14, 25, 45, 235)
+TURN_BORDER_INNER_COLOR = (72, 245, 220, 255)
 
 
 def _rounded_polygon(points, radius=TURN_BORDER_RADIUS, segments=4):
@@ -262,13 +264,13 @@ class RenderGame(Game):
 
   @staticmethod
   def _draw_turn_border(surface, active_left: bool):
-    """Draw a pulsing rounded red border around the active player's score bar."""
-    phase = 0.5 + 0.5 * math.sin(
-      py.time.get_ticks() / TURN_PULSE_PERIOD_MS * 2 * math.pi)
-    alpha = int(75 + 165 * phase)
+    """Draw a steady rounded cyber-cyan border around the active player's bar."""
     overlay = py.Surface(BOTTOM_BAR_SIZE, py.SRCALPHA)
     polygon = LEFT_TURN_POLYGON if active_left else RIGHT_TURN_POLYGON
-    py.draw.polygon(overlay, (235, 45, 55, alpha), polygon, TURN_BORDER_WIDTH)
+    py.draw.polygon(overlay, TURN_BORDER_OUTER_COLOR, polygon,
+                    TURN_BORDER_WIDTH)
+    py.draw.polygon(overlay, TURN_BORDER_INNER_COLOR, polygon,
+                    TURN_BORDER_INNER_WIDTH)
     surface.blit(overlay, (0, BOTTOM_BAR_Y))
 
   def drawPiece(self, surface, row, col, piece, drawStatus=False):
