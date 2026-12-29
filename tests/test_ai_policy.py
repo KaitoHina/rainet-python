@@ -349,42 +349,69 @@ class AiPolicyTests(unittest.TestCase):
     self.assertEqual(decision['move'], Move((8, 2), (8, 3)))
     self.assertIsNone(decision['skill'])
 
-  def test_recursion_does_not_sand_box_its_own_boosted_piece(self):
-    # Sand Box on own LB piece keeps the two-square move (unrevealed) and
-    # releases LB, so it looked like a free second Line Boost. The capture
-    # lock is permanent, so the evaluator discounts an SB piece's mobility.
+  def test_recursion_does_not_sand_box_its_own_boosted_virus(self):
+    # SB on own LB Virus keeps the two-square move while unrevealed and
+    # releases LB, so it looked like a free second Line Boost. But the next
+    # capture locks the Virus for good, which is the opposite of what the
+    # same card does to an enemy Virus.
     ai = Recursion('modern', 'Null', 'yellow', 'llllvvvv',
                    ('lb', 'fw', 'sb', 'za', '404'), depth=2)
     game = Game(ai, Player('modern', None, 'blue', 'llllvvvv',
                            ('lb', 'fw', 'sb', 'za', '404')))
     own = (8, 0)
-    game.board.squares[own[0]][own[1]].piece.lb = True
+    virus = Virus('yellow', lb=True, checked=False)
+    game.board.squares[own[0]][own[1]].piece = virus
     game.Yellow.skills['lb'].used = True
 
     decision = ai.decision(game)
 
     self.assertNotEqual(decision['skill'], ['sb', own])
 
-  def test_sand_box_on_own_piece_is_discounted_in_mobility(self):
+  def test_recursion_sand_boxes_a_revealed_enemy_virus_to_lock_it(self):
+    # The same card is a weapon in reverse: a revealed enemy Virus that is
+    # SB'd can no longer move at all, so it can never capture again.
+    ai = Recursion('modern', 'Null', 'yellow', 'llllvvvv',
+                   ('lb', 'fw', 'sb', 'vc', '404'), depth=2)
+    game = Game(ai, Player('modern', None, 'blue', 'llllvvvv',
+                           ('lb', 'fw', 'sb', 'vc', '404')))
+    target = (5, 4)
+    game.board.squares[target[0]][target[1]].piece = Virus(
+      'blue', lb=True, checked=True)
+
+    decision = ai.decision(game)
+
+    self.assertEqual(decision['skill'], ['sb', target])
+
+  def test_sand_box_credit_follows_what_survives_a_capture(self):
+    # SB is spent on the piece's next capture; LB is not. How much movement
+    # that leaves is a rule fact, so the credit must follow it: a locked
+    # Virus has no ordinary move, a locked Link still walks one square.
     from modules.core.game import Game as G
     from ai.search_policy import SearchPolicy
-    from modules.core.piece import Link as L
-    game = G(Player('modern', None, 'yellow', 'llllvvvv',
-                    ('lb', 'fw', 'sb', 'za', '404')),
-             Player('modern', None, 'blue', 'llllvvvv',
-                    ('lb', 'fw', 'sb', 'za', '404')))
-    for row in game.board.squares:
-      for square in row:
-        square.piece = None
-    game.board.squares[5][4].piece = L('yellow', lb=True)
-    destinations = SearchPolicy._legal_destinations(game)
-    lb_value = SearchPolicy._mobility_value(game, 'yellow', destinations)
+    from modules.core.piece import Link as L, Virus as V
 
-    game.board.squares[5][4].piece = L('yellow', sb=True)
-    sb_value = SearchPolicy._mobility_value(game, 'yellow', destinations)
+    def credit(piece):
+      game = G(Player('modern', None, 'yellow', 'llllvvvv',
+                      ('lb', 'fw', 'sb', 'za', '404')),
+               Player('modern', None, 'blue', 'llllvvvv',
+                      ('lb', 'fw', 'sb', 'za', '404')))
+      for row in game.board.squares:
+        for square in row:
+          square.piece = None
+      game.board.squares[5][4].piece = piece
+      destinations = SearchPolicy._legal_destinations(game)
+      return SearchPolicy._mobility_value(game, 'yellow', destinations)
 
-    self.assertLess(sb_value, lb_value)
-    self.assertGreater(sb_value, 0)
+    lb_link, sb_link = credit(L('yellow', lb=True)), credit(L('yellow', sb=True))
+    lb_virus, sb_virus = credit(V('yellow', lb=True)), credit(V('yellow', sb=True))
+
+    # LB survives any capture, so it is credited in full.
+    self.assertEqual(lb_link, lb_virus)
+    # SB on a Virus loses every move after it captures, so it is worth least.
+    self.assertLess(sb_virus, sb_link)
+    self.assertLess(sb_link, lb_link)
+    # A locked Virus keeps nothing, so its SB credit is only the unboosted part.
+    self.assertGreater(sb_virus, 0)
 
 
 if __name__ == '__main__':

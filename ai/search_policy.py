@@ -67,11 +67,6 @@ class SearchPolicy:
   ACTION_LIMITS = {'move': 4, 'lb': 3, 'fw': 2, 'vc': 2,
                    '404': 2, 'sb': 2, 'za': 3, 'rv': 2}
 
-  # A Sand Box piece moves two squares only until its next capture, which
-  # locks it for the rest of the match. Count that fragility as half value
-  # so the search does not treat SB as a free second Line Boost.
-  SB_MOBILITY_DISCOUNT = 0.5
-
   SKILL_SCOPES = ('all', 'reply')
 
   def __init__(self, depth=7, skill_scope='all'):
@@ -457,10 +452,12 @@ class SearchPolicy:
     diagonal moves are, so a freshly installed LB gets credit for the options
     it creates without changing the board's legal-move rules.
 
-    A Sand Box piece is discounted: it moves two squares only until it
-    captures, and the capture locks it permanently.  Crediting it at the full
-    LB rate made SB look like a free second Line Boost, so the search would
-    spend the one-use card on its own piece.
+    A boost is only worth what survives a capture.  Line Boost survives any
+    capture, so it is credited in full.  Sand Box is consumed by the piece's
+    next capture (``sb_captured``), and how much movement that leaves is a
+    rule question, not a constant: a locked Virus has no ordinary move at
+    all, a locked Link still walks one square.  Ask the board for that number
+    instead of hardcoding a discount, so a rule change stays in step.
     """
     if destinations is None:
       destinations = SearchPolicy._legal_destinations(game)
@@ -478,9 +475,30 @@ class SearchPolicy:
         if piece.lb:
           value += 8.0 + 2.0 * boosted
         elif piece.sb and not piece.sb_captured:
-          value += SearchPolicy.SB_MOBILITY_DISCOUNT * (8.0 + 2.0 * boosted)
+          value += SearchPolicy._sandbox_credit(
+            game.board, piece, position, boosted)
         value += 0.25 * boosted
     return value
+
+  @staticmethod
+  def _sandbox_credit(board, piece, position, boosted):
+    """Credit an unspent Sand Box by the moves it still leaves after use.
+
+    The boost is spent on the piece's next capture, which sets
+    ``sb_captured``.  Ask the board how many moves remain in that locked
+    state and keep that fraction of the Line Boost credit.  A locked Virus
+    has none, a locked Link keeps its one-square moves.
+    """
+    current = len(list(board.legal_moves_from(position)))
+    if not current:
+      return 0.0
+    saved = piece.sb_captured
+    piece.sb_captured = True
+    try:
+      locked = len(list(board.legal_moves_from(position)))
+    finally:
+      piece.sb_captured = saved
+    return (8.0 + 2.0 * boosted) * (locked / current)
 
   def _link_attack_risk(self, game, color, destinations=None):
     """Estimate immediate attacks against a side's Link mass."""
