@@ -224,13 +224,15 @@ def train_modern(args, selected_skills):
         f'五技能：{", ".join(selected_skills)}',
         f'裝置：{args.device}',
         f'目標 timestep：{args.timesteps:,}',
-        '對手：同一個 PPO 模型（從零開始訓練）',
+        f'對手：{args.opponent}（搜尋深度 {args.recursion_depth}）',
         '獎勵：勝負、雙方進分／物資／伺服器走廊勢能、每步成本與重複局面',
         '',
     ), append=False)
     env = make_vec_env(
         ModernDuelEnv, n_envs=1, seed=args.seed,
         env_kwargs={'selected_skills': selected_skills,
+                    'opponent': args.opponent,
+                    'recursion_depth': args.recursion_depth,
                     'tactical_starts': args.tactical_starts},
     )
     if args.resume_model:
@@ -287,9 +289,10 @@ def train_modern(args, selected_skills):
     if not interrupted:
         result, average = evaluate_modern(
             model, args.eval_episodes, args.seed + 100000,
-            selected_skills)
+            selected_skills, opponent=args.opponent,
+            recursion_depth=args.recursion_depth)
         evaluation = (
-            f'對戰 self-play 評估：{result}',
+            f'對戰 {args.opponent} 評估：{result}',
             f'平均每局 agent 決策數：{average:.1f}',
             f'勝率：{result["win"] / args.eval_episodes:.1%}',
         )
@@ -305,6 +308,14 @@ def main():
     parser.add_argument('--skills',
                         help='five comma-separated skills for modern rules')
     parser.add_argument('--eval-episodes', type=int, default=60)
+    parser.add_argument(
+        '--opponent',
+        choices=('self-play', 'recursion', 'recursion-self-play', 'random'),
+        default='recursion-self-play',
+        help='training opponent; the mixed mode samples one per episode',
+    )
+    parser.add_argument('--recursion-depth', type=int, default=2,
+                        help='search depth of the Recursion opponent')
     parser.add_argument('--tactical-starts', type=float, default=0.6,
                         help='fraction of training games beginning at tactical positions')
     parser.add_argument('--seed', type=int, default=7)
@@ -329,6 +340,8 @@ def main():
         parser.error(str(error))
     if args.timesteps < 1 or args.eval_episodes < 1:
         parser.error('--timesteps and --eval-episodes must be positive')
+    if args.recursion_depth < 1:
+        parser.error('--recursion-depth must be positive')
     if not 0 <= args.tactical_starts <= 1:
         parser.error('--tactical-starts must be between zero and one')
     try:
