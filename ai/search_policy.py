@@ -11,6 +11,24 @@ from modules.core.utils import score_board
 from .selection import choose_piece
 
 
+class SearchCancelled(Exception):
+  """Raised inside a search when the UI cancels the in-flight decision."""
+
+
+class CancelFlag:
+  """Deepcopy-safe one-shot latch the UI sets to abort a running search.
+
+  A plain attribute write is atomic under the GIL, and unlike a
+  ``threading.Event`` this object survives the ``deepcopy`` the search
+  performs on the game (``observe()`` copies players and their policies).
+  """
+
+  __slots__ = ('cancelled',)
+
+  def __init__(self):
+    self.cancelled = False
+
+
 class SearchPolicy:
   """Negamax alpha-beta policy with the legacy search behaviour."""
 
@@ -24,6 +42,9 @@ class SearchPolicy:
     self.skill_scope = skill_scope
     self.best_move = None
     self.counter = 0
+    # Optional CancelFlag owned by the UI: when set, the running search
+    # aborts at its next node instead of hogging the game loop until done.
+    self.cancel_flag = None
 
   @property
   def depth(self):
@@ -128,6 +149,9 @@ class SearchPolicy:
                       skill_plies=None):
     """Search legal actions; optionally limit skills to the next reply."""
     self.counter += 1
+    flag = self.cancel_flag
+    if flag is not None and flag.cancelled:
+      raise SearchCancelled()
     if depth == 0 or game.winner() is not None:
       return score_board(game)
     actions = (self._legal_actions(game) if skill_plies != 0 else

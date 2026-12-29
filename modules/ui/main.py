@@ -7,6 +7,7 @@ from pygame.locals import *
 
 from ai.catalog import available_models, make_opponent
 from ai.recursion import Recursion
+from ai.search_policy import CancelFlag, SearchCancelled
 from ..core.const import *
 from ..core.match_log import build_match_record, save_match_record
 from ..core.move import Move
@@ -143,15 +144,19 @@ class Main:
           return self._handle_control_action(action)
         if pos[0] >= 615 and not self.game.controls.skills_expanded:
           return False
+        if self._ai_thinking():
+          # The worker may be reading the live game: board input waits.
+          return False
         self.human_input.handle_click(pos, self.view, self._control_color)
     elif event.type == py.KEYDOWN:
       return self._handle_key(event.key)
     return False
 
   def _handle_control_action(self, action):
-    if self._ai_thinking() and action != 'menu':
+    if self._ai_thinking() and action not in ('menu', 'give_up'):
       # The worker reads the live game while searching; undo, restart,
-      # resign, view switches and model swaps would mutate it underneath.
+      # view switches and model swaps would mutate it underneath.
+      # give_up is allowed because it cancels the search first.
       return False
     if isinstance(action, tuple):
       if action[0] == 'view_choice':
@@ -187,6 +192,9 @@ class Main:
     if action == 'restart':
       return self._handle_key(py.K_r)
     if action == 'give_up' and not self.game.gameOver:
+      # Resigning mid-search is safe: the worker aborts on its private
+      # observation copy before the live game changes underneath it.
+      self._cancel_ai_task()
       resigning = next(player for player in self.game.players
                        if player.color == self._control_color)
       winner = next(player for player in self.game.players if player is not resigning)
@@ -367,6 +375,7 @@ class Main:
 
   def _handle_key(self, key):
     if key == py.K_q:
+      self._cancel_ai_task()
       self._return_to_menu = True
       return True
     if self._ai_thinking() and key not in (py.K_b, py.K_i, py.K_BACKSPACE):
@@ -498,23 +507,52 @@ class Main:
     ``observe()``), so gameplay-mutating input is ignored while the task
     runs instead of being allowed to race the worker.  The decision itself
     is applied back on the main thread by :meth:`_poll_ai_turn`.
+
+    The task carries a cancel flag handed to the search policy: setting
+    it aborts a runaway search (quit to menu, resign) within a node or two
+    instead of leaving the worker consuming CPU until it finishes.
     """
     player = self.game.player
     task = {'done': threading.Event(), 'result': None, 'error': None,
-            'started': time.monotonic()}
+            'cancel': CancelFlag(), 'started': time.monotonic()}
 
     def worker():
+      policy = getattr(player, 'policy', None)
+      if policy is not None:
+        policy.cancel_flag = task['cancel']
       try:
         task['result'] = player.decision(self.game)
+        # The search prints its report with plain print(); flush it now so
+        # piped consoles (IDE run windows) show it without waiting for the
+        # move notice to trigger the next flush.
+        sys.stdout.flush()
+      except SearchCancelled:
+        print(f'{player.name}: search cancelled', flush=True)
       except BaseException as error:  # re-raised on the main thread
         task['error'] = error
       finally:
+        if (policy is not None
+            and getattr(policy, 'cancel_flag', None) is task['cancel']):
+          policy.cancel_flag = None
         task['done'].set()
 
     task['thread'] = threading.Thread(target=worker, name='ai-decision',
                                       daemon=True)
     task['thread'].start()
     return task
+
+  def _cancel_ai_task(self):
+    """Ask an in-flight search to stop and detach it from this match.
+
+    After cancellation the worker only unwinds its private observation
+    copy, so the live game may change again (menu, resign) without racing
+    it.  A pending-but-unapplied decision is dropped with the task.
+    """
+    task = self._ai_task
+    if task is None:
+      return
+    self._ai_task = None
+    task['cancel'].cancelled = True
 
   def _poll_ai_turn(self):
     """Advance the AI turn from its background task without freezing the UI.
@@ -541,6 +579,10 @@ class Main:
 
   def _apply_ai_decision(self, decisions):
     game = self.game
+    if game.message.endswith(' is thinking'):
+      # Drop a stale notice even when the decision below turns out to be
+      # a no-op and never writes a new message.
+      game.message = ''
     winner = game.winner()
     if winner is not None:
       self._finish_game(winner.name + ' wins', winner=winner)
