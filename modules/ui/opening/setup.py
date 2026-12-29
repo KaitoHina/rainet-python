@@ -15,6 +15,7 @@ from ..preferences import load_profile, save_settings
 from .menu_tabs import draw_menu_tabs, page_at
 from .profile_page import ProfilePage
 from .records_page import RecordsPage
+from .text_input import TextInputState
 from ..skill_art import skill_art_path
 from ..text import name_font
 from ..viewport import logical_pos, present, resize_window
@@ -98,14 +99,28 @@ class OpeningSelection:
   def __init__(self, ruleset, initial_skills=None, initial_name=''):
     self.ruleset = resolve_ruleset(ruleset)
     self.pieces = [None] * 8
-    self.name = initial_name
-    self.name_focused = False
-    self.name_selected = False
+    self.name_input = TextInputState(initial_name, max_length=MAX_NAME_LENGTH)
     self.skills = (list(self.ruleset.available_skills)
                    if self.ruleset.name == 'classic' else
                    list(self.ruleset.select_skills(initial_skills))
                    if initial_skills is not None else [])
     self._skills_by_ruleset = {self.ruleset.name: list(self.skills)}
+
+  @property
+  def name(self):
+    return self.name_input.text
+
+  @name.setter
+  def name(self, value):
+    self.name_input.set_text(value)
+
+  @property
+  def name_focused(self):
+    return self.name_input.focused
+
+  @name_focused.setter
+  def name_focused(self, value):
+    self.name_input.focused = bool(value)
 
   def choose_ruleset(self, ruleset):
     """Keep the formation and restore each mode's skill choices."""
@@ -134,29 +149,16 @@ class OpeningSelection:
     self.pieces = ['l' if index in links else 'v' for index in range(8)]
 
   def focus_name(self, focused):
-    self.name_focused = focused
-    self.name_selected = focused
-    if focused:
-      py.key.start_text_input()
-    else:
-      py.key.stop_text_input()
+    self.name_input.focus(focused)
 
   def type_name(self, text):
-    if not self.name_focused:
-      return
-    value = '' if self.name_selected else self.name
-    self.name_selected = False
-    for char in text:
-      candidate = value + char
-      if char.isprintable() and len(candidate) <= MAX_NAME_LENGTH:
-        value = candidate
-    self.name = value
+    self.name_input.insert_text(text)
 
   def backspace_name(self):
-    if not self.name_focused:
-      return
-    self.name = '' if self.name_selected else self.name[:-1]
-    self.name_selected = False
+    self.name_input.backspace()
+
+  def handle_name_key(self, key, mod=0):
+    return self.name_input.handle_keydown(key, mod)
 
   def click_skill(self, name):
     if name not in self.ruleset.available_skills:
@@ -287,15 +289,11 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
   py.draw.rect(screen, PANEL, field, border_radius=10)
   py.draw.rect(screen, LINK if selection.name_focused else MUTED,
                field, 2, border_radius=10)
-  shown_name = selection.name or tr(language, 'Name')
-  display_name = shown_name + ('|' if selection.name_focused else '')
-  field_font = name_font(26)
-  for size in range(26, 11, -1):
-    field_font = name_font(size)
-    if field_font.size(display_name)[0] <= field.width - 14:
-      break
-  _label(screen, display_name,
-         field.center, 26, TEXT if selection.name else MUTED, field_font)
+  selection.name_input.draw(
+    screen, field, tr(language, 'Name'),
+    max_font_size=26, min_font_size=12, padding=14,
+    text_color=TEXT, muted_color=MUTED, caret_color=LINK,
+  )
   if random_side:
     side_field = match_control_rects(player.color)[2]
     _label(screen, tr(language, 'Color'),
@@ -387,23 +385,35 @@ def choose_human_opening(screen, player, clock=None, *,
   """Return a valid opening, or None when the player returns to the menu."""
   selection = OpeningSelection(player.ruleset, initial_skills, player.name)
   clock = clock or py.time.Clock()
+  dragging_name = False
   while True:
     _draw(screen, player, selection, random_side=random_side,
           settings=settings)
     for event in py.event.get():
       if resize_window(event):
         continue
+      if event.type == py.MOUSEBUTTONUP and event.button == 1:
+        dragging_name = False
+        continue
+      if event.type == py.MOUSEMOTION and dragging_name and selection.name_focused:
+        pos = logical_pos(event.pos, screen)
+        if pos is not None:
+          pending_name, _, _ = match_control_rects(player.color)
+          name_field = pending_name if random_side else name_rect(player.color)
+          selection.name_input.drag_in_rect(pos, name_field)
+        continue
       if event.type == py.TEXTINPUT and selection.name_focused:
-        selection.type_name(event.text)
+        if not (py.key.get_mods() & (py.KMOD_CTRL | py.KMOD_META)):
+          selection.type_name(event.text)
         continue
-      if (event.type == py.KEYDOWN and selection.name_focused and
-          event.key == py.K_BACKSPACE):
-        selection.backspace_name()
-        continue
-      if (event.type == py.KEYDOWN and selection.name_focused and
-          event.key in (py.K_RETURN, py.K_ESCAPE)):
-        selection.focus_name(False)
-        continue
+      if event.type == py.KEYDOWN and selection.name_focused:
+        action = selection.handle_name_key(event.key, getattr(event, 'mod', 0))
+        if action in ('consumed', 'edited'):
+          continue
+        if action in ('submit', 'cancel'):
+          selection.focus_name(False)
+          dragging_name = False
+          continue
       if event.type == py.QUIT or (event.type == py.KEYDOWN and
                                    event.key == py.K_ESCAPE):
         py.quit()
@@ -419,15 +429,20 @@ def choose_human_opening(screen, player, clock=None, *,
         continue
       if BACK_RECT.collidepoint(pos):
         selection.focus_name(False)
+        dragging_name = False
         return None
       pending_name, pending_random, _ = match_control_rects(player.color)
       name_field = pending_name if random_side else name_rect(player.color)
       random_button = pending_random if random_side else random_rect(player.color)
       if name_field.collidepoint(pos):
-        selection.focus_name(True)
+        was_focused = selection.name_focused
+        shift = bool(py.key.get_mods() & py.KMOD_SHIFT)
+        selection.name_input.click_in_rect(pos, name_field, select=shift)
+        dragging_name = was_focused
         continue
       if selection.name_focused:
         selection.focus_name(False)
+        dragging_name = False
       if random_button.collidepoint(pos):
         selection.randomize_pieces()
         continue
@@ -552,6 +567,8 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
   records_page = RecordsPage()
   profile_page = ProfilePage(profile)
   clock = clock or py.time.Clock()
+  dragging_name = False
+  dragging_profile_name = False
   while True:
     _draw(screen, player, selection, mode_menu=mode_menu,
           opponent_menu=opponent_menu, page=page,
@@ -564,14 +581,36 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
     for event in py.event.get():
       if resize_window(event):
         continue
+      if event.type == py.MOUSEBUTTONUP and event.button == 1:
+        dragging_name = False
+        dragging_profile_name = False
+        continue
+      if event.type == py.MOUSEMOTION:
+        if dragging_profile_name and page == 'profile' and profile_page.focused:
+          pos = logical_pos(event.pos, screen)
+          if pos is not None:
+            profile_page.drag(pos)
+          continue
+        if dragging_name and page == 'play' and selection.name_focused:
+          pos = logical_pos(event.pos, screen)
+          if pos is not None:
+            layout_color = (color_menu.selected if color_menu.selected != 'random'
+                            else player.color)
+            match_name, _, _ = match_control_rects(layout_color)
+            selection.name_input.drag_in_rect(pos, match_name)
+          continue
       if event.type == py.TEXTINPUT and page == 'profile' and profile_page.focused:
-        profile_page.type_text(event.text)
+        if not (py.key.get_mods() & (py.KMOD_CTRL | py.KMOD_META)):
+          profile_page.type_text(event.text)
         continue
       if event.type == py.TEXTINPUT and selection.name_focused:
-        selection.type_name(event.text)
+        if not (py.key.get_mods() & (py.KMOD_CTRL | py.KMOD_META)):
+          selection.type_name(event.text)
         continue
       if (event.type == py.KEYDOWN and page == 'profile'):
-        profile_action = profile_page.handle_key(event.key)
+        profile_action = profile_page.handle_key(
+          event.key, getattr(event, 'mod', 0),
+        )
         if profile_action == 'consumed':
           continue
         if isinstance(profile_action, tuple) and profile_action[0] == 'saved':
@@ -579,14 +618,14 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
                           if color_menu.selected != 'random' else 'Player')
           selection.name = profile_action[1] or default_name
           continue
-      if (event.type == py.KEYDOWN and selection.name_focused and
-          event.key == py.K_BACKSPACE):
-        selection.backspace_name()
-        continue
-      if (event.type == py.KEYDOWN and selection.name_focused and
-          event.key in (py.K_RETURN, py.K_ESCAPE)):
-        selection.focus_name(False)
-        continue
+      if event.type == py.KEYDOWN and selection.name_focused:
+        action = selection.handle_name_key(event.key, getattr(event, 'mod', 0))
+        if action in ('consumed', 'edited'):
+          continue
+        if action in ('submit', 'cancel'):
+          selection.focus_name(False)
+          dragging_name = False
+          continue
       if event.type == py.QUIT:
         py.quit()
         raise SystemExit
@@ -638,6 +677,8 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
           selection.focus_name(False)
         if profile_page.focused:
           profile_page.focus(False)
+        dragging_name = False
+        dragging_profile_name = False
         for menu in (mode_menu, opponent_menu, setting_menu, color_menu):
           menu.open = False
         language_menu.open = False
@@ -657,7 +698,10 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
           records_page.reload()
         continue
       if page == 'profile':
-        profile_action = profile_page.click(pos)
+        was_focused = profile_page.focused
+        shift = bool(py.key.get_mods() & py.KMOD_SHIFT)
+        profile_action = profile_page.click(pos, select=shift)
+        dragging_profile_name = (profile_action == 'focus' and was_focused)
         if isinstance(profile_action, tuple) and profile_action[0] == 'saved':
           default_name = (color_menu.selected.title()
                           if color_menu.selected != 'random' else 'Player')
@@ -698,6 +742,7 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
       match_name, match_random, _ = match_control_rects(layout_color)
       if selection.name_focused and not match_name.collidepoint(pos):
         selection.focus_name(False)
+        dragging_name = False
       menus = (mode_menu, opponent_menu, setting_menu, color_menu)
       opened = next((menu for menu in menus if menu.open), None)
       if opened is not None:
@@ -725,7 +770,10 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
       if any(menu.click(pos) for menu in menus):
         continue
       if match_name.collidepoint(pos):
-        selection.focus_name(True)
+        was_focused = selection.name_focused
+        shift = bool(py.key.get_mods() & py.KMOD_SHIFT)
+        selection.name_input.click_in_rect(pos, match_name, select=shift)
+        dragging_name = was_focused
         continue
       if match_random.collidepoint(pos):
         selection.randomize_pieces()

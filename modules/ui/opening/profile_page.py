@@ -7,6 +7,7 @@ import pygame as py
 from ..i18n import tr
 from ..preferences import MAX_PROFILE_NAME_LENGTH, UserProfile, save_profile
 from ..text import name_font
+from .text_input import TextInputState
 
 
 PANEL = (27, 44, 69)
@@ -29,58 +30,54 @@ class ProfilePage:
   def __init__(self, profile: UserProfile | None = None, path=None):
     self.profile = profile if profile is not None else UserProfile()
     self.path = path
-    self.draft_name = self.profile.name
-    self.focused = False
-    self.selected_all = False
+    self.name_input = TextInputState(
+      self.profile.name, max_length=MAX_PROFILE_NAME_LENGTH,
+    )
     self.saved_notice = False
 
+  @property
+  def draft_name(self) -> str:
+    return self.name_input.text
+
+  @draft_name.setter
+  def draft_name(self, value: str) -> None:
+    self.name_input.set_text(value)
+
+  @property
+  def focused(self) -> bool:
+    return self.name_input.focused
+
   def focus(self, focused: bool):
-    self.focused = bool(focused)
-    self.selected_all = bool(focused)
-    if focused:
-      py.key.start_text_input()
-    else:
-      py.key.stop_text_input()
+    self.name_input.focus(focused)
 
   def type_text(self, text: str):
-    if not self.focused:
-      return
-    value = '' if self.selected_all else self.draft_name
-    self.selected_all = False
-    for char in text:
-      candidate = value + char
-      if char.isprintable() and len(candidate) <= MAX_PROFILE_NAME_LENGTH:
-        value = candidate
-    if value != self.draft_name:
-      self.draft_name = value
+    if self.name_input.insert_text(text):
       self.saved_notice = False
 
   def backspace(self):
-    if not self.focused:
-      return
-    new_value = '' if self.selected_all else self.draft_name[:-1]
-    self.selected_all = False
-    if new_value != self.draft_name:
-      self.draft_name = new_value
+    if self.name_input.backspace():
       self.saved_notice = False
 
   def save(self) -> str:
     cleaned = self.draft_name.strip()[:MAX_PROFILE_NAME_LENGTH]
     self.profile.name = cleaned
-    self.draft_name = cleaned
+    self.name_input.set_text(cleaned)
     save_profile(self.profile, self.path)
     self.saved_notice = True
     return cleaned
 
-  def handle_key(self, key):
+  def handle_key(self, key, mod: int = 0):
     if self.focused:
-      if key == py.K_BACKSPACE:
-        self.backspace()
+      action = self.name_input.handle_keydown(key, mod)
+      if action == 'edited':
+        self.saved_notice = False
         return 'consumed'
-      if key == py.K_RETURN:
+      if action == 'consumed':
+        return 'consumed'
+      if action == 'submit':
         self.focus(False)
         return ('saved', self.save())
-      if key == py.K_ESCAPE:
+      if action == 'cancel':
         self.focus(False)
         return 'consumed'
       return None
@@ -88,15 +85,23 @@ class ProfilePage:
       return ('saved', self.save())
     return None
 
-  def click(self, pos):
+  def click(self, pos, *, select: bool = False):
     if PROFILE_NAME_RECT.collidepoint(pos):
-      self.focus(True)
+      self.name_input.click_in_rect(
+        pos, PROFILE_NAME_RECT, max_font_size=26, min_font_size=14,
+        padding=20, select=select,
+      )
       return 'focus'
     if self.focused:
       self.focus(False)
     if PROFILE_SAVE_RECT.collidepoint(pos):
       return ('saved', self.save())
     return None
+
+  def drag(self, pos):
+    self.name_input.drag_in_rect(
+      pos, PROFILE_NAME_RECT, max_font_size=26, min_font_size=14, padding=20,
+    )
 
   def draw(self, surface, language='en'):
     title_font = name_font(33) if language != 'en' else py.font.Font(None, 36)
@@ -120,20 +125,11 @@ class ProfilePage:
     py.draw.rect(surface, LINK if self.focused else MUTED,
                  PROFILE_NAME_RECT, 2 if self.focused else 1,
                  border_radius=10)
-    shown = self.draft_name or tr(language, 'Enter your name')
-    cursor = '|' if self.focused else ''
-    display_text = ((self.draft_name + cursor)
-                    if self.draft_name or self.focused else shown)
-    field_font = name_font(26)
-    for size in range(26, 13, -1):
-      field_font = name_font(size)
-      if field_font.size(display_text)[0] <= PROFILE_NAME_RECT.width - 20:
-        break
-    field_img = field_font.render(
-      display_text,
-      True, TEXT if (self.draft_name or self.focused) else MUTED,
+    self.name_input.draw(
+      surface, PROFILE_NAME_RECT, tr(language, 'Enter your name'),
+      max_font_size=26, min_font_size=14, padding=20,
+      text_color=TEXT, muted_color=MUTED, caret_color=LINK,
     )
-    surface.blit(field_img, field_img.get_rect(center=PROFILE_NAME_RECT.center))
 
     py.draw.rect(surface, PANEL, PROFILE_SAVE_RECT, border_radius=10)
     py.draw.rect(surface, LINK, PROFILE_SAVE_RECT, 2, border_radius=10)
