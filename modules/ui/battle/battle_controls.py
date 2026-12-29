@@ -19,15 +19,19 @@ OPTION_ACTIONS = ('menu', 'view', 'cheat', 'undo', 'redo', 'restart',
                   'give_up', 'model_config')
 OPTIONS_PANEL_RECT = py.Rect(486, 70, 258,
                              len(OPTION_ACTIONS) * OPTION_ROW_HEIGHT + 10)
-MODEL_PANEL_RECT = py.Rect(214, 70, 260, 178)
+# Submenus open to the left aligned with the Options row that owns them.
+MODEL_CONFIG_ROW = OPTION_ACTIONS.index('model_config')
+MODEL_PANEL_RECT = py.Rect(
+  214, OPTIONS_PANEL_RECT.top + MODEL_CONFIG_ROW * OPTION_ROW_HEIGHT, 260, 178)
 DEPTH_MINUS_RECT = py.Rect(MODEL_PANEL_RECT.left + 12,
                            MODEL_PANEL_RECT.top + OPTION_ROW_HEIGHT + 6,
                            36, OPTION_ROW_HEIGHT - 12)
 DEPTH_PLUS_RECT = py.Rect(MODEL_PANEL_RECT.right - 48,
                           MODEL_PANEL_RECT.top + OPTION_ROW_HEIGHT + 6,
                           36, OPTION_ROW_HEIGHT - 12)
-MODEL_CHOICES_RECT = py.Rect(8, 70, 194, 0)
-SKILL_SCOPE_CHOICES_RECT = py.Rect(8, 154, 194, 94)
+MODEL_CHOICES_RECT = py.Rect(8, MODEL_PANEL_RECT.top, 194, 0)
+SKILL_SCOPE_CHOICES_RECT = py.Rect(
+  8, MODEL_PANEL_RECT.top + OPTION_ROW_HEIGHT * 2, 194, 94)
 SKILL_SCOPE_CHOICES = (('all', 'All plies'), ('reply', 'Next reply only'))
 VIEW_CHOICES_RECT = py.Rect(214, 112, 260, 94)
 NORMAL_VIEW_CHOICES = (('yellow', 'Yellow'), ('blue', 'Blue'))

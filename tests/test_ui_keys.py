@@ -378,6 +378,25 @@ class KeyboardTests(unittest.TestCase):
                        (4, 'all'))
       write_text.assert_not_called()
 
+  def test_model_submenu_opens_beside_its_options_row(self):
+    controls = self.main.game.controls
+    controls.configure_model('recursion')
+    controls.options_open = controls.model_config_open = True
+    self.assertEqual(
+      MODEL_PANEL_RECT.top,
+      OPTIONS_PANEL_RECT.top + OPTION_ROW_HEIGHT * 7)
+    # It must not extend above the Options row it belongs to or off-screen.
+    self.assertGreaterEqual(MODEL_PANEL_RECT.bottom, MODEL_PANEL_RECT.top)
+    self.assertLessEqual(MODEL_PANEL_RECT.bottom, 890)
+    controls.model_picker_open = True
+    self.assertEqual(controls.model_choices_rect.top, MODEL_PANEL_RECT.top)
+    controls.skill_scope_open = True
+    self.assertEqual(
+      SKILL_SCOPE_CHOICES_RECT.top,
+      MODEL_PANEL_RECT.top + OPTION_ROW_HEIGHT * 2)
+    self.assertGreaterEqual(SKILL_SCOPE_CHOICES_RECT.bottom,
+                            SKILL_SCOPE_CHOICES_RECT.top)
+
   def test_model_submenu_arrow_is_drawn_without_a_missing_glyph(self):
     controls = self.main.game.controls
     controls.configure_model('recursion')
