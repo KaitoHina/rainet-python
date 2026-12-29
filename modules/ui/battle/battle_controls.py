@@ -1,7 +1,7 @@
 """Small, mouse friendly controls drawn over the battle view."""
 
 import pygame as py
-from ...core.const import perspective_color
+from ...core.const import cheat_view, perspective_color
 from ..i18n import tr
 from ..model_labels import opponent_label
 from ..text import name_font
@@ -19,22 +19,43 @@ OPTION_ACTIONS = ('menu', 'view', 'cheat', 'undo', 'redo', 'restart',
                   'give_up', 'model_config')
 OPTIONS_PANEL_RECT = py.Rect(486, 70, 258,
                              len(OPTION_ACTIONS) * OPTION_ROW_HEIGHT + 10)
-MODEL_PANEL_RECT = py.Rect(214, 70, 260, 178)
+# Submenus open to the left aligned with the Options row that owns them.
+MODEL_CONFIG_ROW = OPTION_ACTIONS.index('model_config')
+MODEL_PANEL_RECT = py.Rect(
+  214, OPTIONS_PANEL_RECT.top + MODEL_CONFIG_ROW * OPTION_ROW_HEIGHT, 260, 178)
 DEPTH_MINUS_RECT = py.Rect(MODEL_PANEL_RECT.left + 12,
                            MODEL_PANEL_RECT.top + OPTION_ROW_HEIGHT + 6,
                            36, OPTION_ROW_HEIGHT - 12)
 DEPTH_PLUS_RECT = py.Rect(MODEL_PANEL_RECT.right - 48,
                           MODEL_PANEL_RECT.top + OPTION_ROW_HEIGHT + 6,
                           36, OPTION_ROW_HEIGHT - 12)
-MODEL_CHOICES_RECT = py.Rect(8, 70, 194, 0)
-SKILL_SCOPE_CHOICES_RECT = py.Rect(8, 154, 194, 94)
+MODEL_CHOICES_RECT = py.Rect(8, MODEL_PANEL_RECT.top, 194, 0)
+SKILL_SCOPE_CHOICES_RECT = py.Rect(
+  8, MODEL_PANEL_RECT.top + OPTION_ROW_HEIGHT * 2, 194, 94)
 SKILL_SCOPE_CHOICES = (('all', 'All plies'), ('reply', 'Next reply only'))
-VIEW_CHOICES_RECT = py.Rect(214, 112, 260, 178)
+VIEW_CHOICES_RECT = py.Rect(214, 112, 260, 94)
 NORMAL_VIEW_CHOICES = (('yellow', 'Yellow'), ('blue', 'Blue'))
-VIEW_CHOICES = (('yellow', 'Yellow'), ('blue', 'Blue'),
-                ('god', 'Yellow cheat'), ('god_blue', 'Blue cheat'))
+VIEW_CHOICES = NORMAL_VIEW_CHOICES
 CHEAT_CHOICES_RECT = py.Rect(214, 154, 260, 94)
 CHEAT_CHOICES = (('off', 'off'), ('on', 'on'))
+
+
+def view_choice_result(value, cheat):
+  """Resolve a View submenu pick: side changes, cheat state stays.
+
+  The View submenu lists the two sides only.  Picking a side moves the
+  view to that side while keeping 透視 as it was, so turning cheat on/off
+  stays the job of the Cheat option only.
+  """
+  if value in ('yellow', 'blue') and cheat:
+    return cheat_view(value)
+  return value
+
+
+def view_side_label(language, view):
+  """Side name for the View row (Yellow/Blue), ignoring the cheat state."""
+  side = perspective_color(view)
+  return tr(language, 'Yellow' if side == 'yellow' else 'Blue')
 
 
 def _fitted_font(language, text, max_width, start_size):
@@ -84,24 +105,21 @@ class BattleControls:
 
   def view_option_label(self, language, view):
     """Label for the View row; names the AI's side while side changes lock."""
-    view_label = dict(VIEW_CHOICES).get(view, view)
-    label = f'{tr(language, "View")}: {tr(language, view_label)}'
+    label = f'{tr(language, "View")}: {view_side_label(language, view)}'
     if self.ai_thinking and self.ai_color is not None:
-      ai_label = dict(VIEW_CHOICES).get(self.ai_color, self.ai_color)
-      label += f' ({tr(language, "AI uses")} {tr(language, ai_label)})'
+      ai_label = view_side_label(language, self.ai_color)
+      label += f' ({tr(language, "AI uses")} {ai_label})'
     return label
 
   @staticmethod
-  def _view_choices_rect(cheat):
-    if cheat:
-      return VIEW_CHOICES_RECT
+  def _view_choices_rect(cheat=None):
     return py.Rect(VIEW_CHOICES_RECT.left, VIEW_CHOICES_RECT.top,
                    VIEW_CHOICES_RECT.width,
-                   len(NORMAL_VIEW_CHOICES) * OPTION_ROW_HEIGHT + 10)
+                   len(VIEW_CHOICES) * OPTION_ROW_HEIGHT + 10)
 
   @staticmethod
-  def _view_choices(cheat):
-    return VIEW_CHOICES if cheat else NORMAL_VIEW_CHOICES
+  def _view_choices(cheat=None):
+    return VIEW_CHOICES
 
   def configure_model(self, kind, *, depth=4, skill_scope='all',
                       model_paths=(), model_path=None, ai_color=None):
@@ -277,7 +295,7 @@ class BattleControls:
     if self.view_menu_open:
       self._draw_choices(surface, self._view_choices_rect(cheat),
                          self._view_choices(cheat),
-                         view, language,
+                         perspective_color(view), language,
                          locked=lambda value: self.view_choice_locked(value, view),
                          locked_suffix=f' ({tr(language, "AI is thinking")})')
     if self.cheat_menu_open:
