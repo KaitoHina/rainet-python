@@ -144,15 +144,11 @@ class RenderTests(unittest.TestCase):
     with patch.object(render, 'py', pygame_stub), \
          patch.object(render, '_draw_score_name'):
       game.drawGameInfo(surface, game.Yellow, game.Blue)
-      self.assertEqual(pygame_stub.draw.polygon.call_count, 2)
-      self.assertEqual(pygame_stub.draw.polygon.call_args_list[0].args[1:],
-                       (render.TURN_BORDER_OUTER_COLOR,
+      self.assertEqual(pygame_stub.draw.polygon.call_count, 1)
+      self.assertEqual(pygame_stub.draw.polygon.call_args.args[1:],
+                       (render.TURN_BORDER_COLOR,
                         render.LEFT_TURN_POLYGON,
                         render.TURN_BORDER_WIDTH))
-      self.assertEqual(pygame_stub.draw.polygon.call_args_list[1].args[1:],
-                       (render.TURN_BORDER_INNER_COLOR,
-                        render.LEFT_TURN_POLYGON,
-                        render.TURN_BORDER_INNER_WIDTH))
 
       # Switching to Blue's turn moves the border to the right half.
       pygame_stub.draw.polygon.reset_mock()
