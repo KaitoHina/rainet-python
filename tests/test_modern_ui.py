@@ -352,6 +352,17 @@ def exercise_rv_art_and_red_selection():
                    if image.get_size() == IMAGES['rv_marker'].get_size()]
   assert len(owner_markers) == 8
   assert sorted(image.get_alpha() for image in owner_markers) == [65] * 7 + [210]
+  # Rabbit head renders beneath pieces; only the RV border renders above pieces.
+  marker_indices = [i for i, image in enumerate(spy.images)
+                    if image.get_size() == IMAGES['rv_marker'].get_size()]
+  frame_indices = [i for i, image in enumerate(spy.images)
+                   if image.get_size() == IMAGES['rv_frame'].get_size()]
+  piece_indices = [i for i, image in enumerate(spy.images)
+                   if image.get_size() == (63, 63)]
+  assert len(frame_indices) == 8
+  assert len(piece_indices) == 16
+  assert max(marker_indices) < min(piece_indices)
+  assert max(piece_indices) < min(frame_indices)
   game.view = 'blue'
   spy = SpySurface()
   game.drawSquare(spy)

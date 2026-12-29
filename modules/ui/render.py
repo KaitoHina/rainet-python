@@ -322,6 +322,9 @@ class RenderGame(Game):
         if not self._is_excluded_piece(piece, exceptPiece, exceptPieces):
           self.drawPiece(surface, yServerRow, b, piece)
 
+    # Draw RV rabbit-head markers beneath board pieces so they never cover pieces.
+    self._draw_rv_markers(surface, ('rv_marker',))
+
     # draw board
     for row in range(ROWS):
       for col in range(COLS):
@@ -337,12 +340,13 @@ class RenderGame(Game):
           if not self._is_excluded_piece(piece, exceptPiece, exceptPieces):
             self.drawPiece(surface, row, col, piece, drawStatus=True)
 
-    self._draw_rv_markers(surface)
+    # Only the RV border frame renders above pieces.
+    self._draw_rv_markers(surface, ('rv_frame',))
 
     if exceptPiece is not None:
       self.drawPiece(surface, Srow, Scol, exceptPiece, drawStatus=True)
 
-  def _draw_rv_markers(self, surface):
+  def _draw_rv_markers(self, surface, keys=('rv_frame', 'rv_marker')):
     for color, candidates in self.board.rv_candidates.items():
       for board_row, col in candidates:
         square = self.board.squares[board_row][col]
@@ -352,7 +356,7 @@ class RenderGame(Game):
                                              perspective_color(self.view) == color) else 191
         center = (28 + col * SQ_SIZE + SQ_SIZE // 2,
                   95 + screen_row * SQ_SIZE + SQ_SIZE // 2)
-        for key in ('rv_frame', 'rv_marker'):
+        for key in keys:
           marker = IMAGES[key].copy()
           marker.set_alpha(alpha)
           surface.blit(marker, marker.get_rect(center=center))
