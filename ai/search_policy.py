@@ -1,6 +1,7 @@
 """Search decision policy used by the recursive AI player."""
 
 import random
+import threading
 import timeit
 from itertools import combinations
 from math import copysign, isinf
@@ -9,6 +10,51 @@ from modules.core.const import WINNINGSCORE
 from modules.core.piece import Link, Virus
 from modules.core.utils import score_board
 from .selection import choose_piece
+
+
+class SearchCancelled(Exception):
+  """Raised inside a search when the UI cancels the in-flight decision."""
+
+
+class CancelFlag:
+  """Deepcopy-safe one-shot latch the UI sets to abort a running search.
+
+  A plain attribute write is atomic under the GIL, and unlike a
+  ``threading.Event`` this object survives the ``deepcopy`` the search
+  performs on the game (``observe()`` copies players and their policies).
+  """
+
+  __slots__ = ('cancelled',)
+
+  def __init__(self):
+    self.cancelled = False
+
+
+_search_cancel = threading.local()
+
+
+def set_thread_cancel_flag(flag):
+  """Attach a CancelFlag to the calling thread's in-flight search.
+
+  The UI runs one search per worker thread; keeping the flag on the thread
+  prevents a newer task (which may reuse the same policy object) from
+  overwriting the flag the older search is checking.
+  """
+  _search_cancel.flag = flag
+
+
+def clear_thread_cancel_flag():
+  """Detach the calling thread's cancel flag after a search finishes."""
+  _search_cancel.flag = None
+
+
+def set_thread_report_sink(sink):
+  """Buffer a search report until the UI knows the decision will be used."""
+  _search_cancel.report_sink = sink
+
+
+def clear_thread_report_sink():
+  _search_cancel.report_sink = None
 
 
 class SearchPolicy:
@@ -24,6 +70,24 @@ class SearchPolicy:
     self.skill_scope = skill_scope
     self.best_move = None
     self.counter = 0
+    # Optional CancelFlag owned by the UI: when set, the running search
+    # aborts at its next node instead of hogging the game loop until done.
+    self.cancel_flag = None
+
+  def _cancel_requested(self):
+    flag = getattr(_search_cancel, 'flag', None)
+    if flag is None:
+      flag = self.cancel_flag
+    return flag is not None and flag.cancelled
+
+  @staticmethod
+  def _emit_report(lines):
+    sink = getattr(_search_cancel, 'report_sink', None)
+    if sink is not None:
+      sink.extend(lines)
+      return
+    for line in lines:
+      print(line)
 
   @property
   def depth(self):
@@ -65,6 +129,8 @@ class SearchPolicy:
     return random.choice(valid_moves)
 
   def decide(self, player, game):
+    if self._cancel_requested():
+      raise SearchCancelled()
     decisions = {'move': None, 'skill': None}
     if game.winner() is not None:
       return decisions
@@ -84,21 +150,27 @@ class SearchPolicy:
         best_score + cost) - cost
       if best_action is None or score > best_score:
         best_action, best_score = action, score
+    # A search cancelled after its last node must not print a report that a
+    # restarted search would print again for the same turn.
+    if self._cancel_requested():
+      raise SearchCancelled()
 
     if best_action[0] == 'move':
       decisions['move'] = self._match_move(game, best_action[1])
     else:
       decisions['skill'] = list(best_action)
     self.best_move = decisions['move']
-    print('-------------------------------------')
-    print('Depth:', self.depth)
-    print('Skill search:', self.skill_scope)
-    print(f'Runtime: {timeit.default_timer() - start:.4f} s')
-    print('Evaluated:', self.counter, 'positions')
-    print('bestAction:', (decisions['move'].coordinate_label
-                          if decisions['move'] else decisions['skill']))
-    print(player.name + "'s score :", best_score)
-    print('-------------------------------------')
+    self._emit_report([
+      '-------------------------------------',
+      f'Depth: {self.depth}',
+      f'Skill search: {self.skill_scope}',
+      f'Runtime: {timeit.default_timer() - start:.4f} s',
+      f'Evaluated: {self.counter} positions',
+      'bestAction: ' + str(decisions['move'].coordinate_label
+                            if decisions['move'] else decisions['skill']),
+      f"{player.name}'s score : {best_score}",
+      '-------------------------------------',
+    ])
     return decisions
 
   @staticmethod
@@ -128,6 +200,8 @@ class SearchPolicy:
                       skill_plies=None):
     """Search legal actions; optionally limit skills to the next reply."""
     self.counter += 1
+    if self._cancel_requested():
+      raise SearchCancelled()
     if depth == 0 or game.winner() is not None:
       return score_board(game)
     actions = (self._legal_actions(game) if skill_plies != 0 else
@@ -255,13 +329,15 @@ class SearchPolicy:
     stop = timeit.default_timer()
     searched_move = self.best_move
     self.best_move = self._match_move(game, searched_move)
-    print('-------------------------------------')
-    print('Depth:', self.depth)
-    print(f'Runtime: {round(stop - start, 4)} s')
-    print('Evaluated:', self.counter, 'moves')
-    print('bestMove:', self.best_move.coordinate_label if self.best_move else None)
-    print(player.name + "'s score :", score)
-    print('-------------------------------------')
+    self._emit_report([
+      '-------------------------------------',
+      f'Depth: {self.depth}',
+      f'Runtime: {round(stop - start, 4)} s',
+      f'Evaluated: {self.counter} moves',
+      'bestMove: ' + str(self.best_move.coordinate_label if self.best_move else None),
+      f"{player.name}'s score : {score}",
+      '-------------------------------------',
+    ])
     return score
 
   @staticmethod

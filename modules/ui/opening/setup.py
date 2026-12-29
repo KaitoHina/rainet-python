@@ -9,7 +9,7 @@ from ...core.const import COL2FILE, POS_INIT, ROW2RANK
 from ...core.rules import resolve_ruleset
 from .dropdown import Dropdown
 from ..battle.replay import run_replay
-from ..i18n import LANGUAGE_OPTIONS, UISettings, tr
+from ..i18n import LANGUAGE_OPTIONS, UISettings, format_template, tr
 from ..model_labels import opponent_label
 from ..preferences import load_profile, save_settings
 from .menu_tabs import draw_menu_tabs, page_at
@@ -268,9 +268,10 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
            RED if error else MUTED, instruction_font)
   else:
     side_label = tr(language, 'RANDOM') if random_side else tr(language, player.color.title())
-    _label(screen, f'{selection.name or player.name}  ·  {side_label}  ·  '
-            f'{mode_title}', (375, 74), 27, accent,
-            name_font(27))
+    _label(screen, format_template(language, 'player_side_mode',
+                                   name=selection.name or player.name,
+                                   side=side_label, mode=mode_title),
+           (375, 74), 27, accent, name_font(27))
     _label(screen, tr(language, 'Click a square: Link  >  Virus  >  unknown'),
            (375, 108), 26, MUTED)
   _label(screen, f'{tr(language, "LINK")}  {selection.pieces.count("l")}/4     '
@@ -316,7 +317,9 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
     _label(screen, coordinate, (rect.centerx, rect.bottom + 20), 22, MUTED)
 
   count = selection.ruleset.selected_count
-  _label(screen, f'{tr(language, "SKILLS")}  {len(selection.skills)}/{count}',
+  _label(screen, format_template(language, 'skills_count',
+                                 skills=tr(language, 'SKILLS'),
+                                 chosen=len(selection.skills), count=count),
           (375, 394), 30)
   if opponent_menu is None:
     if selection.ruleset.name == 'classic':
@@ -347,7 +350,10 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
     if opponent_menu.selected == 'recursion':
       setting_label = tr(language, 'SEARCH DEPTH')
     elif opponent_menu.selected == 'model':
-      setting_label = f'PPO MODEL  ·  {len(setting_menu.options)} {tr(language, "available")}'
+      setting_label = format_template(language, 'ppo_available',
+                                      label=tr(language, 'PPO MODEL'),
+                                      count=len(setting_menu.options),
+                                      available=tr(language, 'available'))
     else:
       setting_label = tr(language, 'SETTING')
     _label(screen, setting_label, (setting_menu.rect.centerx, 710), 23, MUTED)
@@ -468,8 +474,10 @@ def wait_for_player(screen, player, clock=None, *, settings=None):
   while True:
     screen.fill(BACKGROUND)
     language = settings.language if settings is not None else 'en'
-    _label(screen, f'{tr(language, "PASS TO")} {player.name.upper()}', (375, 405), 43,
-           font=name_font(43))
+    _label(screen, format_template(language, 'pass_to',
+                                   **{'pass': tr(language, 'PASS TO')},
+                                   name=player.name.upper()),
+           (375, 405), 43, font=name_font(43))
     _label(screen, tr(language, 'Press Enter or click when ready'),
             (375, 470), 28, MUTED)
     present(screen)
@@ -512,8 +520,9 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
                            tuple((name, opponent_label(settings.language, name))
                                  for name in opponents), initial_opponent)
   depth_options = lambda: tuple(
-    (value, f'{tr(settings.language, "Depth")} {value}') for value in
-    range(1, max(DEPTH_CHOICES[-1], depth, settings.recursion_depth) + 1))
+    (value, format_template(settings.language, 'depth_label',
+                            depth=tr(settings.language, 'Depth'), number=value))
+    for value in range(1, max(DEPTH_CHOICES[-1], depth, settings.recursion_depth) + 1))
   model_options = tuple((path, path.name) for path in model_paths)
   setting_menu = Dropdown(SETTING_DROPDOWN_RECT)
   language_menu = Dropdown(LANGUAGE_DROPDOWN_RECT, LANGUAGE_OPTIONS,

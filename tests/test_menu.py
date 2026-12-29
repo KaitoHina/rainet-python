@@ -172,17 +172,33 @@ class MenuTests(unittest.TestCase):
   def test_named_ai_opponents_fit_score_panels(self):
     py.init()
     surface = py.Surface((750, 890), py.SRCALPHA)
-    for kind, expected in (('random', '鳳凰院凶真'),
-                           ('recursion', '超級嗨客')):
-      with self.subTest(kind=kind):
-        surface.fill((0, 0, 0, 0))
-        opponent = make_opponent('classic', kind, depth=1)
-        self.assertEqual(opponent.name, expected)
-        drawn = _draw_score_name(surface, opponent.name, 450, 852, 160)
-        self.assertLessEqual(drawn.right, 610)
-        self.assertLessEqual(drawn.bottom, 890)
-        ink = surface.subsurface((450, 817, 160, 70)).get_bounding_rect()
-        self.assertLessEqual(abs(817 + ink.centery - 852), 1)
+    for language, expected in (('en', {'random': 'Okabe',
+                                       'recursion': 'Daru'}),
+                               ('cht', {'random': '鳳凰院凶真',
+                                        'recursion': '超級嗨客'})):
+      for kind, name in expected.items():
+        with self.subTest(language=language, kind=kind):
+          surface.fill((0, 0, 0, 0))
+          opponent = make_opponent('classic', kind, depth=1,
+                                   language=language)
+          self.assertEqual(opponent.name, name)
+          drawn = _draw_score_name(surface, opponent.name, 450, 852, 160)
+          self.assertLessEqual(drawn.right, 610)
+          self.assertLessEqual(drawn.bottom, 890)
+          ink = surface.subsurface((450, 817, 160, 70)).get_bounding_rect()
+          self.assertLessEqual(abs(817 + ink.centery - 852), 1)
+
+  def test_opponent_names_follow_ui_language(self):
+    from modules.ui.model_labels import opponent_label
+    self.assertEqual(opponent_label('en', 'random'), 'Random (Okabe)')
+    self.assertEqual(opponent_label('en', 'recursion'), 'Recursion (Daru)')
+    self.assertEqual(opponent_label('en', 'model'), 'Trained PPO (Faris)')
+    self.assertEqual(opponent_label('en', 'model', model_name='latest.zip'),
+                     'latest.zip (Faris)')
+    self.assertEqual(opponent_label('cht', 'random'), '隨機 (鳳凰院凶真)')
+    self.assertEqual(opponent_label('cht', 'recursion'), '遞迴搜尋 (超級嗨客)')
+    self.assertEqual(opponent_label('chs', 'model'), '已训练 PPO (菲利斯喵喵)')
+    self.assertEqual(opponent_label('en', 'human'), 'Human')
 
   def test_name_field_updates_each_human_player(self):
     py.init()

@@ -14,7 +14,7 @@ from .battle.skill_slots import skill_slots
 from .skill_art import skill_art_path
 from .battle.swap_prompt import draw_swap_prompt
 from .text import name_font, score_name_font
-from .i18n import game_message, tr
+from .i18n import format_template, game_message, tr
 from .viewport import LETTERBOX_COLOR, present
 
 
@@ -192,7 +192,9 @@ class RenderGame(Game):
     # The board already draws its original top artwork behind this text.
     board_width = min(WIDTH, surface.get_width())
     if not text:
-      text = f'{tr(self.language, "Turn")} {self.turn} · {self.player.name}'
+      text = format_template(self.language, 'turn_line',
+                             turn=tr(self.language, 'Turn'),
+                             number=self.turn, name=self.player.name)
     else:
       text = game_message(self.language, text)
     size = 28
@@ -255,7 +257,8 @@ class RenderGame(Game):
         SCORE_ROW_CENTERS,
       ):
         shown_label = tr(self.language, label) if self.language != 'en' else label.lower()
-        image = font.render(f'{shown_label}: {count}',
+        image = font.render(format_template(self.language, 'score_row',
+                                            label=shown_label, count=count),
                             True, py.Color('black'))
         ink = image.get_bounding_rect()
         surface.blit(image, (x, center_y - ink.centery))
