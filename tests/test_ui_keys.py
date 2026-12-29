@@ -19,6 +19,7 @@ from modules.ui.i18n import UISettings
 from modules.ui.battle.battle_controls import (OPTIONS_BUTTON_RECT,
                                         OPTIONS_PANEL_RECT, OPTION_ROW_HEIGHT,
                                         SKILLS_BUTTON_RECT, MODEL_PANEL_RECT,
+                                        DEPTH_MINUS_RECT, DEPTH_PLUS_RECT,
                                         MODEL_CHOICES_RECT,
                                         SKILL_SCOPE_CHOICES_RECT,
                                         VIEW_CHOICES_RECT,
@@ -244,8 +245,15 @@ class KeyboardTests(unittest.TestCase):
     press((OPTIONS_PANEL_RECT.centerx,
            OPTIONS_PANEL_RECT.top + OPTION_ROW_HEIGHT * 6 + 21))
     self.assertTrue(game.controls.model_config_open)
-    press((MODEL_PANEL_RECT.right - 20,
+    # Clicking the center label leaves depth unchanged; + increases and - decreases.
+    press((MODEL_PANEL_RECT.centerx,
            MODEL_PANEL_RECT.top + OPTION_ROW_HEIGHT + 21))
+    self.assertEqual(opponent.DEPTH, 2)
+    press(DEPTH_PLUS_RECT.center)
+    self.assertEqual(opponent.DEPTH, 3)
+    press(DEPTH_MINUS_RECT.center)
+    self.assertEqual(opponent.DEPTH, 2)
+    press(DEPTH_PLUS_RECT.center)
     self.assertEqual(opponent.DEPTH, 3)
     press((MODEL_PANEL_RECT.centerx,
            MODEL_PANEL_RECT.top + OPTION_ROW_HEIGHT * 2 + 21))

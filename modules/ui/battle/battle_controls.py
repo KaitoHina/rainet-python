@@ -19,6 +19,12 @@ OPTION_ACTIONS = ('menu', 'view', 'cheat', 'undo', 'restart', 'give_up',
 OPTIONS_PANEL_RECT = py.Rect(486, 70, 258,
                              len(OPTION_ACTIONS) * OPTION_ROW_HEIGHT + 10)
 MODEL_PANEL_RECT = py.Rect(214, 70, 260, 178)
+DEPTH_MINUS_RECT = py.Rect(MODEL_PANEL_RECT.left + 12,
+                           MODEL_PANEL_RECT.top + OPTION_ROW_HEIGHT + 6,
+                           36, OPTION_ROW_HEIGHT - 12)
+DEPTH_PLUS_RECT = py.Rect(MODEL_PANEL_RECT.right - 48,
+                          MODEL_PANEL_RECT.top + OPTION_ROW_HEIGHT + 6,
+                          36, OPTION_ROW_HEIGHT - 12)
 MODEL_CHOICES_RECT = py.Rect(8, 70, 194, 0)
 SKILL_SCOPE_CHOICES_RECT = py.Rect(8, 154, 194, 94)
 SKILL_SCOPE_CHOICES = (('all', 'All plies'), ('reply', 'Next reply only'))
@@ -74,6 +80,8 @@ class BattleControls:
     self.model_paths = tuple(model_paths)
     self.model_path = model_path
     self.model_first_visible = 0
+    if kind != 'recursion':
+      self.skill_scope_open = False
 
   @property
   def model_entries(self):
@@ -136,8 +144,11 @@ class BattleControls:
           self.skill_scope_open = False
           return 'consumed'
         if row == 1 and self.model_kind == 'recursion':
-          delta = -1 if point[0] < MODEL_PANEL_RECT.centerx else 1
-          return ('model_depth', delta)
+          if DEPTH_MINUS_RECT.collidepoint(point):
+            return ('model_depth', -1)
+          if DEPTH_PLUS_RECT.collidepoint(point):
+            return ('model_depth', 1)
+          return 'consumed'
         if row == 2 and self.model_kind == 'recursion':
           self.skill_scope_open = not self.skill_scope_open
           self.model_picker_open = False
@@ -240,7 +251,7 @@ class BattleControls:
       rows = (tr(language, 'No AI opponent'),)
     elif self.model_kind == 'recursion':
       rows = (tr(language, 'Switch model'),
-              f'−    {tr(language, "Depth")} {self.model_depth}    +',
+              f'{tr(language, "Depth")} {self.model_depth}',
               tr(language, 'Skill search'))
     else:
       rows = (tr(language, 'Switch model'),
@@ -249,8 +260,11 @@ class BattleControls:
     for row, label in enumerate(rows):
       rect = py.Rect(panel.left + 7, panel.top + row * OPTION_ROW_HEIGHT + 4,
                      panel.width - 14, OPTION_ROW_HEIGHT - 8)
-      image = font.render(_fit_label(label, font, rect.width - 16), True, TEXT)
-      surface.blit(image, image.get_rect(midleft=(rect.left + 8, rect.centery)))
+      if row == 1 and self.model_kind == 'recursion':
+        self._draw_depth_row(surface, rect, label, font)
+      else:
+        image = font.render(_fit_label(label, font, rect.width - 16), True, TEXT)
+        surface.blit(image, image.get_rect(midleft=(rect.left + 8, rect.centery)))
       if ((row == 0 and self.model_kind is not None) or
           (row == 2 and self.model_kind == 'recursion')):
         self._submenu_arrow(surface, rect)
@@ -281,6 +295,22 @@ class BattleControls:
       image = choice_font.render(_fit_label(shown, choice_font, rect.width - 12),
                                  True, TEXT)
       surface.blit(image, image.get_rect(midleft=(rect.left + 6, rect.centery)))
+
+  def _draw_depth_row(self, surface, rect, label, font):
+    image = font.render(label, True, TEXT)
+    surface.blit(image, image.get_rect(center=rect.center))
+    for button, enabled, symbol in (
+      (DEPTH_MINUS_RECT, self.model_depth > 1, '-'),
+      (DEPTH_PLUS_RECT, self.model_depth < 8, '+'),
+    ):
+      py.draw.rect(surface, (27, 44, 69), button, border_radius=6)
+      border = ACCENT if enabled else (65, 78, 100)
+      color = TEXT if enabled else (110, 125, 145)
+      py.draw.rect(surface, border, button, 1, border_radius=6)
+      cx, cy = button.center
+      py.draw.line(surface, color, (cx - 5, cy), (cx + 5, cy), 2)
+      if symbol == '+':
+        py.draw.line(surface, color, (cx, cy - 5), (cx, cy + 5), 2)
 
   def _draw_skill_scope_choices(self, surface, language):
     panel = SKILL_SCOPE_CHOICES_RECT
