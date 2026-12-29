@@ -173,63 +173,6 @@ class LanguageTests(unittest.TestCase):
     self.assertEqual(seen, ['en', 'chs'])
     self.assertEqual(battle.call_args.kwargs['settings'].language, 'chs')
 
-  def test_translations_are_loaded_from_assets_json_and_cover_every_key(self):
-    import json
-    from modules.core.translations import TRANSLATIONS_DIR, load_translations
-    from modules.ui.i18n import STRINGS, TEMPLATES
-
-    data = load_translations()
-    self.assertEqual(set(data['strings']), {'en', 'cht', 'chs'})
-    languages = set(STRINGS['en'])
-    for language in ('cht', 'chs'):
-      self.assertEqual(set(STRINGS[language]), languages)
-    for language in ('en', 'cht', 'chs'):
-      source = json.loads((TRANSLATIONS_DIR / f'{language}.json').read_text(encoding='utf-8'))
-      self.assertEqual(source['name'], data['languages'][language])
-      for section in ('strings', 'templates', 'opponent_names'):
-        self.assertEqual(source[section], data[section][language])
-      self.assertEqual(set(TEMPLATES[language]), set(TEMPLATES['en']))
-      self.assertEqual(set(data['opponent_names'][language]),
-                       {'random', 'recursion', 'model'})
-    # Every literal key used with tr() exists in the JSON for all languages.
-    import ast
-    from pathlib import Path
-    root = Path(__file__).resolve().parents[1] / 'modules'
-    used = set()
-    for path in root.rglob('*.py'):
-      tree = ast.parse(path.read_text(encoding='utf-8'))
-      for node in ast.walk(tree):
-        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
-            and node.func.id == 'tr' and len(node.args) == 2
-            and isinstance(node.args[1], ast.Constant)
-            and isinstance(node.args[1].value, str)):
-          used.add(node.args[1].value)
-    self.assertEqual(used - languages, set())
-    # Template keys referenced literally with format_template() also exist.
-    template_keys = set(TEMPLATES['en'])
-    used_templates = set()
-    for path in root.rglob('*.py'):
-      tree = ast.parse(path.read_text(encoding='utf-8'))
-      for node in ast.walk(tree):
-        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
-            and node.func.id == 'format_template' and len(node.args) >= 2
-            and isinstance(node.args[1], ast.Constant)
-            and isinstance(node.args[1].value, str)):
-          used_templates.add(node.args[1].value)
-    self.assertEqual(used_templates - template_keys, set())
-    # Missing or broken files fall back safely instead of crashing the UI.
-    self.assertEqual(load_translations(TRANSLATIONS_DIR / 'missing'), {})
-
-  def test_opponent_names_come_from_translation_json(self):
-    from ai.catalog import opponent_name
-    from modules.core.translations import load_translations
-    names = load_translations()['opponent_names']
-    for language in ('en', 'cht', 'chs'):
-      for kind in ('random', 'recursion', 'model'):
-        self.assertEqual(opponent_name(kind, language),
-                         names[language][kind])
-    self.assertEqual(opponent_name('recursion'), 'Daru')
-
   def test_chinese_battle_text_renders_inside_top_bar(self):
     py.init()
     for language in ('cht', 'chs'):

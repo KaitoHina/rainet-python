@@ -4,10 +4,3 @@ user_settings.json
 user_settings.json.tmp
 user_data/
 match_logs/
-
-.idea/
-.vscode/
-.workspace-init/
-.opencode/
-/tree.txt
-.DS_Store

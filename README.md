@@ -1,10 +1,10 @@
 # RaiNet AccessBattlers
 
-以 pygame 遊玩的雙人棋盤遊戲。`modules/core/` 與 `modules/skills/` 處理規則，`modules/ui/` 處理畫面與輸入，`ai/` 提供 PvE 對手。規則核心不依賴 pygame。
+以 pygame 遊玩的雙人棋盤遊戲。`modules/core/` 與 `modules/skills/` 處理規則，`modules/ui/` 處理畫面與輸入，`ai/` 提供 PvE 對手。規則核心不依賴 pygame。本分支（`classic-rl`）另在 `modules/rl/` 提供通常版（`classic`）的 headless 強化學習環境與 PPO 訓練／評估工具，不改寫遊戲規則。
 
 ## 安裝與執行
 
-需要 Python 3.13。在專案根目錄選一種方式安裝。
+需要 Python 3.13（本分支的 `requirements.txt` 同時包含 pygame 介面與 PPO 訓練套件）。在專案根目錄選一種方式安裝。
 
 使用 uv：
 
@@ -30,7 +30,7 @@ python Rai-Net.py
 
 主選單可選規則（`classic`／`modern`）與對手（Human、Random、Recursion；有模型時也可選 Trained PPO）。Recursion 可設定搜尋深度，PPO 可選模型。`Rai-Net.py` 的 `GAME_MODE` 只決定首次顯示的規則版本。
 
-主選單底部的「設定／Settings」頁可切換 English、繁體中文（CHT）或简体中文（CHS）。先在「Model config」選擇要設定的模型類型，再調整該類型的設定；這不會改變 Play 頁選定的對手。選擇 Recursion 時可設定搜尋深度和技能推演範圍：「每一層可使用技能」讓雙方在整棵搜尋樹使用技能；「僅對手下一手可使用技能」讓下一手回應可用技能，之後只推演走棋。前者較慢。Random 與 PPO 暫無其他設定。設定儲存在專案根目錄的 `user_data/user_settings.json`，下次啟動會讀取；指令列明確指定的深度或技能推演範圍優先。介面文字、訊息模板與 AI 對手中英文名稱都集中在 `assets/i18n/en.json`、`assets/i18n/cht.json`、`assets/i18n/chs.json`，修改 JSON 即可調整翻譯。
+主選單底部的「設定／Settings」頁可切換 English、繁體中文（CHT）或简体中文（CHS）。先在「Model config」選擇要設定的模型類型，再調整該類型的設定；這不會改變 Play 頁選定的對手。選擇 Recursion 時可設定搜尋深度和技能推演範圍：「每一層可使用技能」讓雙方在整棵搜尋樹使用技能；「僅對手下一手可使用技能」讓下一手回應可用技能，之後只推演走棋。前者較慢。Random 與 PPO 暫無其他設定。設定儲存在專案根目錄的 `user_data/user_settings.json`，下次啟動會讀取；指令列明確指定的深度或技能推演範圍優先。
 
 開局時點起始格設定棋子：第一次是 Link，第二次是 Virus，再點一次清空；每種棋各選四顆。點「Random Formation」可產生隨機陣型，點「NAME」可輸入對局名稱（所有文字輸入框皆支援方向鍵與 `Home`/`End` 移動游標、滑鼠或 `Shift`／`Ctrl`/`Cmd+A` 選取、複製／剪下／貼上與復原／重做）。名稱欄下方可選擇黃方、藍方或隨機顏色；換成藍方時，畫面上的起始格也會換成藍方位置。PvP 的第二位玩家使用另一個顏色。
 
@@ -51,7 +51,7 @@ PvP 選邊設為「Random」時，第二位玩家的設定畫面也會顯示「R
 | `classic` | LB、FW、VC、404，全部可用 | 空格 |
 | `modern`（Ver 1.32） | 七選五，預設 LB、FW、SB、ZA、404 | 空格或己方棋子所在格 |
 
-滑鼠先點己方棋子，再點目的地移動。右下角「Skills」可展開或收起技能列；展開後點技能格，再點目標使用技能。右上角「Options」可回主選單、開啟視角與透視子選單、悔棋、重做、重開及認輸；視角、透視與模型設定會向左展開子選單，選取後面板仍保持開啟，只有主選單會離開對局；對 AI 悔棋會盡量撤回雙方各一手。勝利或認輸後會留在棋盤，並自動切到 god 視角及展開雙方技能；仍可手動回主選單。ZA 只需選己方棋子，會自動向前突進最多三格，遇首個敵棋則吃子並停下。新版對手尚未使用的技能顯示卡背；使用過的技能在本局持續顯示卡面，悔棋會一併收回該次揭示。SB 棋子顯示閉鎖標記；被 RV 驅散 SB 後改為顯示開鎖標記，直到對局結束或被 404 清除。RV 對設置方可見，對敵方隱藏。
+滑鼠先點己方棋子，再點目的地移動。右下角「Skills」可展開或收起技能列；展開後點技能格，再點目標使用技能。右上角「Options」可回主選單、開啟視角與透視子選單、悔棋、重做、重開及認輸；視角、透視與模型設定會向左展開子選單，選取後面板仍保持開啟，只有主選單會離開對局；對 AI 悔棋會盡量撤回雙方各一手。勝利或認輸後會留在棋盤，並自動切到 god 視角及展開雙方技能；仍可手動回主選單。ZA 只需選己方棋子，會自動向前突進最多三格，遇首個敵棋則吃子並停下。新版對手尚未使用的技能顯示卡背；使用過的技能在本局持續顯示卡面。SB 棋子顯示閉鎖標記；被 RV 驅散 SB 後改為顯示開鎖標記，直到對局結束或被 404 清除。RV 對設置方可見，對敵方隱藏。
 
 對局右上角「Options → Model config」會向左展開設定：Recursion 可即時調整深度與技能推演範圍；這些局內調整只影響目前對局，不會儲存到 `user_data/user_settings.json`。「Switch model」再展開清單，可在不重開對局的情況下切換 Random、Recursion 或現有的 PPO 模型。棋盤、分數、技能使用狀態與悔棋紀錄會保留；若 PPO 模型的規則或技能組不相容，畫面會顯示原因並維持原對手。此處暫不切換 PvP。Random 與 PPO 的其他設定目前留空。
 
@@ -109,9 +109,11 @@ python -m tools.play --ruleset classic --opponent human
 python -m tools.play --ruleset modern --opponent human
 python -m tools.play --ruleset modern --opponent recursion --depth 2 --skill-scope all
 python -m tools.play --ruleset modern --skills lb,fw,rv,za,sb --opponent random
+python -m tools.play --ruleset classic --opponent model \
+  --blue-model ai/models/rainet_material_selfplay_100k.zip
 ```
 
-`--opponent human` 是 PvP，`recursion` 或 `random` 是 PvE；`--ruleset`、`--opponent`、`--depth` 與 `--skill-scope all|reply` 會預選主選單選項，仍可在畫面切換。未指定規則與對手時為 `classic`、`recursion`；未指定深度或技能推演範圍時讀取 `user_data/user_settings.json`，沒有設定檔則使用深度 4 與 `all`。`--skills` 可固定 AI 技能組，並在人類玩家的畫面預選這五張卡；若在選單切到不相容的規則版本，該預設技能組不會套用。
+`--opponent human` 是 PvP，`recursion`、`random` 或 `model` 是 PvE；`--ruleset`、`--opponent`、`--depth` 與 `--skill-scope all|reply` 會預選主選單選項，仍可在畫面切換。未指定規則與對手時為 `classic`、`recursion`；未指定深度或技能推演範圍時讀取 `user_data/user_settings.json`，沒有設定檔則使用深度 4 與 `all`。`--skills` 可固定 AI 技能組，並在人類玩家的畫面預選這五張卡；若在選單切到不相容的規則版本，該預設技能組不會套用。
 
 建立玩家時的參數依序為 `ruleset, name, color, pieceInit, selected_skills`；`selected_skills` 可省略，名稱不需要時傳入 `None`。例如：
 
@@ -131,14 +133,61 @@ blue = Recursion('modern', 'Daru', 'blue', 'vvvvllll',
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m unittest discover -s tests -q
 ```
 
+## 強化學習環境（通常版）
+
+`RaiNetEnv` 是建立在 `Game` 之上的獨立 adapter，不會 import pygame，也不要求安裝 Gymnasium 或 NumPy。介面接近 Gymnasium：
+
+```python
+from modules.rl import RaiNetEnv
+
+env = RaiNetEnv(control_color=None, max_steps=512)
+observation, info = env.reset(seed=7)
+
+while True:
+    mask = env.action_mask()
+    legal_actions = [i for i, allowed in enumerate(mask) if allowed]
+    if not legal_actions:
+        break
+    action = legal_actions[0]
+    observation, reward, terminated, truncated, info = env.step(action)
+    if terminated or truncated:
+        break
+
+env.close()
+```
+
+### 訓練與評估通常版 PPO 模型
+
+```bash
+# 純 PPO 自我對弈（從零開始訓練）
+python tools/train_rl.py --ruleset classic --opponent self-play \
+  --eval-opponent self-play --timesteps 200000 --tactical-starts 0.6 \
+  --exposure-cost 0.15 --device gpu \
+  --output ai/models/rainet_classic_gate_200k --eval-episodes 60
+
+# 續訓既有模型
+python tools/train_rl.py --timesteps 50000 --opponent self-play \
+  --eval-opponent self-play --device gpu \
+  --resume-model ai/models/rainet_classic_gate_200k.zip \
+  --output ai/models/rainet_classic_gate_continued --eval-episodes 60
+
+# 評估既有模型
+python tools/evaluate_rl.py ai/models/rainet_classic_gate_200k.zip \
+  --opponent self-play --episodes 60 --tactical-episodes 24
+```
+
+完整特徵與回饋設計見 [架構說明](docs/ARCHITECTURE.md)。
+
 ## 程式結構
 
 - `modules/core/`：`Game` 管理回合、動作驗證、勝負與 undo／redo；`Board` 管理棋盤、移動、吃子、伺服器及同步的 bit masks；`Move` 保存不可變的座標動作。
 - `modules/skills/`：各技能繼承 `Skill`，各自判斷合法性、套用及 undo。
-- `ai/`：隨機與遞迴搜尋對手、統一的對手建立入口；`ai/models/` 存放本機訓練模型，不納入 Git。
+- `ai/`：隨機與遞迴搜尋對手、PPO 模型玩家（`rl_player.py`）與統一的對手建立入口；`ai/models/` 存放本機訓練模型，不納入 Git。
 - `modules/ui/`：pygame 顯示與遊戲迴圈；`opening/` 放開局選單、文字輸入與下拉元件，`battle/` 放對局輸入、控制選單與重播介面。
 - `modules/tactics/`：伺服器進站威脅與守門戰術分析（供各 PvE 模型共用）。
-- `tests/`：核心、規則、AI 及介面測試。
+- `modules/rl/`：通常版 headless RL adapter（`environment.py`、`gym_env.py`）、特徵編碼、策略回饋、戰術開局與政策網路。
+- `tools/`：`play.py` 啟動對局，`train_rl.py` 與 `evaluate_rl.py` 提供通常版 PPO 訓練與評估。
+- `tests/`：核心、規則、AI、介面及通常版 RL 測試。
 
 人類與 AI 都透過 `Game.apply_move()` 或 `Game.apply_skill()` 提交動作。`Game.observe(color)` 提供隱藏敵方未查明棋子的觀測副本。棋盤以 `Square` 為規則狀態來源，80 格 bit masks 供快速佔用查詢。資料流見 [架構說明](docs/ARCHITECTURE.md)。
 
@@ -148,7 +197,6 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m unittest discover -s tests
 
 ## Version History
 
-- v2.2.0：加入共用 PvE 戰術分析與反作弊基礎、AI 背景執行緒搜尋與取消、介面翻譯拆分為 JSON、對局紀錄記錄 AI 設定變更，以及 404 遮罩與悔棋揭示修正。
 - v2.1.0：新增對局紀錄與逐步重播、玩家檔案（含對 Random／Recursion 勝率）、重做（X）、文字輸入框編輯，以及視角／模型子選單與模型設定保存。
 - v2.0.0：重整遊戲核心與介面，加入 `classic`／`modern` 規則、PvE／PvP 開局選單、Recursion 對手及 English／CHT／CHS 介面。
 - 1.3：新增 `animateMove` 動畫。
@@ -163,7 +211,6 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m unittest discover -s tests
 - [x] 實作新版 RV、ZA、SB 與悔棋。
 - [x] 加入 Random 與 Recursion AI 對手。
 - [ ] 撰寫主選單的玩家指南頁面。
-- [ ] 規劃並建立共用程式碼的跨平台版本，將現有 Python／pygame 遊戲規則、AI 與介面移植至適合的框架，支援網站、Android APK／AAB、Windows EXE，後續支援 macOS 與 iOS；逐平台驗證操作與發行流程。
 
 ## Acknowledgments
 
