@@ -137,6 +137,35 @@ class ModernRulesTests(unittest.TestCase):
     self.assertFalse(blue.rv_unlocked)
     self.assertTrue(blue.sb)
 
+  def test_reapplying_sandbox_clears_rv_unlocked_and_undo_restores_it(self):
+    skills = ('lb', 'fw', 'rv', 'za', 'sb')
+    game = self.game(skills, skills)
+    board = game.board
+    self.assertTrue(game.apply_skill('rv', (8, 0)))
+    blue = board.squares[1][0].piece
+    board.squares[1][0].piece = None
+    board.squares[7][0].piece = blue
+    blue.sb = True
+
+    # RV dispels SB and sets rv_unlocked=True + checked=True.
+    self.assertTrue(game.apply_move(Move((7, 0), (8, 0))))
+    self.assertFalse(blue.sb)
+    self.assertTrue(blue.rv_unlocked)
+    self.assertTrue(blue.checked)
+
+    # Blue re-installs LB, then Yellow applies SB again: rv_unlocked must clear.
+    game.next_player()
+    self.assertTrue(game.apply_skill('lb', (8, 0)))
+    self.assertTrue(game.apply_skill('sb', (8, 0)))
+    self.assertTrue(blue.sb)
+    self.assertTrue(blue.sb_captured)
+    self.assertFalse(blue.rv_unlocked)
+
+    game.undo()
+    self.assertFalse(blue.sb)
+    self.assertTrue(blue.lb)
+    self.assertTrue(blue.rv_unlocked)
+
   def test_zero_day_attack_captures_first_enemy_through_firewall(self):
     game = self.game()
     board = game.board

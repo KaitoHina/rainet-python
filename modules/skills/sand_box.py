@@ -15,21 +15,23 @@ class SandBox(Skill):
     owner = next(player for player in game.players if player.color == piece.color)
     lb = owner.skills.get('lb')
     self.log.append((piece, lb.used if lb is not None else None,
-                     piece.sb_captured))
+                     piece.sb_captured, piece.rv_unlocked))
     piece.lb = False
     piece.sb = True
     # A revealed identity is already subject to SB's movement restriction.
     # An unrevealed piece becomes restricted when it captures and is revealed.
     piece.sb_captured = piece.checked
+    piece.rv_unlocked = False
     if lb is not None:
       lb.used = False
     self.used = True
 
   def undo(self, game):
-    piece, lb_used, sb_captured = self.log.pop()
+    piece, lb_used, sb_captured, rv_unlocked = self.log.pop()
     piece.lb = True
     piece.sb = False
     piece.sb_captured = sb_captured
+    piece.rv_unlocked = rv_unlocked
     owner = next(player for player in game.players if player.color == piece.color)
     if lb_used is not None:
       owner.skills['lb'].used = lb_used
