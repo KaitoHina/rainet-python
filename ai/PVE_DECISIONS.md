@@ -161,3 +161,40 @@ git diff --check
 - `_action_score` 裡面「己方棋係 `Unknown` 而且行入自己 EXIT」嗰段：
   `observe()` 只遮罩敵人未 checked 嘅棋，己方棋永遠係 Link/Virus。
 - `FormationBelief.opening_link_probability`：見上文第 1 節。
+
+## 7. SB 棋的機動性要打折（`SB_MOBILITY_DISCOUNT`）
+
+**問題**（重現）：turn 33，modern-recursion 用 `sb` 在自己一隻帶 LB 的
+Link 上。葉節點分數 `after SB` 同最佳 move **完全相同**（都係 125.925），
+只係搜索深度多 1 手才分出 39.8 vs 40.8。
+
+**根因**：SB 套在自己 LB 棋上，實際係「免費第二張 LB」：
+
+1. 未查明嘅 SB 棋 `sb_captured=False`，**仍然走兩格**
+2. `sand_box._apply` 設 `lb.used = False` → **LB 解鎖，可以再裝第二隻棋**
+
+結果可以同時有兩隻 boosted 棋，代價只係一張一次性 SB 卡。而真正代價
+係**延遲生效**：隻棋要等吃子亮明身份之後才 `sb_captured = True`，之後
+`legal_moves_from` 變 0，永久鎖死。
+
+`_mobility_value` 只睇當下 `sb_captured`，所以完全睇唔到呢個代價。
+depth 2 嘅搜索只睇 2 手，嗰時棋仲未吃子。
+
+**決定**：`_mobility_value` 對 SB 棋只計一半（`SB_MOBILITY_DISCOUNT = 0.5`）：
+
+```python
+if piece.lb:
+  value += 8.0 + 2.0 * boosted
+elif piece.sb and not piece.sb_captured:
+  value += SearchPolicy.SB_MOBILITY_DISCOUNT * (8.0 + 2.0 * boosted)
+```
+
+**驗證**：
+- 修正前：turn 33 選 `sb (7,2)` 自己棋；修正後 80 局都冇再出現
+- **SB 落敵方 boosted Link 仍然會選**（`sb (7,3)`）—— 因為嗰度嘅目的係
+  解除敵人 LB，唔係攞 boost，所以打折唔影響正確用途
+- 新 test `test_sand_box_on_own_piece_is_discounted_in_mobility` 無修正時 fail
+- 新 test `test_recursion_does_not_sand_box_its_own_boosted_piece` 鎖住行為
+
+**注意**：`classic-recursion` 嘅 `search_policy.py` 同本分支完全相同，
+所以改動亦同步過去（classic 冇 SB 技能，對 classic 玩家係 no-op）。
