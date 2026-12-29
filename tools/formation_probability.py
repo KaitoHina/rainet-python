@@ -1,16 +1,5 @@
 from ai.BattleArray import battleArraies
 
-def Evaluate(game: object) -> float:
-  '''
-  Fn -> Evaluation of different aspects
-
-  Wn -> weighting of Fn
-
-  score = W1*F1 + W2*F2 + ... + Wn*Fn
-  '''
-  score = 0
-  return score
-
 '''
 enemy has 8 pieces
 4 Link and 4 Virus
@@ -41,4 +30,5 @@ def formation():
 
   print(PossibleFormation)
 
-formation()
+if __name__ == '__main__':
+  formation()
