@@ -305,6 +305,27 @@ class AiPolicyTests(unittest.TestCase):
     self.assertEqual(decision['move'], Move((1, 3), (0, 3)))
     self.assertIsNone(decision['skill'])
 
+  def test_recursion_defends_a_lethal_entry_instead_of_spending_the_turn(self):
+    # A non-defensive action (here: installing LB) loses on the spot when the
+    # opponent is one entry from winning, however good its static score looks.
+    ai = Recursion('classic', 'Null', 'yellow', 'llllvvvv', depth=2)
+    game = Game(ai, Player('classic', None, 'blue', 'llllvvvv'))
+    for row in game.board.squares:
+      for square in row:
+        square.piece = None
+    self.put_piece(game, (8, 2), 'virus', 'yellow')
+    self.put_piece(game, (7, 0), 'link', 'yellow')
+    self.put_piece(game, (7, 1), 'link', 'yellow')
+    self.put_piece(game, (7, 3), 'link', 'blue', lb=True)
+    game.Blue.skills['lb'].used = True
+    game.Blue.link_enter = 3
+    game.Yellow.serverStack = [Link('blue', checked=True) for _ in range(3)]
+
+    decision = ai.decision(game)
+
+    self.assertEqual(decision['move'], Move((8, 2), (8, 3)))
+    self.assertIsNone(decision['skill'])
+
   def test_recursion_blocks_lethal_server_entry_instead_of_greedy_link_capture(self):
     ai = Recursion('classic', 'Null', 'yellow', 'llllvvvv', depth=1)
     game = Game(ai, Player('classic', None, 'blue', 'llllvvvv'))

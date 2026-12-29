@@ -102,6 +102,18 @@ class SearchPolicy:
       self.best_move = decisions['move']
       return decisions
 
+    # If the opponent is one entry away from winning, a non-defensive action
+    # loses on the spot no matter how good it looks statically. Pick the
+    # action that actually removes that entry.
+    defense = self._lethal_entry_defense(actions, observed)
+    if defense is not None:
+      if defense[0] == 'move':
+        decisions['move'] = self._match_move(game, defense[1])
+      else:
+        decisions['skill'] = list(defense)
+      self.best_move = decisions['move']
+      return decisions
+
     self.counter = 0
     start = timeit.default_timer()
     best_action = None
@@ -165,14 +177,50 @@ class SearchPolicy:
         return action
     return None
 
+  def _lethal_entry_defense(self, actions, game):
+    """Return an action that removes the opponent's 1-turn entry win.
+
+    Without this the policy can spend a turn on LB or SB while the opponent
+    enters a fourth Link on the very next move: the leaf score already sees
+    the loss, but a large static mobility term can still make the losing
+    action look better.
+    """
+    if not self._opponent_has_lethal_entry(game, ('noop',)):
+      return None
+    best_action = None
+    best_remaining = None
+    for action in actions:
+      if action[0] == 'move':
+        game._apply_legal_move(action[1])
+      elif not game.apply_skill(*action):
+        continue
+      try:
+        remaining = self._entry_pressure(
+          game, game.player.color, horizon=1)
+        if remaining > 0:
+          continue
+        score = self._position_score(game)
+      finally:
+        game.undo()
+      if best_remaining is None or score > best_remaining:
+        best_action, best_remaining = action, score
+    return best_action
+
   def _opponent_has_lethal_entry(self, game, action):
-    """Check whether taking ``action`` leaves the opponent a 1-turn entry win."""
+    """Check whether taking ``action`` leaves the opponent a 1-turn entry win.
+
+    ``action`` may be the sentinel ``('noop',)`` to ask about the position as
+    it stands, i.e. whether the opponent can already win in one entry.
+    """
     if action[0] == 'move':
       game._apply_legal_move(action[1])
-    elif not game.apply_skill(*action):
+    elif action[0] != 'noop' and not game.apply_skill(*action):
       return True
     try:
-      enemy = game.player
+      if action[0] == 'noop':
+        enemy = game.enemy
+      else:
+        enemy = game.player
       potential_enter = max(
         enemy.link_enter,
         sum(piece.name != 'virus' for piece in game.enemy.serverStack),
@@ -181,7 +229,8 @@ class SearchPolicy:
         return False
       return self._entry_pressure(game, enemy.color, horizon=1) > 0
     finally:
-      game.undo()
+      if action[0] != 'noop':
+        game.undo()
 
   def _update_belief(self, player, game, observed):
     """Track only public evidence from the current live match."""
