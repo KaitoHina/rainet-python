@@ -42,6 +42,8 @@ def score_material(game, ally_pieces, enemy_pieces) -> float:
   for piece in enemy_pieces:
     score -= PIECEVALUE[piece.name] if piece.checked else PIECEVALUE['unknown']
 
+  score += PIECEVALUE['link'] * game.player.link_eat * 3
+  score -= PIECEVALUE['virus'] * game.player.virus_eat
   score -= PIECEVALUE['link'] * game.enemy.link_eat * 3
   score += PIECEVALUE['virus'] * game.enemy.virus_eat
 

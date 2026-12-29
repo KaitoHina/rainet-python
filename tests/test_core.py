@@ -229,6 +229,26 @@ class CoreTests(unittest.TestCase):
 
     self.assertEqual(score_board(game), float('inf'))
 
+  def test_score_board_scores_both_players_captures_symmetrically(self):
+    game = Game(Player('classic', None, 'yellow', 'vvvvllll'),
+                Player('classic', None, 'blue', 'llllvvvv'))
+    baseline = score_board(game)
+
+    game.Yellow.link_eat = 1
+    link_capture_delta = score_board(game) - baseline
+    game.Yellow.link_eat = 0
+    game.Yellow.virus_eat = 1
+    virus_capture_delta = score_board(game) - baseline
+    self.assertEqual(link_capture_delta, 30)
+    self.assertEqual(virus_capture_delta, -10)
+
+    game.Yellow.virus_eat = 0
+    game.Blue.link_eat = 1
+    self.assertEqual(score_board(game) - baseline, -link_capture_delta)
+    game.Blue.link_eat = 0
+    game.Blue.virus_eat = 1
+    self.assertEqual(score_board(game) - baseline, -virus_capture_delta)
+
   def test_formations_are_valid_and_unique(self):
     self.assertEqual(len(battleArraies), 70)
     self.assertEqual(len(set(battleArraies)), len(battleArraies))
