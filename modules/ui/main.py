@@ -411,7 +411,7 @@ class Main:
       next_color = 'blue' if color == 'yellow' else 'yellow'
       self._set_view(cheat_view(next_color) if self.cheat else next_color)
       return False
-    if key == py.K_SPACE:
+    if key == py.K_BACKSPACE:
       _clear_terminal()
     elif key == py.K_b:
       print_board(game, self.view)

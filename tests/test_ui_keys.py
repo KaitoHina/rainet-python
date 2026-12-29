@@ -72,7 +72,7 @@ class KeyboardTests(unittest.TestCase):
     with patch('modules.ui.main.os.system') as system:
       reset = self.main._handle_event(py.event.Event(py.KEYDOWN, key=py.K_r))
       with patch('modules.ui.main.os.name', 'nt'):
-        self.main._handle_key(py.K_SPACE)
+        self.main._handle_key(py.K_BACKSPACE)
     self.assertTrue(reset)
     self.assertEqual(system.call_args_list[-1].args, ('cls',))
     self.assertEqual(game.turn, 1)
