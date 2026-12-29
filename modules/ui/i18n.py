@@ -21,7 +21,13 @@ class UISettings:
 
 STRINGS = {
   'cht': {
-    'Play': '開始遊戲', 'Player Guide': '玩家指南', 'Settings': '設定',
+    'Play': '開始遊戲', 'Player Guide': '玩家指南',
+    'Match Records': '對局紀錄', 'Settings': '設定',
+    'All': '全部', 'Classic': '通常版', 'Modern': '新版',
+    'No match records yet': '尚無對局紀錄',
+    'Click a record to replay': '點擊紀錄進入重播 · 滾輪捲動',
+    'turns': '手', 'Branch': '分支', 'Delete': '刪除',
+    'Back to records': '返回對局紀錄', 'Replay': '重播',
     'Language': '語言', 'Click: Link  >  Virus  >  unknown': '點擊：Link → Virus → 未知',
     'Click a square: Link  >  Virus  >  unknown': '點擊格子：Link → Virus → 未知',
     'Random Formation': '隨機陣型', 'NAME': '名稱', 'Name': '名稱',
@@ -68,7 +74,13 @@ STRINGS = {
     'Swap?': '交換位置？', 'Yes': '是', 'No': '否', 'Cancel': '取消',
   },
   'chs': {
-    'Play': '开始游戏', 'Player Guide': '玩家指南', 'Settings': '设置',
+    'Play': '开始游戏', 'Player Guide': '玩家指南',
+    'Match Records': '对局记录', 'Settings': '设置',
+    'All': '全部', 'Classic': '通常版', 'Modern': '新版',
+    'No match records yet': '暂无对局记录',
+    'Click a record to replay': '点击记录进入回放 · 滚轮滚动',
+    'turns': '手', 'Branch': '分支', 'Delete': '删除',
+    'Back to records': '返回对局记录', 'Replay': '回放',
     'Language': '语言', 'Click: Link  >  Virus  >  unknown': '点击：Link → Virus → 未知',
     'Click a square: Link  >  Virus  >  unknown': '点击格子：Link → Virus → 未知',
     'Random Formation': '随机阵型', 'NAME': '名称', 'Name': '名称',

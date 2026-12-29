@@ -94,11 +94,15 @@ class LanguageTests(unittest.TestCase):
   def test_all_three_tabs_and_chinese_messages(self):
     for page, rect in PAGE_RECTS.items():
       self.assertEqual(page_at(rect.center), page)
-    self.assertEqual(len(PAGE_RECTS), 3)
+    self.assertEqual(tuple(PAGE_RECTS), ('play', 'guide', 'records', 'settings'))
+    self.assertLess(PAGE_RECTS['records'].right, PAGE_RECTS['settings'].right)
+    self.assertEqual(PAGE_RECTS['records'].right, PAGE_RECTS['settings'].left)
     for language, expected in (('cht', '設定'), ('chs', '设置')):
       with self.subTest(language=language):
         self.assertEqual(tr(language, 'Settings'), expected)
         self.assertEqual(tr(language, 'Player Guide'), '玩家指南')
+        self.assertEqual(tr(language, 'Match Records'),
+                         '對局紀錄' if language == 'cht' else '对局记录')
         self.assertEqual(tr(language, 'Color'),
                          '顏色' if language == 'cht' else '颜色')
         self.assertEqual(tr(language, 'INCOMPLETE SETUP'),

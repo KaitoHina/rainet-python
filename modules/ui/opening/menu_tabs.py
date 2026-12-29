@@ -7,12 +7,13 @@ from ..text import name_font
 
 BAR_RECT = py.Rect(0, 838, 750, 52)
 PAGE_RECTS = {
-  'play': py.Rect(0, 838, 250, 52),
-  'guide': py.Rect(250, 838, 250, 52),
-  'settings': py.Rect(500, 838, 250, 52),
+  'play': py.Rect(0, 838, 187, 52),
+  'guide': py.Rect(187, 838, 188, 52),
+  'records': py.Rect(375, 838, 188, 52),
+  'settings': py.Rect(563, 838, 187, 52),
 }
 PAGE_LABELS = {'play': 'Play', 'guide': 'Player Guide',
-               'settings': 'Settings'}
+               'records': 'Match Records', 'settings': 'Settings'}
 
 
 def page_at(pos):
@@ -31,7 +32,7 @@ def draw_menu_tabs(surface, current_page, language='en'):
     if selected:
       py.draw.rect(surface, (42, 67, 96), rect.inflate(-6, -8),
                    border_radius=8)
-    font = name_font(25) if language != 'en' else py.font.Font(None, 27)
+    font = name_font(22) if language != 'en' else py.font.Font(None, 24)
     image = font.render(
       tr(language, PAGE_LABELS[page]), True,
       (243, 246, 250) if selected else (157, 174, 196))

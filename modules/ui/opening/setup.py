@@ -8,10 +8,12 @@ import pygame as py
 from ...core.const import COL2FILE, POS_INIT, ROW2RANK
 from ...core.rules import resolve_ruleset
 from .dropdown import Dropdown
+from ..battle.replay import run_replay
 from ..i18n import LANGUAGE_OPTIONS, UISettings, tr
 from ..model_labels import opponent_label
 from ..preferences import save_settings
 from .menu_tabs import draw_menu_tabs, page_at
+from .records_page import RecordsPage
 from ..skill_art import skill_art_path
 from ..text import name_font
 from ..viewport import logical_pos, present, resize_window
@@ -213,13 +215,16 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
           setting_menu=None, color_menu=None, error=None, page='play',
           random_side=False, settings=None, language_menu=None,
           settings_depth_menu=None, skill_scope_menu=None,
-          model_config_menu=None):
+          model_config_menu=None, records_page=None):
   language = settings.language if settings is not None else 'en'
   screen.fill(BACKGROUND)
-  if opponent_menu is not None and page in ('guide', 'settings'):
+  if opponent_menu is not None and page in ('guide', 'records', 'settings'):
     _label(screen, 'RaiNet AccessBattlers', (375, 34), 41)
-    _label(screen, tr(language, 'Player Guide' if page == 'guide' else 'Settings'),
-           (375, 100), 35)
+    if page == 'records' and records_page is not None:
+      records_page.draw(screen, language)
+    else:
+      _label(screen, tr(language, 'Player Guide' if page == 'guide' else 'Settings'),
+             (375, 100), 35)
     if page == 'settings':
       _label(screen, tr(language, 'Language'), (375, 148), 26, MUTED)
       _label(screen, tr(language, 'Model config'), (375, 260), 30)
@@ -529,6 +534,7 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
     update_setting()
 
   update_setting()
+  records_page = RecordsPage()
   clock = clock or py.time.Clock()
   while True:
     _draw(screen, player, selection, mode_menu=mode_menu,
@@ -537,7 +543,8 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
           settings=settings, language_menu=language_menu,
           settings_depth_menu=settings_depth_menu,
           skill_scope_menu=skill_scope_menu,
-          model_config_menu=model_config_menu)
+          model_config_menu=model_config_menu,
+          records_page=records_page)
     for event in py.event.get():
       if resize_window(event):
         continue
@@ -584,6 +591,8 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
           for menu in (mode_menu, opponent_menu, setting_menu, color_menu):
             if menu.wheel(event.y):
               break
+        elif page == 'records':
+          records_page.wheel(event.y)
         elif page == 'settings':
           for menu in (language_menu, model_config_menu,
                        settings_depth_menu, skill_scope_menu):
@@ -606,6 +615,14 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
         settings_depth_menu.open = False
         skill_scope_menu.open = False
         page = selected_page
+        if page == 'records':
+          records_page.reload()
+        continue
+      if page == 'records':
+        action = records_page.click(pos)
+        if isinstance(action, tuple) and action[0] == 'replay':
+          run_replay(screen, action[1], clock, settings=settings)
+          records_page.reload()
         continue
       if page == 'settings':
         menus = (language_menu, model_config_menu)
