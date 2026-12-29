@@ -31,7 +31,8 @@ class ModernDuelEnv(gym.Env):
     def __init__(self, *, selected_skills=None, max_steps=256,
                  tactical_starts=0.0, opponent='self-play',
                  recursion_depth=2, tactical_shaping=0.009,
-                 cycle_penalty=1.0, reversal_penalty=0.5):
+                 cycle_penalty=1.0, reversal_penalty=0.5,
+                 shaping=0.25, potential_gamma=0.995):
         super().__init__()
         if opponent not in ('self-play', 'recursion', 'recursion-self-play',
                             'random'):
@@ -51,9 +52,13 @@ class ModernDuelEnv(gym.Env):
             raise ValueError('cycle_penalty must not be negative')
         if reversal_penalty < 0:
             raise ValueError('reversal_penalty must not be negative')
+        if shaping < 0:
+            raise ValueError('shaping must not be negative')
         self.tactical_shaping = tactical_shaping
         self.cycle_penalty = cycle_penalty
         self.reversal_penalty = reversal_penalty
+        self.shaping = shaping
+        self.potential_gamma = potential_gamma
         self.selected_skills = MODERN.select_skills(selected_skills)
         self.opponent = opponent
         self.recursion_depth = recursion_depth
@@ -309,6 +314,7 @@ class ModernDuelEnv(gym.Env):
         self._previous_action = action
         before = self._score()
         before_tactical = self._tactical_score()
+        before_potential = self._potential_from_margin(before)
         if not self._apply(action):
             raise RuntimeError('Masked modern action was rejected by Game')
         self._steps += 1
@@ -324,9 +330,13 @@ class ModernDuelEnv(gym.Env):
         self._seen_states.add(self._state_key())
         terminated = winner is not None or repeated
         truncated = not terminated and self._steps >= self.max_steps
+        next_potential = (
+            0.0 if terminated else self._potential_from_margin(after)
+        )
         reward = ((0 if winner is None else
                    1 if winner.color == self.agent_color else -1)
-                  + 0.05 * (after - before) - 0.002
+                  + self.shaping * (
+                      self.potential_gamma * next_potential - before_potential)
                   + self.tactical_shaping * (after_tactical - before_tactical)
                   - self.reversal_penalty * self._reversal_streak
                   - (self.cycle_penalty if repeated and winner is None else 0))
@@ -347,6 +357,9 @@ class ModernDuelEnv(gym.Env):
 
     def _score(self):
         return self._strategy.margin(self.game)
+
+    def _potential_from_margin(self, margin):
+        return self._strategy.potential_from_margin(margin)
 
     def _tactical_score(self):
         return self._strategy.tactical_bonus(self.game)
