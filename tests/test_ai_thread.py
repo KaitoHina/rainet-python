@@ -1,5 +1,7 @@
 """AI decisions run on a background thread while the game loop stays alive."""
 
+import contextlib
+import io
 import os
 import tempfile
 import threading
@@ -18,6 +20,10 @@ from ai.search_policy import CancelFlag, SearchCancelled, SearchPolicy
 from modules.core.game import Game
 from modules.core.move import Move
 from modules.core.player import Player
+from modules.ui.battle.battle_controls import (
+  OPTION_ROW_HEIGHT,
+  VIEW_CHOICES_RECT,
+)
 from modules.ui.main import Main
 
 
@@ -86,7 +92,7 @@ class AiThreadTests(unittest.TestCase):
     self.assertEqual(main.game.turn, 3)
     self.assertTrue(main.game.moveMade)
 
-  def test_thinking_notice_shows_after_delay_and_locks_mutating_input(self):
+  def test_thinking_notice_shows_after_delay_while_options_stay_usable(self):
     release, started = threading.Event(), threading.Event()
     main = self.make_pve_on_ai_turn()
     self.gate_decision(main, release, started)
@@ -97,19 +103,101 @@ class AiThreadTests(unittest.TestCase):
       self.assertTrue(started.wait(5))
       main._poll_ai_turn()  # still searching -> notice shown
       self.assertIn('is thinking', main.game.message)
-      # Mutating input is ignored while the worker reads the live game.
-      self.assertFalse(main._handle_key(py.K_z))
-      self.assertFalse(main._handle_control_action('restart'))
+      self.assertTrue(main.game.controls.ai_thinking)
+      # Model tuning, undo, restart and cheat all stay usable while the
+      # worker is searching: each cancels the search before touching state.
       self.assertFalse(main._handle_control_action(('model_depth', 1)))
-      self.assertEqual(main.game.turn, 2)
-      self.assertFalse(main.game.gameOver)
-      self.assertEqual(main.game.Blue.DEPTH, 1)
-      # Quitting still works and cancels the search while it runs.
-      self.assertTrue(main._handle_key(py.K_q))
+      self.assertEqual(main.game.Blue.DEPTH, 2)
+      self.assertFalse(main.game.controls.ai_thinking)
       self.assertTrue(task['cancel'].cancelled)
       self.assertIsNone(main._ai_task)
+      self.assertFalse(main._handle_key(py.K_z))
+      self.assertEqual(main.game.turn, 1)  # human move undone with the cancel
+      self.assertFalse(main._handle_key(py.K_c))
+      self.assertTrue(main.cheat)
+      self.assertEqual(main.view, 'god')
+      self.assertTrue(main._handle_control_action('restart'))
+      self.assertEqual(main.game.turn, 1)
+      self.assertFalse(main.game.gameOver)
 
     self.reap_worker(main, release, task)
+
+  def test_options_cancel_inflight_search_and_apply_actions(self):
+    release, started = threading.Event(), threading.Event()
+    main = self.make_pve_on_ai_turn()
+    self.gate_decision(main, release, started)
+    main._poll_ai_turn()
+    task = main._ai_task
+    self.assertTrue(started.wait(5))
+
+    self.assertFalse(main._handle_control_action('undo'))
+    self.assertTrue(task['cancel'].cancelled)
+    self.assertIsNone(main._ai_task)
+    self.assertEqual(main.game.turn, 1)  # human move taken back
+    self.assertTrue(main.game.Yellow.isHuman)
+
+    self.reap_worker(main, release, task)
+
+  def test_search_report_prints_once_per_applied_decision(self):
+    release, started = threading.Event(), threading.Event()
+    main = self.make_pve_on_ai_turn()
+    self.gate_decision(main, release, started)
+    main._poll_ai_turn()
+    task = main._ai_task
+    self.assertTrue(started.wait(5))
+    # Cancelling before the worker finishes drops its buffered report.
+    main._cancel_ai_task()
+    self.reap_worker(main, release, task)
+
+    output = io.StringIO()
+    with patch('modules.ui.main.AI_THINKING_DELAY', 30):
+      with contextlib.redirect_stdout(output):
+        main._poll_ai_turn()  # starts a fresh search for the same turn
+        next_task = main._ai_task
+        self.assertTrue(next_task['done'].wait(10))
+        main._poll_ai_turn()
+    report = output.getvalue()
+    self.assertEqual(report.count('Depth:'), 1)
+    self.assertIn('bestAction:', report)
+    self.assertEqual(main.game.turn, 3)
+    self.assertIsNone(main._ai_task)
+
+  def test_view_side_switch_is_locked_while_thinking_but_cheat_toggles(self):
+    release, started = threading.Event(), threading.Event()
+    main = self.make_pve_on_ai_turn()
+    main._set_view('blue')  # blue is the AI side; human sees from yellow
+    self.gate_decision(main, release, started)
+    main._poll_ai_turn()
+    task = main._ai_task
+    self.assertTrue(started.wait(5))
+    controls = main.game.controls
+    main._poll_ai_turn()  # refresh the thinking flag after the gate
+    self.assertTrue(controls.ai_thinking)
+    self.assertEqual(controls.ai_color, 'yellow')
+
+    # Same-side cheat toggle works; side change is ignored.
+    self.assertFalse(main._handle_control_action(('view_choice', 'god_blue')))
+    self.assertEqual(main.view, 'god_blue')
+    self.assertFalse(main._handle_control_action(('view_choice', 'yellow')))
+    self.assertEqual(main.view, 'god_blue')
+    self.assertFalse(main._handle_key(py.K_v))
+    self.assertEqual(main.view, 'god_blue')
+    # The Options panel marks the side changes as locked and names the AI.
+    surface = py.Surface((750, 890))
+    controls.options_open = controls.view_menu_open = True
+    controls.draw(surface, cheat=True, view='god_blue', language='en')
+    self.assertIn('AI uses', controls.view_option_label('en', 'god_blue'))
+    self.assertEqual(
+      controls.click((VIEW_CHOICES_RECT.centerx,
+                      VIEW_CHOICES_RECT.top + OPTION_ROW_HEIGHT * 2 + 21)),
+      'consumed')
+
+    # Once the search stops, side switching works again.
+    self.reap_worker(main, release, task)
+    main._poll_ai_turn()
+    self.assertFalse(controls.ai_thinking)
+    self.assertFalse(main._handle_control_action(('view_choice', 'yellow')))
+    self.assertEqual(main.view, 'yellow')
 
   def test_no_thinking_notice_below_delay_threshold(self):
     release, started = threading.Event(), threading.Event()
