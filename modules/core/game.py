@@ -107,7 +107,19 @@ class Game:
       self.message = self.player.name + ' Undo move'
     else:
       self.player.skills[last_action].undo(self)
+      # Undoing a skill also takes back the information it made public.
+      # Rebuild from the remaining history so a skill still used earlier in
+      # the match stays revealed.
+      self._rebuild_revealed_skills()
     self.gameOver = False
+
+  def _rebuild_revealed_skills(self) -> None:
+    """Recompute public skill knowledge from the surviving action history."""
+    revealed = {'yellow': set(), 'blue': set()}
+    for action in self._action_history:
+      if action.get('type') == 'skill':
+        revealed[action['color']].add(action['skill'])
+    self.revealed_skills = revealed
 
   @property
   def can_redo(self) -> bool:
