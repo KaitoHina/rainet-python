@@ -66,7 +66,7 @@ STRINGS = {
     'No settings yet': '暫無設定', 'No AI opponent': '目前為雙人對戰',
     'Skill search': '技能推演', 'All plies': '每一層可使用技能',
     'Next reply only': '僅對手下一手可使用技能',
-    'Turn': '回合', 'wins': '獲勝', 'gave up': '認輸',
+    'Turn': '回合', 'wins': '獲勝', 'gave up': '認輸', 'Thinking': '思考中',
     'Moved': '移動', 'Used': '使用', 'Undo move': '撤銷移動',
     'undo': '撤銷', 'cancel to use': '取消使用',
     'Select a ally piece to use LineBoost': '選擇己方棋子使用 LB',
@@ -125,7 +125,7 @@ STRINGS = {
     'No settings yet': '暂无设置', 'No AI opponent': '当前为双人对战',
     'Skill search': '技能推演', 'All plies': '每一层可使用技能',
     'Next reply only': '仅对手下一手可使用技能',
-    'Turn': '回合', 'wins': '获胜', 'gave up': '认输',
+    'Turn': '回合', 'wins': '获胜', 'gave up': '认输', 'Thinking': '思考中',
     'Moved': '移动', 'Used': '使用', 'Undo move': '撤销移动',
     'undo': '撤销', 'cancel to use': '取消使用',
     'Select a ally piece to use LineBoost': '选择己方棋子使用 LB',
@@ -172,4 +172,7 @@ def game_message(language, message):
   match = re.fullmatch(r'(.+?) cancel to use (.+)', message)
   if match:
     return f'{match[1]} {tr(language, "cancel to use")} {match[2]}'
+  match = re.fullmatch(r'(.+?) is thinking', message)
+  if match:
+    return f'{match[1]} {tr(language, "Thinking")}'
   return tr(language, message)
