@@ -176,13 +176,15 @@ class AiThreadTests(unittest.TestCase):
     self.assertTrue(controls.ai_thinking)
     self.assertEqual(controls.ai_color, 'yellow')
 
-    # Same-side cheat toggle works; side change is ignored.
-    self.assertFalse(main._handle_control_action(('view_choice', 'god_blue')))
-    self.assertEqual(main.view, 'god_blue')
+    # Same-side side pick is harmless; side change is ignored.
+    self.assertFalse(main._handle_control_action(('view_choice', 'blue')))
+    self.assertEqual(main.view, 'blue')
     self.assertFalse(main._handle_control_action(('view_choice', 'yellow')))
-    self.assertEqual(main.view, 'god_blue')
+    self.assertEqual(main.view, 'blue')
     self.assertFalse(main._handle_key(py.K_v))
-    self.assertEqual(main.view, 'god_blue')
+    self.assertEqual(main.view, 'blue')
+    self.assertFalse(main._handle_key(py.K_c))
+    self.assertEqual((main.view, main.cheat), ('god_blue', True))
     # The Options panel marks the side changes as locked and names the AI.
     surface = py.Surface((750, 890))
     controls.options_open = controls.view_menu_open = True
@@ -190,15 +192,17 @@ class AiThreadTests(unittest.TestCase):
     self.assertIn('AI uses', controls.view_option_label('en', 'god_blue'))
     self.assertEqual(
       controls.click((VIEW_CHOICES_RECT.centerx,
-                      VIEW_CHOICES_RECT.top + OPTION_ROW_HEIGHT * 2 + 21)),
+                      VIEW_CHOICES_RECT.top + OPTION_ROW_HEIGHT // 2)),
       'consumed')
 
-    # Once the search stops, side switching works again.
+    # Once the search stops, the other side is selectable again, keeping 透視.
     self.reap_worker(main, release, task)
     main._poll_ai_turn()
     self.assertFalse(controls.ai_thinking)
     self.assertFalse(main._handle_control_action(('view_choice', 'yellow')))
-    self.assertEqual(main.view, 'yellow')
+    self.assertEqual((main.view, main.cheat), ('god', True))
+    main._handle_key(py.K_c)
+    self.assertEqual((main.view, main.cheat), ('yellow', False))
 
   def test_no_thinking_notice_below_delay_threshold(self):
     release, started = threading.Event(), threading.Event()
