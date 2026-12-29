@@ -1,0 +1,2053 @@
+Using cpu device
+已完成 512 / 40,000；剩餘 39,488；預估剩餘時間 00:14:38；本批行動：move=168, lb=175, fw=142, vc=0, 404=9, sb=9, za=9
+各行動平均局面收益變化：move=-0.43, lb=-0.39, fw=-0.22, vc=—, 404=-1.10, sb=-1.20, za=-1.74
+前四次決策使用技能：move=0, lb=14, fw=3, vc=0, 404=4, sb=2, za=4
+本批重複局面：5
+少子決策：354
+---------------------------------
+| rollout/           |          |
+|    ep_len_mean     | 60.6     |
+|    ep_rew_mean     | -5.2     |
+| time/              |          |
+|    fps             | 44       |
+|    iterations      | 1        |
+|    time_elapsed    | 11       |
+|    total_timesteps | 512      |
+---------------------------------
+已完成 1,024 / 40,000；剩餘 38,976；預估剩餘時間 00:13:15；本批行動：move=172, lb=153, fw=159, vc=0, 404=9, sb=10, za=9
+各行動平均局面收益變化：move=-0.31, lb=+0.09, fw=-0.33, vc=—, 404=-2.15, sb=+0.16, za=+0.78
+前四次決策使用技能：move=0, lb=10, fw=6, vc=0, 404=6, sb=8, za=6
+本批重複局面：8
+少子決策：165
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 56.3        |
+|    ep_rew_mean          | -4.31       |
+| time/                   |             |
+|    fps                  | 49          |
+|    iterations           | 2           |
+|    time_elapsed         | 20          |
+|    total_timesteps      | 1024        |
+| train/                  |             |
+|    approx_kl            | 0.013007099 |
+|    clip_fraction        | 0.0641      |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3.15       |
+|    explained_variance   | 0.0554      |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0224     |
+|    n_updates            | 5           |
+|    policy_gradient_loss | -0.0315     |
+|    value_loss           | 0.561       |
+-----------------------------------------
+已完成 1,536 / 40,000；剩餘 38,464；預估剩餘時間 00:12:37；本批行動：move=190, lb=131, fw=171, vc=0, 404=7, sb=6, za=7
+各行動平均局面收益變化：move=+0.01, lb=+0.12, fw=-0.12, vc=—, 404=+0.00, sb=+0.48, za=-2.85
+前四次決策使用技能：move=0, lb=3, fw=6, vc=0, 404=3, za=5
+本批重複局面：5
+少子決策：188
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 59          |
+|    ep_rew_mean          | -4.62       |
+| time/                   |             |
+|    fps                  | 50          |
+|    iterations           | 3           |
+|    time_elapsed         | 30          |
+|    total_timesteps      | 1536        |
+| train/                  |             |
+|    approx_kl            | 0.018593522 |
+|    clip_fraction        | 0.127       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3.18       |
+|    explained_variance   | -0.37       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0824     |
+|    n_updates            | 10          |
+|    policy_gradient_loss | -0.0331     |
+|    value_loss           | 0.208       |
+-----------------------------------------
+已完成 2,048 / 40,000；剩餘 37,952；預估剩餘時間 00:12:11；本批行動：move=191, lb=118, fw=184, vc=0, 404=7, sb=6, za=6
+各行動平均局面收益變化：move=-0.44, lb=-0.01, fw=-0.20, vc=—, 404=-1.85, sb=-0.74, za=+0.25
+前四次決策使用技能：move=0, lb=7, fw=9, vc=0, 404=3, sb=3
+本批重複局面：5
+少子決策：135
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 65.2        |
+|    ep_rew_mean          | -4.7        |
+| time/                   |             |
+|    fps                  | 51          |
+|    iterations           | 4           |
+|    time_elapsed         | 39          |
+|    total_timesteps      | 2048        |
+| train/                  |             |
+|    approx_kl            | 0.015920348 |
+|    clip_fraction        | 0.104       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3.21       |
+|    explained_variance   | -0.149      |
+|    learning_rate        | 0.0003      |
+|    loss                 | 0.0119      |
+|    n_updates            | 15          |
+|    policy_gradient_loss | -0.0267     |
+|    value_loss           | 0.522       |
+-----------------------------------------
+已完成 2,560 / 40,000；剩餘 37,440；預估剩餘時間 00:11:45；本批行動：move=233, lb=95, fw=168, vc=0, 404=5, sb=5, za=6
+各行動平均局面收益變化：move=-0.50, lb=-0.29, fw=-0.57, vc=—, 404=-0.39, sb=-0.35, za=-2.55
+前四次決策使用技能：move=0, lb=3, fw=1, vc=0, 404=2, za=5
+本批重複局面：5
+少子決策：137
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 69.1        |
+|    ep_rew_mean          | -4.88       |
+| time/                   |             |
+|    fps                  | 53          |
+|    iterations           | 5           |
+|    time_elapsed         | 48          |
+|    total_timesteps      | 2560        |
+| train/                  |             |
+|    approx_kl            | 0.027977612 |
+|    clip_fraction        | 0.172       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3.26       |
+|    explained_variance   | 0.193       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0173     |
+|    n_updates            | 20          |
+|    policy_gradient_loss | -0.0333     |
+|    value_loss           | 0.269       |
+-----------------------------------------
+已完成 3,072 / 40,000；剩餘 36,928；預估剩餘時間 00:12:17；本批行動：move=241, lb=99, fw=146, vc=0, 404=9, sb=9, za=8
+各行動平均局面收益變化：move=-0.64, lb=+0.44, fw=-0.43, vc=—, 404=+0.39, sb=+0.76, za=-3.85
+前四次決策使用技能：move=0, lb=7, fw=6, vc=0, 404=3, sb=3, za=4
+本批重複局面：5
+少子決策：237
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 67.4        |
+|    ep_rew_mean          | -4.62       |
+| time/                   |             |
+|    fps                  | 50          |
+|    iterations           | 6           |
+|    time_elapsed         | 61          |
+|    total_timesteps      | 3072        |
+| train/                  |             |
+|    approx_kl            | 0.023180129 |
+|    clip_fraction        | 0.164       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3.41       |
+|    explained_variance   | 0.0295      |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0584     |
+|    n_updates            | 25          |
+|    policy_gradient_loss | -0.0395     |
+|    value_loss           | 0.244       |
+-----------------------------------------
+已完成 3,584 / 40,000；剩餘 36,416；預估剩餘時間 00:11:46；本批行動：move=231, lb=101, fw=162, vc=0, 404=6, sb=6, za=6
+各行動平均局面收益變化：move=+0.35, lb=-0.42, fw=-0.19, vc=—, 404=-0.14, sb=+1.65, za=-3.80
+前四次決策使用技能：move=0, lb=2, fw=4, vc=0, 404=3, sb=3, za=4
+本批重複局面：3
+少子決策：283
+----------------------------------------
+| rollout/                |            |
+|    ep_len_mean          | 67.6       |
+|    ep_rew_mean          | -4.54      |
+| time/                   |            |
+|    fps                  | 51         |
+|    iterations           | 7          |
+|    time_elapsed         | 69         |
+|    total_timesteps      | 3584       |
+| train/                  |            |
+|    approx_kl            | 0.02082416 |
+|    clip_fraction        | 0.204      |
+|    clip_range           | 0.2        |
+|    entropy_loss         | -3.33      |
+|    explained_variance   | 0.122      |
+|    learning_rate        | 0.0003     |
+|    loss                 | -0.046     |
+|    n_updates            | 30         |
+|    policy_gradient_loss | -0.0434    |
+|    value_loss           | 0.364      |
+----------------------------------------
+已完成 4,096 / 40,000；剩餘 35,904；預估剩餘時間 00:12:00；本批行動：move=217, lb=106, fw=162, vc=0, 404=9, sb=9, za=9
+各行動平均局面收益變化：move=-0.10, lb=+0.76, fw=-0.52, vc=—, 404=+0.36, sb=+0.37, za=-3.81
+前四次決策使用技能：move=0, lb=2, fw=11, vc=0, 404=4, za=7
+本批重複局面：6
+少子決策：221
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 67.5        |
+|    ep_rew_mean          | -4.52       |
+| time/                   |             |
+|    fps                  | 49          |
+|    iterations           | 8           |
+|    time_elapsed         | 82          |
+|    total_timesteps      | 4096        |
+| train/                  |             |
+|    approx_kl            | 0.023912337 |
+|    clip_fraction        | 0.177       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3.25       |
+|    explained_variance   | 0.411       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0698     |
+|    n_updates            | 35          |
+|    policy_gradient_loss | -0.0412     |
+|    value_loss           | 0.259       |
+-----------------------------------------
+已完成 4,608 / 40,000；剩餘 35,392；預估剩餘時間 00:12:34；本批行動：move=245, lb=79, fw=159, vc=0, 404=10, sb=9, za=10
+各行動平均局面收益變化：move=-0.29, lb=+0.71, fw=-0.41, vc=—, 404=+0.94, sb=-1.22, za=-1.58
+前四次決策使用技能：move=0, lb=5, fw=8, vc=0, 404=8, za=8
+本批重複局面：6
+少子決策：375
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 65.6        |
+|    ep_rew_mean          | -4.37       |
+| time/                   |             |
+|    fps                  | 46          |
+|    iterations           | 9           |
+|    time_elapsed         | 98          |
+|    total_timesteps      | 4608        |
+| train/                  |             |
+|    approx_kl            | 0.019689644 |
+|    clip_fraction        | 0.159       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3.27       |
+|    explained_variance   | 0.445       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0672     |
+|    n_updates            | 40          |
+|    policy_gradient_loss | -0.0425     |
+|    value_loss           | 0.286       |
+-----------------------------------------
+已完成 5,120 / 40,000；剩餘 34,880；預估剩餘時間 00:12:07；本批行動：move=261, lb=97, fw=135, vc=0, 404=6, sb=7, za=6
+各行動平均局面收益變化：move=+0.29, lb=+0.64, fw=-0.33, vc=—, 404=-0.09, sb=-1.78, za=-3.14
+前四次決策使用技能：move=0, lb=3, fw=2, vc=0, 404=3, sb=2, za=4
+本批重複局面：5
+少子決策：153
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 67.2        |
+|    ep_rew_mean          | -4.33       |
+| time/                   |             |
+|    fps                  | 47          |
+|    iterations           | 10          |
+|    time_elapsed         | 106         |
+|    total_timesteps      | 5120        |
+| train/                  |             |
+|    approx_kl            | 0.021818263 |
+|    clip_fraction        | 0.211       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3.23       |
+|    explained_variance   | 0.424       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0332     |
+|    n_updates            | 45          |
+|    policy_gradient_loss | -0.0451     |
+|    value_loss           | 0.242       |
+-----------------------------------------
+已完成 5,632 / 40,000；剩餘 34,368；預估剩餘時間 00:11:54；本批行動：move=278, lb=80, fw=134, vc=0, 404=7, sb=7, za=6
+各行動平均局面收益變化：move=-0.16, lb=-0.51, fw=+0.04, vc=—, 404=+0.06, sb=+0.20, za=-5.86
+前四次決策使用技能：move=0, lb=3, fw=8, vc=0, 404=5, sb=3, za=2
+本批重複局面：2
+少子決策：259
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 67.8        |
+|    ep_rew_mean          | -4.24       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 11          |
+|    time_elapsed         | 116         |
+|    total_timesteps      | 5632        |
+| train/                  |             |
+|    approx_kl            | 0.020128686 |
+|    clip_fraction        | 0.163       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3.25       |
+|    explained_variance   | 0.478       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0561     |
+|    n_updates            | 50          |
+|    policy_gradient_loss | -0.0355     |
+|    value_loss           | 0.174       |
+-----------------------------------------
+已完成 6,144 / 40,000；剩餘 33,856；預估剩餘時間 00:11:33；本批行動：move=297, lb=83, fw=122, vc=0, 404=3, sb=3, za=4
+各行動平均局面收益變化：move=+0.16, lb=+0.07, fw=+0.15, vc=—, 404=+0.49, sb=+0.31, za=-3.26
+前四次決策使用技能：move=0, lb=2, fw=2, vc=0, 404=2, sb=1, za=3
+本批重複局面：2
+少子決策：288
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 69.2        |
+|    ep_rew_mean          | -4.25       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 12          |
+|    time_elapsed         | 125         |
+|    total_timesteps      | 6144        |
+| train/                  |             |
+|    approx_kl            | 0.021005895 |
+|    clip_fraction        | 0.157       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3.21       |
+|    explained_variance   | 0.597       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0204     |
+|    n_updates            | 55          |
+|    policy_gradient_loss | -0.039      |
+|    value_loss           | 0.29        |
+-----------------------------------------
+已完成 6,656 / 40,000；剩餘 33,344；預估剩餘時間 00:11:34；本批行動：move=265, lb=97, fw=132, vc=0, 404=6, sb=6, za=6
+各行動平均局面收益變化：move=-0.31, lb=+0.28, fw=+0.20, vc=—, 404=-0.57, sb=+0.12, za=-1.14
+前四次決策使用技能：move=0, lb=3, fw=1, vc=0, 404=5, za=3
+本批重複局面：1
+少子決策：224
+----------------------------------------
+| rollout/                |            |
+|    ep_len_mean          | 71.8       |
+|    ep_rew_mean          | -4.32      |
+| time/                   |            |
+|    fps                  | 48         |
+|    iterations           | 13         |
+|    time_elapsed         | 138        |
+|    total_timesteps      | 6656       |
+| train/                  |            |
+|    approx_kl            | 0.02128499 |
+|    clip_fraction        | 0.168      |
+|    clip_range           | 0.2        |
+|    entropy_loss         | -3.15      |
+|    explained_variance   | 0.223      |
+|    learning_rate        | 0.0003     |
+|    loss                 | -0.0461    |
+|    n_updates            | 60         |
+|    policy_gradient_loss | -0.0341    |
+|    value_loss           | 0.183      |
+----------------------------------------
+已完成 7,168 / 40,000；剩餘 32,832；預估剩餘時間 00:11:16；本批行動：move=278, lb=78, fw=131, vc=0, 404=8, sb=8, za=9
+各行動平均局面收益變化：move=+0.08, lb=+0.08, fw=+0.11, vc=—, 404=-1.84, sb=+0.70, za=+1.12
+前四次決策使用技能：move=0, lb=5, fw=4, vc=0, 404=3, za=8
+本批重複局面：7
+少子決策：65
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 69.7        |
+|    ep_rew_mean          | -4.15       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 14          |
+|    time_elapsed         | 147         |
+|    total_timesteps      | 7168        |
+| train/                  |             |
+|    approx_kl            | 0.019854434 |
+|    clip_fraction        | 0.198       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3.24       |
+|    explained_variance   | -0.0129     |
+|    learning_rate        | 0.0003      |
+|    loss                 | 0.0239      |
+|    n_updates            | 65          |
+|    policy_gradient_loss | -0.0404     |
+|    value_loss           | 0.351       |
+-----------------------------------------
+已完成 7,680 / 40,000；剩餘 32,320；預估剩餘時間 00:10:54；本批行動：move=291, lb=85, fw=127, vc=0, 404=3, sb=3, za=3
+各行動平均局面收益變化：move=-0.22, lb=-0.14, fw=-0.64, vc=—, 404=+1.39, sb=+0.30, za=+1.46
+前四次決策使用技能：move=0, lb=1, fw=3, vc=0, 404=2, sb=1, za=1
+本批重複局面：0
+少子決策：226
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 74.3        |
+|    ep_rew_mean          | -4.28       |
+| time/                   |             |
+|    fps                  | 49          |
+|    iterations           | 15          |
+|    time_elapsed         | 155         |
+|    total_timesteps      | 7680        |
+| train/                  |             |
+|    approx_kl            | 0.024434164 |
+|    clip_fraction        | 0.189       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3.19       |
+|    explained_variance   | 0.46        |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0509     |
+|    n_updates            | 70          |
+|    policy_gradient_loss | -0.0453     |
+|    value_loss           | 0.282       |
+-----------------------------------------
+已完成 8,192 / 40,000；剩餘 31,808；預估剩餘時間 00:10:53；本批行動：move=274, lb=78, fw=142, vc=0, 404=6, sb=6, za=6
+各行動平均局面收益變化：move=-0.03, lb=+0.70, fw=+0.22, vc=—, 404=-3.31, sb=+0.52, za=-1.95
+前四次決策使用技能：move=0, lb=3, fw=3, vc=0, 404=3, sb=2, za=3
+本批重複局面：2
+少子決策：196
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 75.5        |
+|    ep_rew_mean          | -4.18       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 16          |
+|    time_elapsed         | 168         |
+|    total_timesteps      | 8192        |
+| train/                  |             |
+|    approx_kl            | 0.020675164 |
+|    clip_fraction        | 0.153       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3.11       |
+|    explained_variance   | 0.072       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0143     |
+|    n_updates            | 75          |
+|    policy_gradient_loss | -0.0334     |
+|    value_loss           | 0.407       |
+-----------------------------------------
+已完成 8,704 / 40,000；剩餘 31,296；預估剩餘時間 00:10:33；本批行動：move=280, lb=85, fw=129, vc=0, 404=6, sb=6, za=6
+各行動平均局面收益變化：move=-0.32, lb=+0.58, fw=-0.30, vc=—, 404=-1.12, sb=-3.38, za=-2.74
+前四次決策使用技能：move=0, lb=3, fw=5, vc=0, 404=4, sb=2, za=5
+本批重複局面：6
+少子決策：358
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 77.3        |
+|    ep_rew_mean          | -4.23       |
+| time/                   |             |
+|    fps                  | 49          |
+|    iterations           | 17          |
+|    time_elapsed         | 176         |
+|    total_timesteps      | 8704        |
+| train/                  |             |
+|    approx_kl            | 0.019971715 |
+|    clip_fraction        | 0.192       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3.15       |
+|    explained_variance   | 0.297       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.049      |
+|    n_updates            | 80          |
+|    policy_gradient_loss | -0.0431     |
+|    value_loss           | 0.232       |
+-----------------------------------------
+已完成 9,216 / 40,000；剩餘 30,784；預估剩餘時間 00:10:25；本批行動：move=297, lb=84, fw=113, vc=0, 404=6, sb=6, za=6
+各行動平均局面收益變化：move=+0.02, lb=+0.19, fw=-1.49, vc=—, 404=+2.03, sb=+0.40, za=-2.70
+前四次決策使用技能：move=0, lb=2, fw=5, vc=0, 404=4, sb=2, za=4
+本批重複局面：5
+少子決策：172
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 78          |
+|    ep_rew_mean          | -4.11       |
+| time/                   |             |
+|    fps                  | 49          |
+|    iterations           | 18          |
+|    time_elapsed         | 186         |
+|    total_timesteps      | 9216        |
+| train/                  |             |
+|    approx_kl            | 0.018874554 |
+|    clip_fraction        | 0.16        |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3.25       |
+|    explained_variance   | 0.176       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0461     |
+|    n_updates            | 85          |
+|    policy_gradient_loss | -0.043      |
+|    value_loss           | 0.324       |
+-----------------------------------------
+已完成 9,728 / 40,000；剩餘 30,272；預估剩餘時間 00:10:19；本批行動：move=316, lb=61, fw=117, vc=0, 404=6, sb=6, za=6
+各行動平均局面收益變化：move=-0.13, lb=+0.15, fw=-0.16, vc=—, 404=-0.19, sb=-0.98, za=-0.67
+前四次決策使用技能：move=0, lb=4, fw=1, vc=0, 404=4, sb=2, za=4
+本批重複局面：3
+少子決策：173
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 80.1        |
+|    ep_rew_mean          | -4.09       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 19          |
+|    time_elapsed         | 198         |
+|    total_timesteps      | 9728        |
+| train/                  |             |
+|    approx_kl            | 0.019626683 |
+|    clip_fraction        | 0.157       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3.08       |
+|    explained_variance   | 0.197       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0854     |
+|    n_updates            | 90          |
+|    policy_gradient_loss | -0.0407     |
+|    value_loss           | 0.149       |
+-----------------------------------------
+已完成 10,240 / 40,000；剩餘 29,760；預估剩餘時間 00:10:16；本批行動：move=298, lb=81, fw=121, vc=0, 404=4, sb=4, za=4
+各行動平均局面收益變化：move=-0.18, lb=+0.22, fw=-0.23, vc=—, 404=-5.18, sb=+0.39, za=+0.13
+前四次決策使用技能：move=0, lb=3, fw=5, vc=0, 404=1, za=4
+本批重複局面：1
+少子決策：252
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 79.7        |
+|    ep_rew_mean          | -4.02       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 20          |
+|    time_elapsed         | 211         |
+|    total_timesteps      | 10240       |
+| train/                  |             |
+|    approx_kl            | 0.016895816 |
+|    clip_fraction        | 0.169       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3.19       |
+|    explained_variance   | 0.317       |
+|    learning_rate        | 0.0003      |
+|    loss                 | 0.0014      |
+|    n_updates            | 95          |
+|    policy_gradient_loss | -0.0324     |
+|    value_loss           | 0.254       |
+-----------------------------------------
+已完成 10,752 / 40,000；剩餘 29,248；預估剩餘時間 00:10:07；本批行動：move=288, lb=71, fw=141, vc=0, 404=4, sb=4, za=4
+各行動平均局面收益變化：move=+0.37, lb=+0.39, fw=-0.34, vc=—, 404=+0.67, sb=-0.41, za=+0.16
+前四次決策使用技能：move=0, lb=3, fw=4, vc=0, 404=1, za=3
+本批重複局面：3
+少子決策：215
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 80.1        |
+|    ep_rew_mean          | -3.97       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 21          |
+|    time_elapsed         | 222         |
+|    total_timesteps      | 10752       |
+| train/                  |             |
+|    approx_kl            | 0.014470207 |
+|    clip_fraction        | 0.0945      |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3.13       |
+|    explained_variance   | 0.154       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0343     |
+|    n_updates            | 100         |
+|    policy_gradient_loss | -0.0321     |
+|    value_loss           | 0.256       |
+-----------------------------------------
+已完成 11,264 / 40,000；剩餘 28,736；預估剩餘時間 00:09:59；本批行動：move=332, lb=60, fw=105, vc=0, 404=5, sb=5, za=5
+各行動平均局面收益變化：move=-0.01, lb=-0.13, fw=-0.11, vc=—, 404=+0.64, sb=-1.31, za=+0.63
+前四次決策使用技能：move=0, lb=3, fw=2, vc=0, 404=2, sb=1, za=3
+本批重複局面：3
+少子決策：131
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 83.7        |
+|    ep_rew_mean          | -3.97       |
+| time/                   |             |
+|    fps                  | 47          |
+|    iterations           | 22          |
+|    time_elapsed         | 234         |
+|    total_timesteps      | 11264       |
+| train/                  |             |
+|    approx_kl            | 0.019974414 |
+|    clip_fraction        | 0.158       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3.21       |
+|    explained_variance   | 0.21        |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0685     |
+|    n_updates            | 105         |
+|    policy_gradient_loss | -0.0356     |
+|    value_loss           | 0.247       |
+-----------------------------------------
+已完成 11,776 / 40,000；剩餘 28,224；預估剩餘時間 00:09:48；本批行動：move=294, lb=72, fw=134, vc=0, 404=4, sb=4, za=4
+各行動平均局面收益變化：move=+0.21, lb=+0.78, fw=+0.45, vc=—, 404=+0.78, sb=+2.20, za=-3.87
+前四次決策使用技能：move=0, lb=0, fw=3, vc=0, 404=2, sb=1, za=2
+本批重複局面：1
+少子決策：227
+---------------------------------------
+| rollout/                |           |
+|    ep_len_mean          | 87.2      |
+|    ep_rew_mean          | -4.07     |
+| time/                   |           |
+|    fps                  | 48        |
+|    iterations           | 23        |
+|    time_elapsed         | 245       |
+|    total_timesteps      | 11776     |
+| train/                  |           |
+|    approx_kl            | 0.0243205 |
+|    clip_fraction        | 0.168     |
+|    clip_range           | 0.2       |
+|    entropy_loss         | -3.14     |
+|    explained_variance   | 0.41      |
+|    learning_rate        | 0.0003    |
+|    loss                 | -0.0985   |
+|    n_updates            | 110       |
+|    policy_gradient_loss | -0.0403   |
+|    value_loss           | 0.103     |
+---------------------------------------
+已完成 12,288 / 40,000；剩餘 27,712；預估剩餘時間 00:09:37；本批行動：move=309, lb=61, fw=124, vc=0, 404=6, sb=6, za=6
+各行動平均局面收益變化：move=-0.27, lb=+0.89, fw=+0.02, vc=—, 404=+0.54, sb=+1.71, za=-0.35
+前四次決策使用技能：move=0, lb=2, fw=7, vc=0, 404=1, sb=1, za=2
+本批重複局面：3
+少子決策：239
+----------------------------------------
+| rollout/                |            |
+|    ep_len_mean          | 88.1       |
+|    ep_rew_mean          | -4.02      |
+| time/                   |            |
+|    fps                  | 48         |
+|    iterations           | 24         |
+|    time_elapsed         | 255        |
+|    total_timesteps      | 12288      |
+| train/                  |            |
+|    approx_kl            | 0.01617219 |
+|    clip_fraction        | 0.109      |
+|    clip_range           | 0.2        |
+|    entropy_loss         | -3.11      |
+|    explained_variance   | 0.162      |
+|    learning_rate        | 0.0003     |
+|    loss                 | 0.0178     |
+|    n_updates            | 115        |
+|    policy_gradient_loss | -0.0273    |
+|    value_loss           | 0.325      |
+----------------------------------------
+已完成 12,800 / 40,000；剩餘 27,200；預估剩餘時間 00:09:21；本批行動：move=303, lb=70, fw=121, vc=0, 404=6, sb=6, za=6
+各行動平均局面收益變化：move=+0.35, lb=+0.82, fw=+0.29, vc=—, 404=-0.94, sb=+1.21, za=+1.53
+前四次決策使用技能：move=0, lb=5, fw=5, vc=0, 404=2, sb=3, za=4
+本批重複局面：4
+少子決策：132
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 88.6        |
+|    ep_rew_mean          | -3.92       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 25          |
+|    time_elapsed         | 263         |
+|    total_timesteps      | 12800       |
+| train/                  |             |
+|    approx_kl            | 0.020791663 |
+|    clip_fraction        | 0.146       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3.09       |
+|    explained_variance   | 0.534       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0986     |
+|    n_updates            | 120         |
+|    policy_gradient_loss | -0.0412     |
+|    value_loss           | 0.132       |
+-----------------------------------------
+已完成 13,312 / 40,000；剩餘 26,688；預估剩餘時間 00:09:08；本批行動：move=310, lb=73, fw=114, vc=0, 404=5, sb=5, za=5
+各行動平均局面收益變化：move=+0.26, lb=-0.51, fw=-0.44, vc=—, 404=+0.53, sb=+0.27, za=-1.23
+前四次決策使用技能：move=0, lb=3, fw=4, vc=0, 404=3, sb=2, za=2
+本批重複局面：2
+少子決策：152
+---------------------------------------
+| rollout/                |           |
+|    ep_len_mean          | 91        |
+|    ep_rew_mean          | -3.87     |
+| time/                   |           |
+|    fps                  | 48        |
+|    iterations           | 26        |
+|    time_elapsed         | 273       |
+|    total_timesteps      | 13312     |
+| train/                  |           |
+|    approx_kl            | 0.0167455 |
+|    clip_fraction        | 0.163     |
+|    clip_range           | 0.2       |
+|    entropy_loss         | -3.22     |
+|    explained_variance   | 0.189     |
+|    learning_rate        | 0.0003    |
+|    loss                 | -0.0035   |
+|    n_updates            | 125       |
+|    policy_gradient_loss | -0.0339   |
+|    value_loss           | 0.353     |
+---------------------------------------
+已完成 13,824 / 40,000；剩餘 26,176；預估剩餘時間 00:08:59；本批行動：move=296, lb=70, fw=133, vc=0, 404=4, sb=4, za=5
+各行動平均局面收益變化：move=-0.22, lb=+0.60, fw=-0.24, vc=—, 404=-0.40, sb=+1.10, za=-2.41
+前四次決策使用技能：move=0, lb=1, fw=2, vc=0, 404=1, sb=1, za=3
+本批重複局面：1
+少子決策：145
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 93.5        |
+|    ep_rew_mean          | -3.92       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 27          |
+|    time_elapsed         | 284         |
+|    total_timesteps      | 13824       |
+| train/                  |             |
+|    approx_kl            | 0.016372664 |
+|    clip_fraction        | 0.137       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3.05       |
+|    explained_variance   | 0.527       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0344     |
+|    n_updates            | 130         |
+|    policy_gradient_loss | -0.0361     |
+|    value_loss           | 0.214       |
+-----------------------------------------
+已完成 14,336 / 40,000；剩餘 25,664；預估剩餘時間 00:08:46；本批行動：move=323, lb=70, fw=104, vc=0, 404=5, sb=5, za=5
+各行動平均局面收益變化：move=-0.65, lb=+0.09, fw=+0.31, vc=—, 404=-0.10, sb=+1.82, za=-0.98
+前四次決策使用技能：move=0, lb=2, fw=3, vc=0, 404=3, sb=1, za=3
+本批重複局面：3
+少子決策：68
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 93.7        |
+|    ep_rew_mean          | -3.87       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 28          |
+|    time_elapsed         | 293         |
+|    total_timesteps      | 14336       |
+| train/                  |             |
+|    approx_kl            | 0.017401759 |
+|    clip_fraction        | 0.122       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3.13       |
+|    explained_variance   | 0.16        |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0124     |
+|    n_updates            | 135         |
+|    policy_gradient_loss | -0.0347     |
+|    value_loss           | 0.262       |
+-----------------------------------------
+已完成 14,848 / 40,000；剩餘 25,152；預估剩餘時間 00:08:41；本批行動：move=333, lb=42, fw=114, vc=0, 404=8, sb=8, za=7
+各行動平均局面收益變化：move=-0.01, lb=+0.97, fw=-0.63, vc=—, 404=-0.69, sb=-1.01, za=-1.06
+前四次決策使用技能：move=0, lb=2, fw=7, vc=0, 404=1, sb=3, za=6
+本批重複局面：1
+少子決策：212
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 94.3        |
+|    ep_rew_mean          | -3.81       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 29          |
+|    time_elapsed         | 307         |
+|    total_timesteps      | 14848       |
+| train/                  |             |
+|    approx_kl            | 0.019622337 |
+|    clip_fraction        | 0.156       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3.23       |
+|    explained_variance   | 0.522       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.121      |
+|    n_updates            | 140         |
+|    policy_gradient_loss | -0.0424     |
+|    value_loss           | 0.0994      |
+-----------------------------------------
+已完成 15,360 / 40,000；剩餘 24,640；預估剩餘時間 00:08:34；本批行動：move=301, lb=63, fw=124, vc=0, 404=8, sb=8, za=8
+各行動平均局面收益變化：move=-0.40, lb=+0.06, fw=+0.15, vc=—, 404=-1.19, sb=+1.03, za=-1.89
+前四次決策使用技能：move=0, lb=3, fw=3, vc=0, 404=4, sb=2, za=7
+本批重複局面：3
+少子決策：182
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 89.2        |
+|    ep_rew_mean          | -3.63       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 30          |
+|    time_elapsed         | 319         |
+|    total_timesteps      | 15360       |
+| train/                  |             |
+|    approx_kl            | 0.018541139 |
+|    clip_fraction        | 0.156       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3.15       |
+|    explained_variance   | 0.47        |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0573     |
+|    n_updates            | 145         |
+|    policy_gradient_loss | -0.0384     |
+|    value_loss           | 0.165       |
+-----------------------------------------
+已完成 15,872 / 40,000；剩餘 24,128；預估剩餘時間 00:08:26；本批行動：move=362, lb=52, fw=81, vc=0, 404=6, sb=5, za=6
+各行動平均局面收益變化：move=+0.53, lb=+0.60, fw=-0.07, vc=—, 404=+0.09, sb=-0.49, za=+2.74
+前四次決策使用技能：move=0, lb=4, fw=4, vc=0, 404=0, sb=2, za=5
+本批重複局面：2
+少子決策：207
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 89.7        |
+|    ep_rew_mean          | -3.5        |
+| time/                   |             |
+|    fps                  | 47          |
+|    iterations           | 31          |
+|    time_elapsed         | 332         |
+|    total_timesteps      | 15872       |
+| train/                  |             |
+|    approx_kl            | 0.023412634 |
+|    clip_fraction        | 0.187       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3.23       |
+|    explained_variance   | 0.0248      |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.101      |
+|    n_updates            | 150         |
+|    policy_gradient_loss | -0.0535     |
+|    value_loss           | 0.153       |
+-----------------------------------------
+已完成 16,384 / 40,000；剩餘 23,616；預估剩餘時間 00:08:16；本批行動：move=345, lb=54, fw=92, vc=0, 404=7, sb=7, za=7
+各行動平均局面收益變化：move=+0.30, lb=-0.48, fw=-0.25, vc=—, 404=+0.26, sb=-0.98, za=+0.31
+前四次決策使用技能：move=0, lb=1, fw=1, vc=0, 404=2, za=5
+本批重複局面：5
+少子決策：173
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 92.9        |
+|    ep_rew_mean          | -3.51       |
+| time/                   |             |
+|    fps                  | 47          |
+|    iterations           | 32          |
+|    time_elapsed         | 344         |
+|    total_timesteps      | 16384       |
+| train/                  |             |
+|    approx_kl            | 0.018497603 |
+|    clip_fraction        | 0.133       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.99       |
+|    explained_variance   | 0.178       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0781     |
+|    n_updates            | 155         |
+|    policy_gradient_loss | -0.0343     |
+|    value_loss           | 0.299       |
+-----------------------------------------
+已完成 16,896 / 40,000；剩餘 23,104；預估剩餘時間 00:08:03；本批行動：move=337, lb=61, fw=99, vc=0, 404=5, sb=5, za=5
+各行動平均局面收益變化：move=+0.09, lb=-0.10, fw=+0.36, vc=—, 404=+1.30, sb=-1.00, za=-3.80
+前四次決策使用技能：move=0, lb=2, fw=3, vc=0, 404=1, sb=1, za=2
+本批重複局面：2
+少子決策：140
+----------------------------------------
+| rollout/                |            |
+|    ep_len_mean          | 89         |
+|    ep_rew_mean          | -3.27      |
+| time/                   |            |
+|    fps                  | 47         |
+|    iterations           | 33         |
+|    time_elapsed         | 352        |
+|    total_timesteps      | 16896      |
+| train/                  |            |
+|    approx_kl            | 0.01965632 |
+|    clip_fraction        | 0.227      |
+|    clip_range           | 0.2        |
+|    entropy_loss         | -3.06      |
+|    explained_variance   | 0.286      |
+|    learning_rate        | 0.0003     |
+|    loss                 | -0.118     |
+|    n_updates            | 160        |
+|    policy_gradient_loss | -0.0478    |
+|    value_loss           | 0.116      |
+----------------------------------------
+已完成 17,408 / 40,000；剩餘 22,592；預估剩餘時間 00:07:51；本批行動：move=361, lb=48, fw=79, vc=0, 404=8, sb=8, za=8
+各行動平均局面收益變化：move=-0.29, lb=-0.63, fw=-0.93, vc=—, 404=-0.80, sb=+0.32, za=-2.08
+前四次決策使用技能：move=0, lb=0, fw=6, vc=0, 404=4, sb=3, za=4
+本批重複局面：3
+少子決策：335
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 88          |
+|    ep_rew_mean          | -3.18       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 34          |
+|    time_elapsed         | 362         |
+|    total_timesteps      | 17408       |
+| train/                  |             |
+|    approx_kl            | 0.015837844 |
+|    clip_fraction        | 0.0984      |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3.01       |
+|    explained_variance   | 0.222       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0603     |
+|    n_updates            | 165         |
+|    policy_gradient_loss | -0.0391     |
+|    value_loss           | 0.179       |
+-----------------------------------------
+已完成 17,920 / 40,000；剩餘 22,080；預估剩餘時間 00:07:43；本批行動：move=345, lb=65, fw=85, vc=0, 404=6, sb=5, za=6
+各行動平均局面收益變化：move=+0.28, lb=-0.04, fw=+0.66, vc=—, 404=+0.03, sb=-1.82, za=-1.66
+前四次決策使用技能：move=0, lb=5, fw=1, vc=0, 404=3, za=4
+本批重複局面：3
+少子決策：248
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 88.8        |
+|    ep_rew_mean          | -3.07       |
+| time/                   |             |
+|    fps                  | 47          |
+|    iterations           | 35          |
+|    time_elapsed         | 375         |
+|    total_timesteps      | 17920       |
+| train/                  |             |
+|    approx_kl            | 0.021912336 |
+|    clip_fraction        | 0.152       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.99       |
+|    explained_variance   | 0.275       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0951     |
+|    n_updates            | 170         |
+|    policy_gradient_loss | -0.0436     |
+|    value_loss           | 0.176       |
+-----------------------------------------
+已完成 18,432 / 40,000；剩餘 21,568；預估剩餘時間 00:07:35；本批行動：move=369, lb=44, fw=75, vc=0, 404=8, sb=8, za=8
+各行動平均局面收益變化：move=-0.01, lb=-0.41, fw=-0.56, vc=—, 404=-1.00, sb=-1.53, za=-2.09
+前四次決策使用技能：move=0, lb=3, fw=3, vc=0, 404=4, za=5
+本批重複局面：3
+少子決策：352
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 86.9        |
+|    ep_rew_mean          | -2.98       |
+| time/                   |             |
+|    fps                  | 47          |
+|    iterations           | 36          |
+|    time_elapsed         | 388         |
+|    total_timesteps      | 18432       |
+| train/                  |             |
+|    approx_kl            | 0.021356035 |
+|    clip_fraction        | 0.145       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.96       |
+|    explained_variance   | 0.356       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0525     |
+|    n_updates            | 175         |
+|    policy_gradient_loss | -0.038      |
+|    value_loss           | 0.159       |
+-----------------------------------------
+已完成 18,944 / 40,000；剩餘 21,056；預估剩餘時間 00:07:24；本批行動：move=350, lb=54, fw=85, vc=0, 404=8, sb=7, za=8
+各行動平均局面收益變化：move=-0.01, lb=-0.50, fw=-0.01, vc=—, 404=-0.64, sb=+0.33, za=-1.23
+前四次決策使用技能：move=0, lb=3, fw=6, vc=0, 404=4, sb=1, za=6
+本批重複局面：3
+少子決策：142
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 83.9        |
+|    ep_rew_mean          | -2.7        |
+| time/                   |             |
+|    fps                  | 47          |
+|    iterations           | 37          |
+|    time_elapsed         | 398         |
+|    total_timesteps      | 18944       |
+| train/                  |             |
+|    approx_kl            | 0.018552134 |
+|    clip_fraction        | 0.174       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.86       |
+|    explained_variance   | 0.0787      |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0635     |
+|    n_updates            | 180         |
+|    policy_gradient_loss | -0.0395     |
+|    value_loss           | 0.182       |
+-----------------------------------------
+已完成 19,456 / 40,000；剩餘 20,544；預估剩餘時間 00:07:15；本批行動：move=383, lb=31, fw=76, vc=0, 404=7, sb=8, za=7
+各行動平均局面收益變化：move=+0.08, lb=-0.63, fw=+0.28, vc=—, 404=+1.21, sb=-0.72, za=+0.93
+前四次決策使用技能：move=0, lb=2, fw=2, vc=0, 404=3, sb=1, za=3
+本批重複局面：4
+少子決策：208
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 77.7        |
+|    ep_rew_mean          | -2.45       |
+| time/                   |             |
+|    fps                  | 47          |
+|    iterations           | 38          |
+|    time_elapsed         | 411         |
+|    total_timesteps      | 19456       |
+| train/                  |             |
+|    approx_kl            | 0.020542623 |
+|    clip_fraction        | 0.168       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3.04       |
+|    explained_variance   | 0.343       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0441     |
+|    n_updates            | 185         |
+|    policy_gradient_loss | -0.0405     |
+|    value_loss           | 0.149       |
+-----------------------------------------
+已完成 19,968 / 40,000；剩餘 20,032；預估剩餘時間 00:07:03；本批行動：move=372, lb=47, fw=69, vc=0, 404=8, sb=7, za=9
+各行動平均局面收益變化：move=-0.22, lb=+1.19, fw=-0.22, vc=—, 404=+0.33, sb=-0.16, za=-3.41
+前四次決策使用技能：move=0, lb=3, fw=2, vc=0, 404=3, sb=2, za=6
+本批重複局面：3
+少子決策：303
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 76.4        |
+|    ep_rew_mean          | -2.41       |
+| time/                   |             |
+|    fps                  | 47          |
+|    iterations           | 39          |
+|    time_elapsed         | 421         |
+|    total_timesteps      | 19968       |
+| train/                  |             |
+|    approx_kl            | 0.017951027 |
+|    clip_fraction        | 0.144       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3          |
+|    explained_variance   | 0.464       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0769     |
+|    n_updates            | 190         |
+|    policy_gradient_loss | -0.0375     |
+|    value_loss           | 0.141       |
+-----------------------------------------
+已完成 20,480 / 40,000；剩餘 19,520；預估剩餘時間 00:06:52；本批行動：move=404, lb=26, fw=62, vc=0, 404=7, sb=6, za=7
+各行動平均局面收益變化：move=+0.57, lb=+1.92, fw=+0.26, vc=—, 404=+0.19, sb=-0.68, za=-0.73
+前四次決策使用技能：move=0, lb=0, fw=2, vc=0, 404=0, sb=2, za=1
+本批重複局面：2
+少子決策：157
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 75.4        |
+|    ep_rew_mean          | -2.21       |
+| time/                   |             |
+|    fps                  | 47          |
+|    iterations           | 40          |
+|    time_elapsed         | 431         |
+|    total_timesteps      | 20480       |
+| train/                  |             |
+|    approx_kl            | 0.017294273 |
+|    clip_fraction        | 0.128       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.86       |
+|    explained_variance   | -0.291      |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.051      |
+|    n_updates            | 195         |
+|    policy_gradient_loss | -0.0363     |
+|    value_loss           | 0.259       |
+-----------------------------------------
+已完成 20,992 / 40,000；剩餘 19,008；預估剩餘時間 00:06:39；本批行動：move=394, lb=28, fw=70, vc=0, 404=7, sb=6, za=7
+各行動平均局面收益變化：move=+0.02, lb=+1.03, fw=-0.30, vc=—, 404=+0.00, sb=+0.63, za=-2.44
+前四次決策使用技能：move=0, lb=1, fw=3, vc=0, 404=5, za=4
+本批重複局面：2
+少子決策：242
+----------------------------------------
+| rollout/                |            |
+|    ep_len_mean          | 72.2       |
+|    ep_rew_mean          | -2.03      |
+| time/                   |            |
+|    fps                  | 47         |
+|    iterations           | 41         |
+|    time_elapsed         | 440        |
+|    total_timesteps      | 20992      |
+| train/                  |            |
+|    approx_kl            | 0.02014443 |
+|    clip_fraction        | 0.176      |
+|    clip_range           | 0.2        |
+|    entropy_loss         | -2.98      |
+|    explained_variance   | -0.117     |
+|    learning_rate        | 0.0003     |
+|    loss                 | -0.08      |
+|    n_updates            | 200        |
+|    policy_gradient_loss | -0.0353    |
+|    value_loss           | 0.192      |
+----------------------------------------
+已完成 21,504 / 40,000；剩餘 18,496；預估剩餘時間 00:06:27；本批行動：move=388, lb=43, fw=63, vc=0, 404=6, sb=6, za=6
+各行動平均局面收益變化：move=+0.19, lb=-0.38, fw=+0.26, vc=—, 404=+1.04, sb=-0.97, za=+0.45
+前四次決策使用技能：move=0, lb=5, fw=2, vc=0, 404=2, sb=2, za=5
+本批重複局面：2
+少子決策：218
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 71.7        |
+|    ep_rew_mean          | -2.02       |
+| time/                   |             |
+|    fps                  | 47          |
+|    iterations           | 42          |
+|    time_elapsed         | 448         |
+|    total_timesteps      | 21504       |
+| train/                  |             |
+|    approx_kl            | 0.020437863 |
+|    clip_fraction        | 0.193       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.89       |
+|    explained_variance   | 0.222       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0456     |
+|    n_updates            | 205         |
+|    policy_gradient_loss | -0.0412     |
+|    value_loss           | 0.144       |
+-----------------------------------------
+已完成 22,016 / 40,000；剩餘 17,984；預估剩餘時間 00:06:13；本批行動：move=371, lb=41, fw=79, vc=0, 404=7, sb=7, za=7
+各行動平均局面收益變化：move=+0.18, lb=-0.52, fw=-1.53, vc=—, 404=-1.45, sb=-1.50, za=-1.18
+前四次決策使用技能：move=0, lb=2, fw=3, vc=0, 404=1, sb=2, za=6
+本批重複局面：3
+少子決策：105
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 72.1        |
+|    ep_rew_mean          | -1.96       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 43          |
+|    time_elapsed         | 456         |
+|    total_timesteps      | 22016       |
+| train/                  |             |
+|    approx_kl            | 0.014650049 |
+|    clip_fraction        | 0.112       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.8        |
+|    explained_variance   | -0.218      |
+|    learning_rate        | 0.0003      |
+|    loss                 | 0.0245      |
+|    n_updates            | 210         |
+|    policy_gradient_loss | -0.0322     |
+|    value_loss           | 0.37        |
+-----------------------------------------
+已完成 22,528 / 40,000；剩餘 17,472；預估剩餘時間 00:06:02；本批行動：move=385, lb=38, fw=71, vc=0, 404=6, sb=6, za=6
+各行動平均局面收益變化：move=-0.59, lb=+0.37, fw=-0.51, vc=—, 404=-1.21, sb=-0.43, za=+0.70
+前四次決策使用技能：move=0, lb=1, fw=4, vc=0, 404=3, sb=1, za=3
+本批重複局面：1
+少子決策：253
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 72.9        |
+|    ep_rew_mean          | -1.92       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 44          |
+|    time_elapsed         | 466         |
+|    total_timesteps      | 22528       |
+| train/                  |             |
+|    approx_kl            | 0.020719308 |
+|    clip_fraction        | 0.115       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3          |
+|    explained_variance   | 0.25        |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0552     |
+|    n_updates            | 215         |
+|    policy_gradient_loss | -0.0355     |
+|    value_loss           | 0.167       |
+-----------------------------------------
+已完成 23,040 / 40,000；剩餘 16,960；預估剩餘時間 00:05:51；本批行動：move=404, lb=34, fw=53, vc=0, 404=7, sb=7, za=7
+各行動平均局面收益變化：move=-0.15, lb=+0.10, fw=-1.01, vc=—, 404=+1.10, sb=-0.49, za=-0.49
+前四次決策使用技能：move=0, lb=2, fw=4, vc=0, 404=4, sb=1, za=5
+本批重複局面：1
+少子決策：163
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 74          |
+|    ep_rew_mean          | -1.84       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 45          |
+|    time_elapsed         | 475         |
+|    total_timesteps      | 23040       |
+| train/                  |             |
+|    approx_kl            | 0.016712876 |
+|    clip_fraction        | 0.149       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.71       |
+|    explained_variance   | 0.414       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.032      |
+|    n_updates            | 220         |
+|    policy_gradient_loss | -0.0371     |
+|    value_loss           | 0.126       |
+-----------------------------------------
+已完成 23,552 / 40,000；剩餘 16,448；預估剩餘時間 00:05:39；本批行動：move=373, lb=36, fw=76, vc=0, 404=10, sb=8, za=9
+各行動平均局面收益變化：move=+0.27, lb=+0.93, fw=-0.13, vc=—, 404=-0.55, sb=-1.05, za=-0.81
+前四次決策使用技能：move=0, lb=1, fw=6, vc=0, 404=4, sb=3, za=6
+本批重複局面：3
+少子決策：226
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 70.8        |
+|    ep_rew_mean          | -1.72       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 46          |
+|    time_elapsed         | 484         |
+|    total_timesteps      | 23552       |
+| train/                  |             |
+|    approx_kl            | 0.020452484 |
+|    clip_fraction        | 0.139       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.71       |
+|    explained_variance   | 0.375       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0473     |
+|    n_updates            | 225         |
+|    policy_gradient_loss | -0.0357     |
+|    value_loss           | 0.138       |
+-----------------------------------------
+已完成 24,064 / 40,000；剩餘 15,936；預估剩餘時間 00:05:28；本批行動：move=386, lb=48, fw=57, vc=0, 404=7, sb=7, za=7
+各行動平均局面收益變化：move=-0.53, lb=+0.36, fw=-1.10, vc=—, 404=-2.33, sb=-1.27, za=+2.53
+前四次決策使用技能：move=0, lb=4, fw=4, vc=0, 404=3, za=5
+本批重複局面：3
+少子決策：220
+---------------------------------------
+| rollout/                |           |
+|    ep_len_mean          | 70        |
+|    ep_rew_mean          | -1.67     |
+| time/                   |           |
+|    fps                  | 48        |
+|    iterations           | 47        |
+|    time_elapsed         | 493       |
+|    total_timesteps      | 24064     |
+| train/                  |           |
+|    approx_kl            | 0.0172665 |
+|    clip_fraction        | 0.117     |
+|    clip_range           | 0.2       |
+|    entropy_loss         | -2.98     |
+|    explained_variance   | 0.366     |
+|    learning_rate        | 0.0003    |
+|    loss                 | -0.0857   |
+|    n_updates            | 230       |
+|    policy_gradient_loss | -0.0388   |
+|    value_loss           | 0.178     |
+---------------------------------------
+已完成 24,576 / 40,000；剩餘 15,424；預估剩餘時間 00:05:19；本批行動：move=392, lb=30, fw=66, vc=0, 404=8, sb=8, za=8
+各行動平均局面收益變化：move=+0.15, lb=+1.81, fw=-0.84, vc=—, 404=-2.34, sb=+0.53, za=-2.27
+前四次決策使用技能：move=0, lb=4, fw=4, vc=0, 404=5, sb=1, za=4
+本批重複局面：4
+少子決策：285
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 69          |
+|    ep_rew_mean          | -1.61       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 48          |
+|    time_elapsed         | 507         |
+|    total_timesteps      | 24576       |
+| train/                  |             |
+|    approx_kl            | 0.020682702 |
+|    clip_fraction        | 0.162       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.84       |
+|    explained_variance   | -0.305      |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0971     |
+|    n_updates            | 235         |
+|    policy_gradient_loss | -0.0409     |
+|    value_loss           | 0.109       |
+-----------------------------------------
+已完成 25,088 / 40,000；剩餘 14,912；預估剩餘時間 00:05:08；本批行動：move=367, lb=35, fw=88, vc=0, 404=7, sb=7, za=8
+各行動平均局面收益變化：move=-0.12, lb=+1.28, fw=+0.66, vc=—, 404=+1.45, sb=+1.19, za=+0.34
+前四次決策使用技能：move=0, lb=0, fw=6, vc=0, 404=3, sb=2, za=7
+本批重複局面：3
+少子決策：183
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 68.9        |
+|    ep_rew_mean          | -1.63       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 49          |
+|    time_elapsed         | 517         |
+|    total_timesteps      | 25088       |
+| train/                  |             |
+|    approx_kl            | 0.015680231 |
+|    clip_fraction        | 0.18        |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.64       |
+|    explained_variance   | 0.219       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0576     |
+|    n_updates            | 240         |
+|    policy_gradient_loss | -0.0345     |
+|    value_loss           | 0.143       |
+-----------------------------------------
+已完成 25,600 / 40,000；剩餘 14,400；預估剩餘時間 00:04:59；本批行動：move=400, lb=26, fw=61, vc=0, 404=9, sb=8, za=8
+各行動平均局面收益變化：move=-0.67, lb=+1.37, fw=-0.70, vc=—, 404=+0.02, sb=-0.88, za=+0.79
+前四次決策使用技能：move=0, lb=3, fw=1, vc=0, 404=1, sb=4, za=5
+本批重複局面：2
+少子決策：246
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 67.8        |
+|    ep_rew_mean          | -1.57       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 50          |
+|    time_elapsed         | 529         |
+|    total_timesteps      | 25600       |
+| train/                  |             |
+|    approx_kl            | 0.019362101 |
+|    clip_fraction        | 0.188       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3.02       |
+|    explained_variance   | 0.0786      |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0968     |
+|    n_updates            | 245         |
+|    policy_gradient_loss | -0.0445     |
+|    value_loss           | 0.138       |
+-----------------------------------------
+已完成 26,112 / 40,000；剩餘 13,888；預估剩餘時間 00:04:46；本批行動：move=375, lb=32, fw=81, vc=0, 404=8, sb=8, za=8
+各行動平均局面收益變化：move=+0.09, lb=+1.08, fw=-0.17, vc=—, 404=-1.29, sb=+1.28, za=+0.58
+前四次決策使用技能：move=0, lb=4, fw=2, vc=0, 404=5, sb=2, za=6
+本批重複局面：1
+少子決策：153
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 67.7        |
+|    ep_rew_mean          | -1.52       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 51          |
+|    time_elapsed         | 537         |
+|    total_timesteps      | 26112       |
+| train/                  |             |
+|    approx_kl            | 0.018441984 |
+|    clip_fraction        | 0.164       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.78       |
+|    explained_variance   | 0.0904      |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0531     |
+|    n_updates            | 250         |
+|    policy_gradient_loss | -0.0385     |
+|    value_loss           | 0.164       |
+-----------------------------------------
+已完成 26,624 / 40,000；剩餘 13,376；預估剩餘時間 00:04:35；本批行動：move=383, lb=52, fw=60, vc=0, 404=6, sb=5, za=6
+各行動平均局面收益變化：move=+0.18, lb=+0.74, fw=-0.57, vc=—, 404=-1.01, sb=-0.61, za=+0.88
+前四次決策使用技能：move=0, lb=3, fw=4, vc=0, 404=3, za=4
+本批重複局面：1
+少子決策：150
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 68.9        |
+|    ep_rew_mean          | -1.52       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 52          |
+|    time_elapsed         | 546         |
+|    total_timesteps      | 26624       |
+| train/                  |             |
+|    approx_kl            | 0.021284793 |
+|    clip_fraction        | 0.178       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.91       |
+|    explained_variance   | 0.313       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0692     |
+|    n_updates            | 255         |
+|    policy_gradient_loss | -0.044      |
+|    value_loss           | 0.141       |
+-----------------------------------------
+已完成 27,136 / 40,000；剩餘 12,864；預估剩餘時間 00:04:25；本批行動：move=386, lb=35, fw=70, vc=0, 404=7, sb=7, za=7
+各行動平均局面收益變化：move=+0.09, lb=+1.03, fw=+0.04, vc=—, 404=-1.15, sb=+1.35, za=+0.83
+前四次決策使用技能：move=0, lb=1, fw=3, vc=0, 404=2, za=6
+本批重複局面：2
+少子決策：266
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 69.9        |
+|    ep_rew_mean          | -1.43       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 53          |
+|    time_elapsed         | 558         |
+|    total_timesteps      | 27136       |
+| train/                  |             |
+|    approx_kl            | 0.020029979 |
+|    clip_fraction        | 0.139       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.86       |
+|    explained_variance   | 0.0602      |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0898     |
+|    n_updates            | 260         |
+|    policy_gradient_loss | -0.0411     |
+|    value_loss           | 0.12        |
+-----------------------------------------
+已完成 27,648 / 40,000；剩餘 12,352；預估剩餘時間 00:04:17；本批行動：move=383, lb=42, fw=65, vc=0, 404=7, sb=7, za=8
+各行動平均局面收益變化：move=-0.06, lb=+0.63, fw=-0.17, vc=—, 404=+0.54, sb=+0.32, za=-0.21
+前四次決策使用技能：move=0, lb=2, fw=3, vc=0, 404=2, sb=2, za=6
+本批重複局面：3
+少子決策：312
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 69.7        |
+|    ep_rew_mean          | -1.56       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 54          |
+|    time_elapsed         | 573         |
+|    total_timesteps      | 27648       |
+| train/                  |             |
+|    approx_kl            | 0.016949015 |
+|    clip_fraction        | 0.113       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.69       |
+|    explained_variance   | 0.35        |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0675     |
+|    n_updates            | 265         |
+|    policy_gradient_loss | -0.0348     |
+|    value_loss           | 0.116       |
+-----------------------------------------
+已完成 28,160 / 40,000；剩餘 11,840；預估剩餘時間 00:04:07；本批行動：move=377, lb=48, fw=65, vc=0, 404=8, sb=8, za=6
+各行動平均局面收益變化：move=-0.11, lb=+0.75, fw=-0.55, vc=—, 404=-0.53, sb=-0.42, za=-1.00
+前四次決策使用技能：move=0, lb=5, fw=3, vc=0, 404=5, sb=4, za=2
+本批重複局面：2
+少子決策：265
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 69.3        |
+|    ep_rew_mean          | -1.54       |
+| time/                   |             |
+|    fps                  | 47          |
+|    iterations           | 55          |
+|    time_elapsed         | 587         |
+|    total_timesteps      | 28160       |
+| train/                  |             |
+|    approx_kl            | 0.016769506 |
+|    clip_fraction        | 0.121       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.74       |
+|    explained_variance   | 0.28        |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0406     |
+|    n_updates            | 270         |
+|    policy_gradient_loss | -0.0384     |
+|    value_loss           | 0.206       |
+-----------------------------------------
+已完成 28,672 / 40,000；剩餘 11,328；預估剩餘時間 00:03:56；本批行動：move=357, lb=49, fw=89, vc=0, 404=6, sb=5, za=6
+各行動平均局面收益變化：move=-0.39, lb=+0.93, fw=-0.92, vc=—, 404=-1.07, sb=+0.21, za=-1.17
+前四次決策使用技能：move=0, lb=3, fw=2, vc=0, 404=2, sb=1, za=4
+本批重複局面：3
+少子決策：167
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 70.5        |
+|    ep_rew_mean          | -1.51       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 56          |
+|    time_elapsed         | 597         |
+|    total_timesteps      | 28672       |
+| train/                  |             |
+|    approx_kl            | 0.016863026 |
+|    clip_fraction        | 0.128       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.83       |
+|    explained_variance   | 0.312       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0616     |
+|    n_updates            | 275         |
+|    policy_gradient_loss | -0.0369     |
+|    value_loss           | 0.137       |
+-----------------------------------------
+已完成 29,184 / 40,000；剩餘 10,816；預估剩餘時間 00:03:48；本批行動：move=369, lb=48, fw=61, vc=0, 404=11, sb=11, za=12
+各行動平均局面收益變化：move=-0.42, lb=+0.78, fw=-0.72, vc=—, 404=+0.58, sb=+0.25, za=-2.81
+前四次決策使用技能：move=0, lb=4, fw=3, vc=0, 404=5, sb=3, za=9
+本批重複局面：3
+少子決策：338
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 65.4        |
+|    ep_rew_mean          | -1.44       |
+| time/                   |             |
+|    fps                  | 47          |
+|    iterations           | 57          |
+|    time_elapsed         | 613         |
+|    total_timesteps      | 29184       |
+| train/                  |             |
+|    approx_kl            | 0.017587736 |
+|    clip_fraction        | 0.153       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.78       |
+|    explained_variance   | 0.345       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0611     |
+|    n_updates            | 280         |
+|    policy_gradient_loss | -0.0414     |
+|    value_loss           | 0.145       |
+-----------------------------------------
+已完成 29,696 / 40,000；剩餘 10,304；預估剩餘時間 00:03:36；本批行動：move=368, lb=38, fw=83, vc=0, 404=8, sb=7, za=8
+各行動平均局面收益變化：move=-0.15, lb=+1.15, fw=-0.37, vc=—, 404=-1.25, sb=-1.29, za=+2.28
+前四次決策使用技能：move=0, lb=3, fw=2, vc=0, 404=3, sb=1, za=7
+本批重複局面：1
+少子決策：276
+----------------------------------------
+| rollout/                |            |
+|    ep_len_mean          | 65.2       |
+|    ep_rew_mean          | -1.43      |
+| time/                   |            |
+|    fps                  | 47         |
+|    iterations           | 58         |
+|    time_elapsed         | 621        |
+|    total_timesteps      | 29696      |
+| train/                  |            |
+|    approx_kl            | 0.02117053 |
+|    clip_fraction        | 0.17       |
+|    clip_range           | 0.2        |
+|    entropy_loss         | -2.65      |
+|    explained_variance   | -0.0773    |
+|    learning_rate        | 0.0003     |
+|    loss                 | -0.0772    |
+|    n_updates            | 285        |
+|    policy_gradient_loss | -0.0392    |
+|    value_loss           | 0.119      |
+----------------------------------------
+已完成 30,208 / 40,000；剩餘 9,792；預估剩餘時間 00:03:25；本批行動：move=371, lb=49, fw=60, vc=0, 404=11, sb=11, za=10
+各行動平均局面收益變化：move=-0.17, lb=+1.37, fw=+0.07, vc=—, 404=-0.38, sb=-1.77, za=-5.16
+前四次決策使用技能：move=0, lb=4, fw=4, vc=0, 404=3, sb=3, za=6
+本批重複局面：1
+少子決策：198
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 65.1        |
+|    ep_rew_mean          | -1.47       |
+| time/                   |             |
+|    fps                  | 47          |
+|    iterations           | 59          |
+|    time_elapsed         | 631         |
+|    total_timesteps      | 30208       |
+| train/                  |             |
+|    approx_kl            | 0.016658593 |
+|    clip_fraction        | 0.129       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.84       |
+|    explained_variance   | 0.228       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0847     |
+|    n_updates            | 290         |
+|    policy_gradient_loss | -0.0401     |
+|    value_loss           | 0.143       |
+-----------------------------------------
+已完成 30,720 / 40,000；剩餘 9,280；預估剩餘時間 00:03:14；本批行動：move=362, lb=53, fw=79, vc=0, 404=6, sb=6, za=6
+各行動平均局面收益變化：move=-0.15, lb=+0.43, fw=-1.19, vc=—, 404=-0.91, sb=+0.70, za=-0.58
+前四次決策使用技能：move=0, lb=4, fw=4, vc=0, 404=4, sb=1, za=2
+本批重複局面：1
+少子決策：277
+----------------------------------------
+| rollout/                |            |
+|    ep_len_mean          | 64.8       |
+|    ep_rew_mean          | -1.48      |
+| time/                   |            |
+|    fps                  | 47         |
+|    iterations           | 60         |
+|    time_elapsed         | 640        |
+|    total_timesteps      | 30720      |
+| train/                  |            |
+|    approx_kl            | 0.02168329 |
+|    clip_fraction        | 0.167      |
+|    clip_range           | 0.2        |
+|    entropy_loss         | -2.93      |
+|    explained_variance   | 0.543      |
+|    learning_rate        | 0.0003     |
+|    loss                 | -0.091     |
+|    n_updates            | 295        |
+|    policy_gradient_loss | -0.044     |
+|    value_loss           | 0.143      |
+----------------------------------------
+已完成 31,232 / 40,000；剩餘 8,768；預估剩餘時間 00:03:03；本批行動：move=371, lb=56, fw=64, vc=0, 404=7, sb=7, za=7
+各行動平均局面收益變化：move=-0.04, lb=-0.34, fw=-0.47, vc=—, 404=-0.15, sb=+0.09, za=-1.37
+前四次決策使用技能：move=0, lb=5, fw=0, vc=0, 404=3, sb=2, za=3
+本批重複局面：1
+少子決策：189
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 65.7        |
+|    ep_rew_mean          | -1.43       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 61          |
+|    time_elapsed         | 649         |
+|    total_timesteps      | 31232       |
+| train/                  |             |
+|    approx_kl            | 0.015872935 |
+|    clip_fraction        | 0.151       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.58       |
+|    explained_variance   | 0.465       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0676     |
+|    n_updates            | 300         |
+|    policy_gradient_loss | -0.0376     |
+|    value_loss           | 0.154       |
+-----------------------------------------
+已完成 31,744 / 40,000；剩餘 8,256；預估剩餘時間 00:02:52；本批行動：move=396, lb=47, fw=47, vc=0, 404=7, sb=7, za=8
+各行動平均局面收益變化：move=-0.02, lb=+0.16, fw=-0.33, vc=—, 404=-0.12, sb=+0.56, za=-5.61
+前四次決策使用技能：move=0, lb=6, fw=3, vc=0, 404=2, sb=2, za=3
+本批重複局面：3
+少子決策：277
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 65.3        |
+|    ep_rew_mean          | -1.4        |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 62          |
+|    time_elapsed         | 659         |
+|    total_timesteps      | 31744       |
+| train/                  |             |
+|    approx_kl            | 0.019956937 |
+|    clip_fraction        | 0.158       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -3          |
+|    explained_variance   | 0.609       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0886     |
+|    n_updates            | 305         |
+|    policy_gradient_loss | -0.0456     |
+|    value_loss           | 0.154       |
+-----------------------------------------
+已完成 32,256 / 40,000；剩餘 7,744；預估剩餘時間 00:02:42；本批行動：move=375, lb=46, fw=64, vc=0, 404=9, sb=9, za=9
+各行動平均局面收益變化：move=-0.33, lb=+1.47, fw=-0.42, vc=—, 404=-0.04, sb=-2.63, za=-3.78
+前四次決策使用技能：move=0, lb=8, fw=2, vc=0, 404=2, sb=3, za=6
+本批重複局面：2
+少子決策：324
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 65.1        |
+|    ep_rew_mean          | -1.41       |
+| time/                   |             |
+|    fps                  | 47          |
+|    iterations           | 63          |
+|    time_elapsed         | 674         |
+|    total_timesteps      | 32256       |
+| train/                  |             |
+|    approx_kl            | 0.018143915 |
+|    clip_fraction        | 0.153       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.78       |
+|    explained_variance   | 0.73        |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0919     |
+|    n_updates            | 310         |
+|    policy_gradient_loss | -0.0435     |
+|    value_loss           | 0.0918      |
+-----------------------------------------
+已完成 32,768 / 40,000；剩餘 7,232；預估剩餘時間 00:02:32；本批行動：move=410, lb=28, fw=51, vc=0, 404=7, sb=8, za=8
+各行動平均局面收益變化：move=-0.25, lb=+0.72, fw=+0.11, vc=—, 404=+1.34, sb=-0.69, za=-1.70
+前四次決策使用技能：move=0, lb=5, fw=4, vc=0, 404=5, sb=3, za=3
+本批重複局面：1
+少子決策：208
+----------------------------------------
+| rollout/                |            |
+|    ep_len_mean          | 65         |
+|    ep_rew_mean          | -1.35      |
+| time/                   |            |
+|    fps                  | 47         |
+|    iterations           | 64         |
+|    time_elapsed         | 684        |
+|    total_timesteps      | 32768      |
+| train/                  |            |
+|    approx_kl            | 0.01942024 |
+|    clip_fraction        | 0.145      |
+|    clip_range           | 0.2        |
+|    entropy_loss         | -2.7       |
+|    explained_variance   | 0.00684    |
+|    learning_rate        | 0.0003     |
+|    loss                 | -0.0758    |
+|    n_updates            | 315        |
+|    policy_gradient_loss | -0.0398    |
+|    value_loss           | 0.152      |
+----------------------------------------
+已完成 33,280 / 40,000；剩餘 6,720；預估剩餘時間 00:02:20；本批行動：move=404, lb=34, fw=49, vc=0, 404=9, sb=8, za=8
+各行動平均局面收益變化：move=-0.16, lb=-0.59, fw=-0.00, vc=—, 404=-0.66, sb=+0.17, za=+1.29
+前四次決策使用技能：move=0, lb=4, fw=2, vc=0, 404=5, sb=3, za=3
+本批重複局面：1
+少子決策：212
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 63.3        |
+|    ep_rew_mean          | -1.35       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 65          |
+|    time_elapsed         | 692         |
+|    total_timesteps      | 33280       |
+| train/                  |             |
+|    approx_kl            | 0.018180953 |
+|    clip_fraction        | 0.22        |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.58       |
+|    explained_variance   | 0.442       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0763     |
+|    n_updates            | 320         |
+|    policy_gradient_loss | -0.0441     |
+|    value_loss           | 0.108       |
+-----------------------------------------
+已完成 33,792 / 40,000；剩餘 6,208；預估剩餘時間 00:02:10；本批行動：move=376, lb=42, fw=62, vc=0, 404=11, sb=10, za=11
+各行動平均局面收益變化：move=-0.07, lb=+0.07, fw=-0.07, vc=—, 404=+1.00, sb=-0.06, za=-1.71
+前四次決策使用技能：move=0, lb=6, fw=8, vc=0, 404=7, sb=1, za=4
+本批重複局面：1
+少子決策：280
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 61.3        |
+|    ep_rew_mean          | -1.2        |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 66          |
+|    time_elapsed         | 703         |
+|    total_timesteps      | 33792       |
+| train/                  |             |
+|    approx_kl            | 0.015022885 |
+|    clip_fraction        | 0.14        |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.58       |
+|    explained_variance   | 0.0891      |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0705     |
+|    n_updates            | 325         |
+|    policy_gradient_loss | -0.0373     |
+|    value_loss           | 0.116       |
+-----------------------------------------
+已完成 34,304 / 40,000；剩餘 5,696；預估剩餘時間 00:01:59；本批行動：move=364, lb=62, fw=69, vc=0, 404=6, sb=5, za=6
+各行動平均局面收益變化：move=+0.03, lb=+0.84, fw=-0.81, vc=—, 404=+0.57, sb=-0.09, za=+0.11
+前四次決策使用技能：move=0, lb=12, fw=3, vc=0, 404=2, sb=2, za=1
+本批重複局面：1
+少子決策：189
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 62.1        |
+|    ep_rew_mean          | -1.26       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 67          |
+|    time_elapsed         | 711         |
+|    total_timesteps      | 34304       |
+| train/                  |             |
+|    approx_kl            | 0.019729018 |
+|    clip_fraction        | 0.135       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.78       |
+|    explained_variance   | 0.495       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0719     |
+|    n_updates            | 330         |
+|    policy_gradient_loss | -0.0391     |
+|    value_loss           | 0.121       |
+-----------------------------------------
+已完成 34,816 / 40,000；剩餘 5,184；預估剩餘時間 00:01:48；本批行動：move=392, lb=51, fw=44, vc=0, 404=8, sb=9, za=8
+各行動平均局面收益變化：move=+0.01, lb=-0.09, fw=-1.13, vc=—, 404=-0.10, sb=+0.11, za=-3.26
+前四次決策使用技能：move=0, lb=5, fw=4, vc=0, 404=4, sb=3, za=3
+本批重複局面：1
+少子決策：223
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 60.9        |
+|    ep_rew_mean          | -1.18       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 68          |
+|    time_elapsed         | 719         |
+|    total_timesteps      | 34816       |
+| train/                  |             |
+|    approx_kl            | 0.014610683 |
+|    clip_fraction        | 0.113       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.63       |
+|    explained_variance   | -0.444      |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0558     |
+|    n_updates            | 335         |
+|    policy_gradient_loss | -0.0363     |
+|    value_loss           | 0.49        |
+-----------------------------------------
+已完成 35,328 / 40,000；剩餘 4,672；預估剩餘時間 00:01:37；本批行動：move=406, lb=41, fw=47, vc=0, 404=6, sb=6, za=6
+各行動平均局面收益變化：move=-0.21, lb=+2.02, fw=+0.20, vc=—, 404=-1.66, sb=-0.07, za=-3.67
+前四次決策使用技能：move=0, lb=3, fw=2, vc=0, 404=4, sb=2, za=3
+本批重複局面：1
+少子決策：333
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 63.1        |
+|    ep_rew_mean          | -1.17       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 69          |
+|    time_elapsed         | 728         |
+|    total_timesteps      | 35328       |
+| train/                  |             |
+|    approx_kl            | 0.015048945 |
+|    clip_fraction        | 0.129       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.62       |
+|    explained_variance   | 0.173       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0589     |
+|    n_updates            | 340         |
+|    policy_gradient_loss | -0.0389     |
+|    value_loss           | 0.188       |
+-----------------------------------------
+已完成 35,840 / 40,000；剩餘 4,160；預估剩餘時間 00:01:27；本批行動：move=373, lb=48, fw=68, vc=0, 404=8, sb=7, za=8
+各行動平均局面收益變化：move=-0.10, lb=-0.32, fw=-0.23, vc=—, 404=+0.51, sb=+0.23, za=-0.54
+前四次決策使用技能：move=0, lb=4, fw=4, vc=0, 404=4, sb=2, za=4
+本批重複局面：2
+少子決策：309
+----------------------------------------
+| rollout/                |            |
+|    ep_len_mean          | 64.3       |
+|    ep_rew_mean          | -1.17      |
+| time/                   |            |
+|    fps                  | 48         |
+|    iterations           | 70         |
+|    time_elapsed         | 742        |
+|    total_timesteps      | 35840      |
+| train/                  |            |
+|    approx_kl            | 0.01885545 |
+|    clip_fraction        | 0.134      |
+|    clip_range           | 0.2        |
+|    entropy_loss         | -2.4       |
+|    explained_variance   | -0.0513    |
+|    learning_rate        | 0.0003     |
+|    loss                 | 0.0334     |
+|    n_updates            | 345        |
+|    policy_gradient_loss | -0.0355    |
+|    value_loss           | 0.269      |
+----------------------------------------
+已完成 36,352 / 40,000；剩餘 3,648；預估剩餘時間 00:01:16；本批行動：move=389, lb=52, fw=47, vc=0, 404=8, sb=8, za=8
+各行動平均局面收益變化：move=-0.23, lb=+0.84, fw=+0.44, vc=—, 404=-0.14, sb=-0.98, za=-0.03
+前四次決策使用技能：move=0, lb=4, fw=3, vc=0, 404=6, sb=3, za=4
+本批重複局面：1
+少子決策：290
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 64.9        |
+|    ep_rew_mean          | -1.17       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 71          |
+|    time_elapsed         | 751         |
+|    total_timesteps      | 36352       |
+| train/                  |             |
+|    approx_kl            | 0.018940281 |
+|    clip_fraction        | 0.151       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.45       |
+|    explained_variance   | -0.0207     |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0838     |
+|    n_updates            | 350         |
+|    policy_gradient_loss | -0.0435     |
+|    value_loss           | 0.0979      |
+-----------------------------------------
+已完成 36,864 / 40,000；剩餘 3,136；預估剩餘時間 00:01:05；本批行動：move=418, lb=37, fw=36, vc=0, 404=7, sb=7, za=7
+各行動平均局面收益變化：move=+0.31, lb=+1.03, fw=-0.07, vc=—, 404=+0.38, sb=+2.72, za=-2.80
+前四次決策使用技能：move=0, lb=8, fw=1, vc=0, 404=3, sb=1, za=3
+本批重複局面：1
+少子決策：282
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 65.5        |
+|    ep_rew_mean          | -1.12       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 72          |
+|    time_elapsed         | 762         |
+|    total_timesteps      | 36864       |
+| train/                  |             |
+|    approx_kl            | 0.018345606 |
+|    clip_fraction        | 0.154       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.48       |
+|    explained_variance   | -0.0428     |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0783     |
+|    n_updates            | 355         |
+|    policy_gradient_loss | -0.0399     |
+|    value_loss           | 0.111       |
+-----------------------------------------
+已完成 37,376 / 40,000；剩餘 2,624；預估剩餘時間 00:00:55；本批行動：move=393, lb=37, fw=59, vc=0, 404=8, sb=8, za=7
+各行動平均局面收益變化：move=-0.09, lb=-0.82, fw=+0.03, vc=—, 404=-1.32, sb=-1.06, za=-3.46
+前四次決策使用技能：move=0, lb=4, fw=5, vc=0, 404=6, sb=1, za=3
+本批重複局面：3
+少子決策：279
+----------------------------------------
+| rollout/                |            |
+|    ep_len_mean          | 65.6       |
+|    ep_rew_mean          | -1.09      |
+| time/                   |            |
+|    fps                  | 48         |
+|    iterations           | 73         |
+|    time_elapsed         | 773        |
+|    total_timesteps      | 37376      |
+| train/                  |            |
+|    approx_kl            | 0.02127908 |
+|    clip_fraction        | 0.141      |
+|    clip_range           | 0.2        |
+|    entropy_loss         | -2.52      |
+|    explained_variance   | 0.499      |
+|    learning_rate        | 0.0003     |
+|    loss                 | -0.064     |
+|    n_updates            | 360        |
+|    policy_gradient_loss | -0.0391    |
+|    value_loss           | 0.096      |
+----------------------------------------
+已完成 37,888 / 40,000；剩餘 2,112；預估剩餘時間 00:00:44；本批行動：move=428, lb=25, fw=37, vc=0, 404=7, sb=7, za=8
+各行動平均局面收益變化：move=+0.18, lb=+2.15, fw=+0.25, vc=—, 404=-0.19, sb=+0.56, za=-2.72
+前四次決策使用技能：move=0, lb=5, fw=2, vc=0, 404=4, sb=2, za=5
+本批重複局面：2
+少子決策：301
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 64.8        |
+|    ep_rew_mean          | -1.05       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 74          |
+|    time_elapsed         | 786         |
+|    total_timesteps      | 37888       |
+| train/                  |             |
+|    approx_kl            | 0.016500644 |
+|    clip_fraction        | 0.118       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.45       |
+|    explained_variance   | -0.00494    |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0694     |
+|    n_updates            | 365         |
+|    policy_gradient_loss | -0.0381     |
+|    value_loss           | 0.106       |
+-----------------------------------------
+已完成 38,400 / 40,000；剩餘 1,600；預估剩餘時間 00:00:34；本批行動：move=386, lb=48, fw=54, vc=0, 404=8, sb=8, za=8
+各行動平均局面收益變化：move=-0.19, lb=-0.29, fw=-0.28, vc=—, 404=+0.23, sb=+0.42, za=-0.92
+前四次決策使用技能：move=0, lb=6, fw=4, vc=0, 404=0, sb=5, za=5
+本批重複局面：3
+少子決策：256
+----------------------------------------
+| rollout/                |            |
+|    ep_len_mean          | 64.8       |
+|    ep_rew_mean          | -1.03      |
+| time/                   |            |
+|    fps                  | 48         |
+|    iterations           | 75         |
+|    time_elapsed         | 798        |
+|    total_timesteps      | 38400      |
+| train/                  |            |
+|    approx_kl            | 0.02007723 |
+|    clip_fraction        | 0.154      |
+|    clip_range           | 0.2        |
+|    entropy_loss         | -2.38      |
+|    explained_variance   | 0.204      |
+|    learning_rate        | 0.0003     |
+|    loss                 | -0.0805    |
+|    n_updates            | 370        |
+|    policy_gradient_loss | -0.0384    |
+|    value_loss           | 0.0704     |
+----------------------------------------
+已完成 38,912 / 40,000；剩餘 1,088；預估剩餘時間 00:00:23；本批行動：move=379, lb=46, fw=63, vc=0, 404=8, sb=8, za=8
+各行動平均局面收益變化：move=-0.21, lb=-0.79, fw=-0.09, vc=—, 404=-0.05, sb=-1.11, za=-0.66
+前四次決策使用技能：move=0, lb=3, fw=6, vc=0, 404=2, sb=1, za=6
+本批重複局面：0
+少子決策：255
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 65.8        |
+|    ep_rew_mean          | -1.06       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 76          |
+|    time_elapsed         | 806         |
+|    total_timesteps      | 38912       |
+| train/                  |             |
+|    approx_kl            | 0.020104893 |
+|    clip_fraction        | 0.144       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.52       |
+|    explained_variance   | 0.345       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0465     |
+|    n_updates            | 375         |
+|    policy_gradient_loss | -0.0387     |
+|    value_loss           | 0.158       |
+-----------------------------------------
+已完成 39,424 / 40,000；剩餘 576；預估剩餘時間 00:00:12；本批行動：move=375, lb=45, fw=62, vc=0, 404=10, sb=10, za=10
+各行動平均局面收益變化：move=-0.13, lb=+1.90, fw=-0.89, vc=—, 404=-2.71, sb=-0.36, za=-2.10
+前四次決策使用技能：move=0, lb=10, fw=6, vc=0, 404=5, sb=5, za=4
+本批重複局面：2
+少子決策：233
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 64.6        |
+|    ep_rew_mean          | -1.09       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 77          |
+|    time_elapsed         | 816         |
+|    total_timesteps      | 39424       |
+| train/                  |             |
+|    approx_kl            | 0.023761347 |
+|    clip_fraction        | 0.161       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.51       |
+|    explained_variance   | 0.244       |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0866     |
+|    n_updates            | 380         |
+|    policy_gradient_loss | -0.0456     |
+|    value_loss           | 0.13        |
+-----------------------------------------
+已完成 39,936 / 40,000；剩餘 64；預估剩餘時間 00:00:02；本批行動：move=368, lb=63, fw=61, vc=0, 404=6, sb=7, za=7
+各行動平均局面收益變化：move=-0.05, lb=+0.84, fw=-0.72, vc=—, 404=+0.34, sb=+0.03, za=-0.01
+前四次決策使用技能：move=0, lb=5, fw=3, vc=0, 404=3, sb=4, za=5
+本批重複局面：3
+少子決策：223
+----------------------------------------
+| rollout/                |            |
+|    ep_len_mean          | 65.3       |
+|    ep_rew_mean          | -1.09      |
+| time/                   |            |
+|    fps                  | 48         |
+|    iterations           | 78         |
+|    time_elapsed         | 825        |
+|    total_timesteps      | 39936      |
+| train/                  |            |
+|    approx_kl            | 0.01683303 |
+|    clip_fraction        | 0.139      |
+|    clip_range           | 0.2        |
+|    entropy_loss         | -2.55      |
+|    explained_variance   | 0.436      |
+|    learning_rate        | 0.0003     |
+|    loss                 | -0.0748    |
+|    n_updates            | 385        |
+|    policy_gradient_loss | -0.0381    |
+|    value_loss           | 0.165      |
+----------------------------------------
+已完成 40,448 / 40,000；剩餘 0；預估剩餘時間 00:00:00；本批行動：move=358, lb=42, fw=84, vc=0, 404=10, sb=9, za=9
+各行動平均局面收益變化：move=-0.41, lb=+0.27, fw=-0.42, vc=—, 404=+0.26, sb=-0.19, za=-1.16
+前四次決策使用技能：move=0, lb=4, fw=8, vc=0, 404=4, sb=1, za=6
+本批重複局面：3
+少子決策：261
+-----------------------------------------
+| rollout/                |             |
+|    ep_len_mean          | 66.6        |
+|    ep_rew_mean          | -1.18       |
+| time/                   |             |
+|    fps                  | 48          |
+|    iterations           | 79          |
+|    time_elapsed         | 836         |
+|    total_timesteps      | 40448       |
+| train/                  |             |
+|    approx_kl            | 0.014208147 |
+|    clip_fraction        | 0.124       |
+|    clip_range           | 0.2         |
+|    entropy_loss         | -2.32       |
+|    explained_variance   | 0.41        |
+|    learning_rate        | 0.0003      |
+|    loss                 | -0.0933     |
+|    n_updates            | 390         |
+|    policy_gradient_loss | -0.0365     |
+|    value_loss           | 0.188       |
+-----------------------------------------
+
+訓練完成。
+已儲存模型：ai/models/m5.zip
+已完成 timestep：40,448
+訓練時間：836.4 秒
+
+對戰 recursion-self-play 評估：{'win': 6, 'loss': 23, 'draw': 11, 'truncated': 0, 'first_action_counts': {'move': 26, 'lb': 14}, 'action_counts': {'move': 1833, 'za': 40, 'lb': 100, '404': 40, 'sb': 34, 'fw': 128}}
+平均每局 agent 決策數：54.4
+勝率：15.0%
