@@ -60,7 +60,7 @@ RIGHT_TURN_POLYGON = _rounded_polygon(((288, 4), (610, 4), (610, 64), (336, 64))
 def _draw_score_name(surface, name, x, center_y, max_width):
   """Center visible name glyphs vertically inside the score bar."""
   text = str(name)
-  for size in range(45, 19, -1):
+  for size in range(45, 9, -1):
     font = score_name_font(size)
     if font.size(text)[0] <= max_width:
       break
@@ -245,9 +245,9 @@ class RenderGame(Game):
     _draw_score_name(surface, left.name or left.color,
                      14 if side == 'blue' else 20,
                      SCORE_NAME_CENTER_Y,
-                     170 if side == 'blue' else 164)
+                     166 if side == 'blue' else 162)
     _draw_score_name(surface, right.name or right.color,
-                     450, SCORE_NAME_CENTER_Y, 154)
+                     450, SCORE_NAME_CENTER_Y, 152)
     font = (name_font(21) if self.language != 'en' else
             py.font.SysFont(os.path.join('assets/font/SoukouMincho.ttf'),
                             34, True, False))

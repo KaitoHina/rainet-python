@@ -44,7 +44,7 @@ class PreferenceTests(unittest.TestCase):
       path.write_text('{broken', encoding='utf-8')
       self.assertEqual(load_profile(path), UserProfile(name=''))
       path.write_text(json.dumps({'name': 'TooLongName123'}), encoding='utf-8')
-      self.assertEqual(load_profile(path), UserProfile(name='TooLong'))
+      self.assertEqual(load_profile(path), UserProfile(name='TooLongNam'))
       path.write_text(json.dumps({'name': 123}), encoding='utf-8')
       self.assertEqual(load_profile(path), UserProfile(name=''))
 

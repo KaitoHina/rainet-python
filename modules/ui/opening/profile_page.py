@@ -47,11 +47,9 @@ class ProfilePage:
       return
     value = '' if self.selected_all else self.draft_name
     self.selected_all = False
-    font = name_font(26)
     for char in text:
       candidate = value + char
-      if (char.isprintable() and len(candidate) <= MAX_PROFILE_NAME_LENGTH and
-          font.size(candidate)[0] <= 142):
+      if char.isprintable() and len(candidate) <= MAX_PROFILE_NAME_LENGTH:
         value = candidate
     if value != self.draft_name:
       self.draft_name = value
@@ -124,9 +122,15 @@ class ProfilePage:
                  border_radius=10)
     shown = self.draft_name or tr(language, 'Enter your name')
     cursor = '|' if self.focused else ''
+    display_text = ((self.draft_name + cursor)
+                    if self.draft_name or self.focused else shown)
     field_font = name_font(26)
+    for size in range(26, 13, -1):
+      field_font = name_font(size)
+      if field_font.size(display_text)[0] <= PROFILE_NAME_RECT.width - 20:
+        break
     field_img = field_font.render(
-      (self.draft_name + cursor) if self.draft_name or self.focused else shown,
+      display_text,
       True, TEXT if (self.draft_name or self.focused) else MUTED,
     )
     surface.blit(field_img, field_img.get_rect(center=PROFILE_NAME_RECT.center))
@@ -139,7 +143,7 @@ class ProfilePage:
 
     hint_font = name_font(18) if language != 'en' else py.font.Font(None, 22)
     hint = hint_font.render(
-      tr(language, 'Default name used in new matches (max 7 chars)'),
+      tr(language, 'Default name used in new matches (max 10 chars)'),
       True, MUTED,
     )
     surface.blit(hint, hint.get_rect(center=(375, 502)))

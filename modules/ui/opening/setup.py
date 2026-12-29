@@ -29,7 +29,7 @@ LINK = (99, 208, 236)
 VIRUS = (255, 169, 112)
 SKILL_ICON_SIZE = (48, 48)
 DEPTH_CHOICES = tuple(range(1, 9))
-MAX_NAME_LENGTH = 7
+MAX_NAME_LENGTH = 10
 
 
 def slot_rects(color):
@@ -146,11 +146,9 @@ class OpeningSelection:
       return
     value = '' if self.name_selected else self.name
     self.name_selected = False
-    font = name_font(26)
     for char in text:
       candidate = value + char
-      if (char.isprintable() and len(candidate) <= MAX_NAME_LENGTH and
-          font.size(candidate)[0] <= name_rect('yellow').width - 18):
+      if char.isprintable() and len(candidate) <= MAX_NAME_LENGTH:
         value = candidate
     self.name = value
 
@@ -290,8 +288,14 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
   py.draw.rect(screen, LINK if selection.name_focused else MUTED,
                field, 2, border_radius=10)
   shown_name = selection.name or tr(language, 'Name')
-  _label(screen, shown_name + ('|' if selection.name_focused else ''),
-         field.center, 26, TEXT if selection.name else MUTED, name_font(26))
+  display_name = shown_name + ('|' if selection.name_focused else '')
+  field_font = name_font(26)
+  for size in range(26, 11, -1):
+    field_font = name_font(size)
+    if field_font.size(display_name)[0] <= field.width - 14:
+      break
+  _label(screen, display_name,
+         field.center, 26, TEXT if selection.name else MUTED, field_font)
   if random_side:
     side_field = match_control_rects(player.color)[2]
     _label(screen, tr(language, 'Color'),

@@ -211,18 +211,25 @@ class MenuTests(unittest.TestCase):
     py.init()
     state = OpeningSelection('classic', initial_name='Yellow')
     state.focus_name(True)
-    state.type_name('Longplayer')
-    self.assertEqual(state.name, 'Longpla')
+    state.type_name('VeryLongPlayerName')
+    self.assertEqual(state.name, 'VeryLongPl')
     state.backspace_name()
     state.type_name('y')
-    self.assertEqual(state.name, 'Longply')
+    self.assertEqual(state.name, 'VeryLongPy')
     state.focus_name(False)
     state.type_name('x')
-    self.assertEqual(state.name, 'Longply')
+    self.assertEqual(state.name, 'VeryLongPy')
     state.focus_name(True)
-    state.type_name('鳳凰院凶真')
-    self.assertEqual(state.name, '鳳凰院凶真')
+    state.type_name('鳳凰院凶真超級嗨客一二')
+    self.assertEqual(state.name, '鳳凰院凶真超級嗨客一')
     state.focus_name(False)
+
+    # Even a 10-character CJK name shrinks cleanly to stay clear of score info.
+    surface = py.Surface((750, 890))
+    left_rect = _draw_score_name(surface, state.name, 20, 851, 162)
+    right_rect = _draw_score_name(surface, state.name, 450, 851, 152)
+    self.assertLessEqual(left_rect.right, 184)
+    self.assertLessEqual(right_rect.right, 604)
 
   def test_menu_passes_names_to_game_and_remembers_yellow_after_q(self):
     seen = []
