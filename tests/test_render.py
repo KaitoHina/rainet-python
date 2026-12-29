@@ -130,3 +130,43 @@ class RenderTests(unittest.TestCase):
       game.drawSkills(surface, game.Yellow, game.Blue)
     fake_images['yellow_vc'].set_alpha.assert_called_with(100)
     self.assertEqual(pygame_stub.draw.line.call_count, 2)
+
+  def test_bottom_bar_pulses_red_border_for_active_turn_and_stops_on_game_over(self):
+    with patch.dict(sys.modules, {'pygame': types.ModuleType('pygame')}):
+      render = importlib.import_module('modules.ui.render')
+    RenderGame = render.RenderGame
+
+    game = RenderGame(Player('classic', 'Yellow', 'yellow', 'vvvvllll'),
+                      Player('classic', 'Blue', 'blue', 'vvvvllll'),
+                      view='yellow')
+    pygame_stub = MagicMock()
+    pygame_stub.time.get_ticks.return_value = 450  # peak of 1800ms sine wave
+    surface = MagicMock()
+    with patch.object(render, 'py', pygame_stub), \
+         patch.object(render, '_draw_score_name'):
+      game.drawGameInfo(surface, game.Yellow, game.Blue)
+      self.assertEqual(pygame_stub.draw.polygon.call_args.args[1],
+                       (235, 45, 55, 235))
+      self.assertEqual(pygame_stub.draw.polygon.call_args.args[2],
+                       render.LEFT_TURN_POLYGON)
+
+      # Switching to Blue's turn moves the border to the right half; trough dims alpha.
+      game.next_player()
+      pygame_stub.time.get_ticks.return_value = 1350
+      game.drawGameInfo(surface, game.Yellow, game.Blue)
+      self.assertEqual(pygame_stub.draw.polygon.call_args.args[1],
+                       (235, 45, 55, 70))
+      self.assertEqual(pygame_stub.draw.polygon.call_args.args[2],
+                       render.RIGHT_TURN_POLYGON)
+
+      # Blue view puts Blue on the left, so Blue's turn highlights the left half.
+      game.view = 'blue'
+      game.drawGameInfo(surface, game.Yellow, game.Blue)
+      self.assertEqual(pygame_stub.draw.polygon.call_args.args[2],
+                       render.LEFT_TURN_POLYGON)
+
+      # Game over stops drawing the pulsing turn border.
+      pygame_stub.draw.polygon.reset_mock()
+      game.gameOver = True
+      game.drawGameInfo(surface, game.Yellow, game.Blue)
+      pygame_stub.draw.polygon.assert_not_called()

@@ -20,6 +20,11 @@ from .viewport import LETTERBOX_COLOR, present
 
 SCORE_NAME_CENTER_Y = 852
 REUSABLE_SKILLS = ('lb', 'fw')
+BOTTOM_BAR_Y = 817
+BOTTOM_BAR_SIZE = (615, 70)
+LEFT_TURN_POLYGON = ((4, 4), (281, 4), (329, 64), (4, 64))
+RIGHT_TURN_POLYGON = ((288, 4), (610, 4), (610, 64), (336, 64))
+TURN_PULSE_PERIOD_MS = 1800.0
 
 
 def _draw_score_name(surface, name, x, center_y, max_width):
@@ -221,6 +226,19 @@ class RenderGame(Game):
         image = font.render(f'{shown_label}: {count}',
                             True, py.Color('black'))
         surface.blit(image, (x, y))
+    if not self.gameOver:
+      self._draw_turn_border(surface, self.player is left)
+
+  @staticmethod
+  def _draw_turn_border(surface, active_left: bool):
+    """Draw a slow pulsing red border around the active player's score bar."""
+    phase = 0.5 + 0.5 * math.sin(
+      py.time.get_ticks() / TURN_PULSE_PERIOD_MS * 2 * math.pi)
+    alpha = int(70 + 165 * phase)
+    overlay = py.Surface(BOTTOM_BAR_SIZE, py.SRCALPHA)
+    polygon = LEFT_TURN_POLYGON if active_left else RIGHT_TURN_POLYGON
+    py.draw.polygon(overlay, (235, 45, 55, alpha), polygon, 4)
+    surface.blit(overlay, (0, BOTTOM_BAR_Y))
 
   def drawPiece(self, surface, row, col, piece, drawStatus=False):
     if is_cheat_view(self.view) or piece.checked or piece.color == perspective_color(self.view):
