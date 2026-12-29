@@ -156,7 +156,7 @@ class Board:
         piece.rv_unlocked = True
       piece.sb = False
       piece.sb_captured = False
-      if 'lb' in player.skills:
+      if record.moved_piece_lb and 'lb' in player.skills:
         player.skills['lb'].used = False
     elif not enters_server and record.captured_piece is not None and piece.sb:
       piece.checked = True
