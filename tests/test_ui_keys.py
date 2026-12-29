@@ -206,6 +206,8 @@ class KeyboardTests(unittest.TestCase):
       controls.click((VIEW_CHOICES_RECT.centerx,
                       VIEW_CHOICES_RECT.top + OPTION_ROW_HEIGHT * 2 + 21)),
       'consumed')
+    self.assertFalse(controls.options_open)
+    self.assertFalse(controls.view_menu_open)
 
     controls.options_open = True
     controls.view_menu_open = True

@@ -107,15 +107,14 @@ class BattleControls:
           if row < len(SKILL_SCOPE_CHOICES):
             return ('skill_scope', SKILL_SCOPE_CHOICES[row][0])
           return 'consumed'
-      if self.view_menu_open and VIEW_CHOICES_RECT.collidepoint(point):
+      if self.view_menu_open:
         panel = self._view_choices_rect(self.cheat)
-        choices = self._view_choices(self.cheat)
-        if not panel.collidepoint(point):
+        if panel.collidepoint(point):
+          choices = self._view_choices(self.cheat)
+          row = (point[1] - panel.top) // OPTION_ROW_HEIGHT
+          if row < len(choices):
+            return ('view_choice', choices[row][0])
           return 'consumed'
-        row = (point[1] - panel.top) // OPTION_ROW_HEIGHT
-        if row < len(choices):
-          return ('view_choice', choices[row][0])
-        return 'consumed'
       if self.cheat_menu_open and CHEAT_CHOICES_RECT.collidepoint(point):
         row = (point[1] - CHEAT_CHOICES_RECT.top) // OPTION_ROW_HEIGHT
         if row < len(CHEAT_CHOICES):
