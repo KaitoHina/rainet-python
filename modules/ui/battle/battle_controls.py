@@ -14,8 +14,8 @@ ACCENT = (244, 193, 72)
 OPTIONS_BUTTON_RECT = py.Rect(646, 8, 98, 48)
 SKILLS_BUTTON_RECT = py.Rect(632, 836, 112, 44)
 OPTION_ROW_HEIGHT = 42
-OPTION_ACTIONS = ('menu', 'view', 'cheat', 'undo', 'restart', 'give_up',
-                  'model_config')
+OPTION_ACTIONS = ('menu', 'view', 'cheat', 'undo', 'redo', 'restart',
+                  'give_up', 'model_config')
 OPTIONS_PANEL_RECT = py.Rect(486, 70, 258,
                              len(OPTION_ACTIONS) * OPTION_ROW_HEIGHT + 10)
 MODEL_PANEL_RECT = py.Rect(214, 70, 260, 178)
@@ -219,6 +219,7 @@ class BattleControls:
               f'{tr(language, "View")}: {tr(language, view_label)}',
               f'{tr(language, "Cheat")}: {tr(language, "on" if cheat else "off")}',
               tr(language, 'Undo last action'),
+              tr(language, 'Redo last action'),
               tr(language, 'Restart game'), tr(language, 'Give up'),
               tr(language, 'Model config'))
     for row in range(1, len(labels)):

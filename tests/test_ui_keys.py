@@ -67,6 +67,11 @@ class KeyboardTests(unittest.TestCase):
     self.main._handle_key(py.K_z)
     self.assertEqual(game.turn, 1)
     self.assertIsNotNone(game.board.squares[8][0].piece)
+    self.main._handle_key(py.K_x)
+    self.assertEqual(game.turn, 2)
+    self.assertIsNotNone(game.board.squares[7][0].piece)
+    self.main._handle_key(py.K_z)
+    self.assertEqual(game.turn, 1)
 
     self.assertTrue(game.apply_move(Move((8, 0), (7, 0))))
     with patch('modules.ui.main.os.system') as system:
@@ -193,13 +198,15 @@ class KeyboardTests(unittest.TestCase):
     choose(3)
     self.assertEqual(game.turn, 1)
     self.assertIsNotNone(game.board.squares[8][0].piece)
-    self.assertTrue(game.apply_move(Move((8, 0), (7, 0))))
+    choose(4)  # redo right below undo
+    self.assertEqual(game.turn, 2)
+    self.assertIsNotNone(game.board.squares[7][0].piece)
     with patch('modules.ui.main.os.system'):
-      self.assertTrue(choose(4))
+      self.assertTrue(choose(5))
     self.assertEqual(game.turn, 1)
     self.assertIsNotNone(game.board.squares[8][0].piece)
     self.assertFalse(game.gameOver)
-    choose(5)
+    choose(6)
     self.assertTrue(game.gameOver)
     self.assertIn('gave up', game.message)
     self.assertTrue(game.controls.skills_expanded)
@@ -243,7 +250,7 @@ class KeyboardTests(unittest.TestCase):
                                        button=1, pos=point))
     press(OPTIONS_BUTTON_RECT.center)
     press((OPTIONS_PANEL_RECT.centerx,
-           OPTIONS_PANEL_RECT.top + OPTION_ROW_HEIGHT * 6 + 21))
+           OPTIONS_PANEL_RECT.top + OPTION_ROW_HEIGHT * 7 + 21))
     self.assertTrue(game.controls.model_config_open)
     # Clicking the center label leaves depth unchanged; + increases and - decreases.
     press((MODEL_PANEL_RECT.centerx,
@@ -286,7 +293,7 @@ class KeyboardTests(unittest.TestCase):
     press(OPTIONS_BUTTON_RECT.center)  # close the persistent panel
     press(OPTIONS_BUTTON_RECT.center)  # reopen it for the next selection
     press((OPTIONS_PANEL_RECT.centerx,
-           OPTIONS_PANEL_RECT.top + OPTION_ROW_HEIGHT * 6 + 21))
+           OPTIONS_PANEL_RECT.top + OPTION_ROW_HEIGHT * 7 + 21))
     press((MODEL_PANEL_RECT.centerx, MODEL_PANEL_RECT.top + 21))
     press((MODEL_CHOICES_RECT.centerx,
            MODEL_CHOICES_RECT.top + OPTION_ROW_HEIGHT + 21))
@@ -296,6 +303,8 @@ class KeyboardTests(unittest.TestCase):
     old_environment.close.assert_called_once_with()
     main._handle_key(py.K_z)
     self.assertEqual(game.turn, 1)
+    main._handle_key(py.K_x)
+    self.assertEqual(game.turn, 2)
 
   def test_switching_pve_perspective_moves_ai_policy_to_the_other_side(self):
     main = Main(Recursion('classic', 'AI', 'yellow', 'vvvvllll', depth=1),

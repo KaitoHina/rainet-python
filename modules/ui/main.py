@@ -42,6 +42,7 @@ class Main:
     self._pre_result_display = None
     self._root_match_id = None
     self._branch_from_turn = None
+    self._undo_batches = []
     if setup:
       if not self._choose_openings(yellow, blue, auto_ai_skills):
         self._return_to_menu = True
@@ -170,6 +171,8 @@ class Main:
       return self._handle_key(py.K_c)
     if action == 'undo':
       return self._handle_key(py.K_z)
+    if action == 'redo':
+      return self._handle_key(py.K_x)
     if action == 'restart':
       return self._handle_key(py.K_r)
     if action == 'give_up' and not self.game.gameOver:
@@ -359,9 +362,13 @@ class Main:
     if key == py.K_z:
       was_finished = game.gameOver
       original_turn = game.turn
+      if not game.can_redo:
+        self._undo_batches.clear()
       for _ in range(2 if not self._match_pvp else 1):
         game.undo()
-      if game.turn != original_turn:
+      undone = original_turn - game.turn
+      if undone > 0:
+        self._undo_batches.append(undone)
         game.gameOver = False
         if was_finished and self._pre_result_display is not None:
           self.cheat, self.view, game.controls.skills_expanded, self._control_color = (
@@ -372,16 +379,18 @@ class Main:
             self._branch_from_turn = game.turn
         elif self._root_match_id is not None and self._branch_from_turn is not None:
           self._branch_from_turn = min(self._branch_from_turn, game.turn)
-      game.animate = False
-      game.move = None
-      game.moveMade = False
-      game.skillUsed = False
-      game.useSkill = False
-      game.whichSkill = None
-      game.displayOption = False
-      if game.clicker.selected_piece:
-        game.clicker.unselectPiece()
-      game.clicker.clearPlayerClicks()
+      self._reset_transient_action_state()
+      return False
+    if key == py.K_x:
+      if not game.can_redo:
+        self._undo_batches.clear()
+        return False
+      steps = (self._undo_batches.pop() if self._undo_batches
+               else (2 if not self._match_pvp else 1))
+      for _ in range(steps):
+        if not game.redo():
+          break
+      self._reset_transient_action_state()
       return False
     if key == py.K_r:
       control_state = {
@@ -396,6 +405,7 @@ class Main:
       game.reset(game.Yellow, game.Blue)
       self._root_match_id = None
       self._branch_from_turn = None
+      self._undo_batches.clear()
       self._sync_model_controls()
       for name, value in control_state.items():
         setattr(game.controls, name, value)
@@ -418,6 +428,20 @@ class Main:
     elif key == py.K_i:
       self._print_game_info()
     return False
+
+  def _reset_transient_action_state(self):
+    game = self.game
+    game.animate = False
+    game.move = None
+    game.moveMade = False
+    game.skillUsed = False
+    game.useSkill = False
+    game.whichSkill = None
+    game.displayOption = False
+    game.skill_404_animation = None
+    if game.clicker.selected_piece:
+      game.clicker.unselectPiece()
+    game.clicker.clearPlayerClicks()
 
   def _clear_board_selection(self):
     """A selected board square belongs to the view it was clicked in."""
