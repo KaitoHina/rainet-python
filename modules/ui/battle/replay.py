@@ -28,6 +28,7 @@ from .battle_controls import (
   VIEW_CHOICES,
   VIEW_CHOICES_RECT,
   BattleControls,
+  view_choice_result,
 )
 
 
@@ -313,7 +314,7 @@ class ReplayViewer:
         self.step_forward(surface, animate=animate)
       elif isinstance(action, tuple):
         if action[0] == 'view_choice':
-          self.set_view(action[1])
+          self.set_view(view_choice_result(action[1], self.cheat, self.view))
         elif action[0] == 'cheat_choice':
           color = perspective_color(self.view)
           self.set_view(cheat_view(color) if action[1] else color)

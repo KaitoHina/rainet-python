@@ -192,12 +192,17 @@ class AiThreadTests(unittest.TestCase):
                       VIEW_CHOICES_RECT.top + OPTION_ROW_HEIGHT * 2 + 21)),
       'consumed')
 
-    # Once the search stops, side switching works again.
+    # Once the search stops, side switching works again but plain rows keep
+    # the cheat view; only the cheat row or C changes cheat.
     self.reap_worker(main, release, task)
     main._poll_ai_turn()
     self.assertFalse(controls.ai_thinking)
     self.assertFalse(main._handle_control_action(('view_choice', 'yellow')))
-    self.assertEqual(main.view, 'yellow')
+    self.assertEqual((main.view, main.cheat), ('god_blue', True))
+    self.assertFalse(main._handle_control_action(('view_choice', 'god')))
+    self.assertEqual((main.view, main.cheat), ('god', True))
+    main._handle_key(py.K_c)
+    self.assertEqual((main.view, main.cheat), ('yellow', False))
 
   def test_no_thinking_notice_below_delay_threshold(self):
     release, started = threading.Event(), threading.Event()

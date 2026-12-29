@@ -217,6 +217,37 @@ class KeyboardTests(unittest.TestCase):
     choose(0)
     self.assertTrue(self.main._return_to_menu)
 
+  def test_view_submenu_side_picks_keep_cheat_on(self):
+    main = self.main
+    main._handle_key(py.K_c)
+    self.assertEqual((main.view, main.cheat), ('god', True))
+    # With 透視 on, plain side rows keep the current view (and cheat);
+    # only the cheat rows change the side.
+    self.assertFalse(main._handle_control_action(('view_choice', 'blue')))
+    self.assertEqual((main.view, main.cheat), ('god', True))
+    self.assertFalse(main._handle_control_action(('view_choice', 'yellow')))
+    self.assertEqual((main.view, main.cheat), ('god', True))
+    self.assertFalse(main._handle_control_action(('view_choice', 'god_blue')))
+    self.assertEqual((main.view, main.cheat), ('god_blue', True))
+    self.assertFalse(main._handle_control_action(('view_choice', 'yellow')))
+    self.assertEqual((main.view, main.cheat), ('god_blue', True))
+    self.assertFalse(main._handle_control_action(('view_choice', 'god')))
+    self.assertEqual((main.view, main.cheat), ('god', True))
+    # Only the Cheat toggle turns 透視 off, and then plain sides switch.
+    main._handle_key(py.K_c)
+    self.assertEqual((main.view, main.cheat), ('yellow', False))
+    self.assertFalse(main._handle_control_action(('view_choice', 'blue')))
+    self.assertEqual((main.view, main.cheat), ('blue', False))
+    self.assertFalse(main._handle_control_action(('view_choice', 'yellow')))
+    self.assertEqual((main.view, main.cheat), ('yellow', False))
+    # V keeps cheat on and switches sides; C turns cheat off on the same side.
+    main._handle_key(py.K_c)
+    self.assertEqual((main.view, main.cheat), ('god', True))
+    main._handle_key(py.K_v)
+    self.assertEqual((main.view, main.cheat), ('god_blue', True))
+    main._handle_key(py.K_c)
+    self.assertEqual((main.view, main.cheat), ('blue', False))
+
   def test_view_submenu_hides_cheat_views_when_cheat_is_off(self):
     controls = self.main.game.controls
     controls.options_open = True

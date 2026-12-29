@@ -37,6 +37,18 @@ CHEAT_CHOICES_RECT = py.Rect(214, 154, 260, 94)
 CHEAT_CHOICES = (('off', 'off'), ('on', 'on'))
 
 
+def view_choice_result(value, cheat, view):
+  """Resolve a View submenu pick without silently turning cheat off.
+
+  While cheat (透視) is on only the two cheat rows change the view; the
+  plain side rows leave the current view (and cheat) untouched so the
+  player never loses 透視 or the side they were on by accident.
+  """
+  if cheat and value in ('yellow', 'blue'):
+    return view
+  return value
+
+
 def _fitted_font(language, text, max_width, start_size):
   """Pick the largest label font that keeps the whole text visible."""
   size = start_size

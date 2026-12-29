@@ -21,6 +21,7 @@ from ..core.move import Move
 from .console import print_board
 from .render import RenderGame
 from .battle.human_input import HumanInput
+from .battle.battle_controls import view_choice_result
 from .opening.setup import choose_human_opening, wait_for_player
 from .i18n import UISettings
 from .viewport import canvas, logical_pos, present, resize_window
@@ -167,7 +168,7 @@ class Main:
         if (self._ai_thinking() and
             perspective_color(action[1]) != perspective_color(self.view)):
           return False
-        self._set_view(action[1])
+        self._set_view(view_choice_result(action[1], self.cheat, self.view))
       elif action[0] == 'cheat_choice':
         if bool(action[1]) != self.cheat:
           self._handle_key(py.K_c)
