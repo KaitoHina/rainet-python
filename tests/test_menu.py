@@ -1,6 +1,7 @@
 """Opening menu and in-game return controls."""
 
 import os
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -26,6 +27,7 @@ from modules.ui.opening.setup import (BACK_RECT, COLOR_DROPDOWN_RECT,
                               MENU_START_RECT, BACKGROUND, _draw,
                               MODEL_CONFIG_RECT,
                               OPPONENT_DROPDOWN_RECT, SETTING_DROPDOWN_RECT,
+                              SETTINGS_DEPTH_RECT,
                               OpeningSelection, SKILL_RECTS,
                               choose_human_opening, choose_match_opening,
                               match_control_rects, name_rect, random_rect,
@@ -41,6 +43,14 @@ def dropdown_clicks(rect, row, visible):
 
 
 class MenuTests(unittest.TestCase):
+  def setUp(self):
+    temp = tempfile.TemporaryDirectory()
+    self.addCleanup(temp.cleanup)
+    self._settings_path = Path(temp.name) / 'user_settings.json'
+    patcher = patch('modules.ui.preferences.SETTINGS_PATH', self._settings_path)
+    patcher.start()
+    self.addCleanup(patcher.stop)
+
   def test_turn_notification_stays_inside_top_strip(self):
     py.init()
     surface = py.Surface((750, 890))
@@ -620,6 +630,71 @@ class MenuTests(unittest.TestCase):
       self.assertEqual(call.args[1].ruleset, CLASSIC)
     self.assertEqual(choose.call_args_list[1].args[1].ruleset, CLASSIC)
     self.assertIsNone(choose.call_args_list[1].kwargs['initial_skills'])
+
+  def test_settings_depth_becomes_default_for_play_page_and_next_launch(self):
+    py.init()
+    screen = py.display.set_mode((750, 890))
+    depth_field = py.Rect(SETTINGS_DEPTH_RECT)
+    clicks = [py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                             pos=py.Rect(rect).center)
+              for rect in slot_rects('yellow')]
+    clicks.extend((
+      py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                     pos=PAGE_RECTS['settings'].center),
+      py.event.Event(py.MOUSEBUTTONDOWN, button=1, pos=depth_field.center),
+      py.event.Event(py.MOUSEWHEEL, y=1),
+      py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                     pos=(depth_field.centerx,
+                          depth_field.bottom + ROW_HEIGHT // 2)),
+      py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                     pos=PAGE_RECTS['play'].center),
+      py.event.Event(py.KEYDOWN, key=py.K_RETURN)))
+    with patch('pygame.event.get', return_value=clicks):
+      result = choose_match_opening(
+        screen, Player('classic', 'Yellow', 'yellow'))
+    self.assertEqual(result[2:4], ('recursion', 3))
+
+    # Next launch should automatically read saved depth 3 for the main menu.
+    with patch('modules.ui.menu.choose_match_opening',
+               side_effect=SystemExit) as choose:
+      with self.assertRaises(SystemExit):
+        run_menu('classic')
+    self.assertEqual(choose.call_args.kwargs['initial_depth'], 3)
+
+    # A temporary depth override on the Play page must not overwrite the
+    # default saved from the Settings page.
+    play_override = [py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                                    pos=py.Rect(rect).center)
+                     for rect in slot_rects('yellow')]
+    play_override += dropdown_clicks(SETTING_DROPDOWN_RECT, 5, 8)
+    play_override.append(py.event.Event(py.KEYDOWN, key=py.K_RETURN))
+    with patch('pygame.event.get', return_value=play_override):
+      override_result = choose_match_opening(
+        screen, Player('classic', 'Yellow', 'yellow'))
+    self.assertEqual(override_result[2:4], ('recursion', 6))
+    with patch('modules.ui.menu.choose_match_opening',
+               side_effect=SystemExit) as next_choose:
+      with self.assertRaises(SystemExit):
+        run_menu('classic')
+    self.assertEqual(next_choose.call_args.kwargs['initial_depth'], 3)
+
+  def test_settings_depth_survives_returning_from_non_recursion_match(self):
+    seen_depths = []
+
+    def opening(screen, player, *args, **kwargs):
+      seen_depths.append(kwargs['initial_depth'])
+      if len(seen_depths) == 2:
+        raise SystemExit
+      kwargs['settings'].recursion_depth = 3
+      return ('llllvvvv', CLASSIC.available_skills,
+              'random', None, CLASSIC, 'yellow')
+
+    with patch('modules.ui.menu.choose_match_opening', side_effect=opening), \
+         patch('modules.ui.menu.Main') as battle:
+      battle.return_value.Gback.return_value = 'menu'
+      with self.assertRaises(SystemExit):
+        run_menu('classic')
+    self.assertEqual(seen_depths, [4, 3])
 
 
 if __name__ == '__main__':

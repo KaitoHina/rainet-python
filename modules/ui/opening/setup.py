@@ -455,13 +455,14 @@ def wait_for_player(screen, player, clock=None, *, settings=None):
 
 def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
                          opponents=('human', 'random', 'recursion'),
-                         initial_opponent='recursion', initial_depth=4,
+                         initial_opponent='recursion', initial_depth=None,
                          model_paths=(), initial_color='yellow', error=None,
                          settings=None):
   """Choose rules, formation, skills, and opponent on one menu screen."""
   if not opponents:
     raise ValueError('The menu needs at least one opponent')
   settings = settings if settings is not None else UISettings()
+  depth = settings.recursion_depth if initial_depth is None else initial_depth
   selection = OpeningSelection(player.ruleset, initial_skills, player.name)
   layout_color = initial_color if initial_color != 'random' else player.color
   color_menu = Dropdown(match_control_rects(layout_color)[2],
@@ -477,7 +478,7 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
                                  for name in opponents), initial_opponent)
   depth_options = lambda: tuple(
     (value, f'{tr(settings.language, "Depth")} {value}') for value in
-    range(1, max(DEPTH_CHOICES[-1], initial_depth) + 1))
+    range(1, max(DEPTH_CHOICES[-1], depth, settings.recursion_depth) + 1))
   model_options = tuple((path, path.name) for path in model_paths)
   setting_menu = Dropdown(SETTING_DROPDOWN_RECT)
   language_menu = Dropdown(LANGUAGE_DROPDOWN_RECT, LANGUAGE_OPTIONS,
@@ -492,14 +493,13 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
                                else config_options[0][0] if config_options
                                else None, open_down=True)
   settings_depth_menu = Dropdown(SETTINGS_DEPTH_RECT, depth_options(),
-                                 initial_depth, open_down=True,
+                                 settings.recursion_depth, open_down=True,
                                  max_visible=5)
   scope_options = lambda: (
     ('all', tr(settings.language, 'All plies')),
     ('reply', tr(settings.language, 'Next reply only')))
   skill_scope_menu = Dropdown(SKILL_SCOPE_RECT, scope_options(),
                               settings.skill_scope, open_down=True)
-  depth = initial_depth
   model = model_paths[0] if model_paths else None
   page = 'play'
 
@@ -507,7 +507,6 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
     if opponent_menu.selected == 'recursion':
       setting_menu.max_visible = len(DEPTH_CHOICES)
       setting_menu.configure(depth_options(), depth)
-      settings_depth_menu.configure(depth_options(), depth)
     elif opponent_menu.selected == 'model':
       setting_menu.max_visible = 5
       setting_menu.configure(model_options, model)
@@ -525,6 +524,7 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
                                 model_config_menu.selected)
     color_menu.configure(tuple((value, tr(settings.language, label))
                                for value, label in COLOR_OPTIONS), color_menu.selected)
+    settings_depth_menu.configure(depth_options(), settings.recursion_depth)
     skill_scope_menu.configure(scope_options(), settings.skill_scope)
     update_setting()
 
@@ -661,9 +661,7 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
             color_menu.rect = match_control_rects(layout_color)[2]
           elif opponent_menu.selected == 'recursion':
             depth = opened.selected
-            settings.recursion_depth = depth
             update_setting()
-            save_settings(settings)
           elif opponent_menu.selected == 'model':
             model = opened.selected
           error = None

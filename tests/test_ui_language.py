@@ -1,7 +1,9 @@
 """Language selection across the opening menu and battle presentation."""
 
 import os
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 os.environ.setdefault('SDL_VIDEODRIVER', 'dummy')
@@ -28,6 +30,14 @@ def click(pos):
 
 
 class LanguageTests(unittest.TestCase):
+  def setUp(self):
+    temp = tempfile.TemporaryDirectory()
+    self.addCleanup(temp.cleanup)
+    patcher = patch('modules.ui.preferences.SETTINGS_PATH',
+                    Path(temp.name) / 'user_settings.json')
+    patcher.start()
+    self.addCleanup(patcher.stop)
+
   def test_language_popup_covers_settings_labels_and_stays_clear_of_depth(self):
     py.init()
     screen = py.display.set_mode((750, 890))

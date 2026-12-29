@@ -54,6 +54,7 @@ def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=None,
     if models:
       options += ('model',)
     yellow = Player(ruleset, preferred_name, 'yellow', selected_skills=preset_skills)
+    saved_depth_before = settings.recursion_depth
     pieces, skills, kind, setting, ruleset, color_choice = choose_match_opening(
       screen, yellow, clock, initial_skills=preset_skills,
       opponents=options, initial_opponent=preferred_opponent,
@@ -74,8 +75,11 @@ def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=None,
     preferred_opponent = kind
     if kind == 'recursion':
       preferred_depth = setting
-    elif kind == 'model':
-      preferred_model = setting
+    else:
+      if settings.recursion_depth != saved_depth_before:
+        preferred_depth = settings.recursion_depth
+      if kind == 'model':
+        preferred_model = setting
     try:
       opponent = make_opponent(
         ruleset, kind, color=opponent_color, depth=preferred_depth,

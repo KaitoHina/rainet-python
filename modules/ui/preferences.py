@@ -9,10 +9,11 @@ from .i18n import UISettings
 SETTINGS_PATH = Path(__file__).resolve().parents[2] / 'user_settings.json'
 
 
-def load_settings(path=SETTINGS_PATH):
+def load_settings(path=None):
   settings = UISettings()
+  source = SETTINGS_PATH if path is None else Path(path)
   try:
-    data = json.loads(Path(path).read_text(encoding='utf-8'))
+    data = json.loads(source.read_text(encoding='utf-8'))
   except (OSError, ValueError):
     return settings
   if not isinstance(data, dict):
@@ -29,8 +30,8 @@ def load_settings(path=SETTINGS_PATH):
   return settings
 
 
-def save_settings(settings, path=SETTINGS_PATH):
-  destination = Path(path)
+def save_settings(settings, path=None):
+  destination = SETTINGS_PATH if path is None else Path(path)
   destination.parent.mkdir(parents=True, exist_ok=True)
   temporary = destination.with_name(destination.name + '.tmp')
   data = {
