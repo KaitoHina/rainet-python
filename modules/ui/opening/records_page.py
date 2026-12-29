@@ -9,7 +9,7 @@ from ...core.match_log import (
   group_match_records,
   load_match_records,
 )
-from ..i18n import game_message, tr
+from ..i18n import game_message, format_template, tr
 from ..text import name_font
 from .dropdown import _fit_label
 
@@ -193,12 +193,16 @@ class RecordsPage:
     stamp_font = py.font.Font(None, 20)
 
     if is_sub:
-      turn_label = (f'{tr(language, "Branch")} · {tr(language, "Turn")} '
-                    f'{record.branch_from_turn}')
+      turn_label = format_template(language, 'branch_turn',
+                                   branch=tr(language, 'Branch'),
+                                   turn=tr(language, 'Turn'),
+                                   number=record.branch_from_turn)
       headline = turn_label
     else:
       tag = 'MODERN' if record.ruleset == 'modern' else 'CLASSIC'
-      headline = f'[{tag}]  {record.yellow["name"]} vs {record.blue["name"]}'
+      headline = format_template(language, 'record_title', tag=tag,
+                                 yellow=record.yellow['name'],
+                                 blue=record.blue['name'])
 
     stamp_text = record.created_at[5:16] if len(record.created_at) >= 16 else record.created_at
     stamp_img = stamp_font.render(stamp_text, True, MUTED)
@@ -210,9 +214,13 @@ class RecordsPage:
                                True, TEXT)
     surface.blit(head_img, (text_left, card.top + 10))
 
-    result_text = game_message(language, record.message) or f'{record.winner_name} {tr(language, "wins")}'
+    result_text = (game_message(language, record.message) or
+                   format_template(language, 'wins',
+                                   winner=record.winner_name,
+                                   wins=tr(language, 'wins')))
     turns_unit = tr(language, 'turns')
-    detail = f'{result_text}  ·  {record.total_actions} {turns_unit}'
+    detail = format_template(language, 'result_line', result=result_text,
+                             turns=record.total_actions, unit=turns_unit)
     detail_img = sub_font.render(_fit_label(detail, sub_font, available),
                                  True, MUTED)
     surface.blit(detail_img, (text_left, card.top + 42))

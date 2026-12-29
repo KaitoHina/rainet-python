@@ -4,21 +4,19 @@ from importlib.util import find_spec
 from pathlib import Path
 
 from modules.core.player import Player
+from modules.core.translations import load_translations
 from .randomAI import RamdomMove
 from .recursion import Recursion
 
 
 MODELS_DIR = Path(__file__).resolve().parent / 'models'
-OPPONENT_NAMES = {
-  'en': {'random': 'Okabe', 'recursion': 'Daru', 'model': 'Faris'},
-  'cht': {'random': '鳳凰院凶真', 'recursion': '超級嗨客', 'model': '菲利斯喵喵'},
-  'chs': {'random': '鳳凰院凶真', 'recursion': '超級嗨客', 'model': '菲利斯喵喵'},
-}
+OPPONENT_NAMES = load_translations().get('opponent_names', {})
 
 
 def opponent_name(kind, language='en'):
   """AI opponent's player name for the active UI language."""
-  return OPPONENT_NAMES.get(language, OPPONENT_NAMES['en']).get(kind)
+  names = OPPONENT_NAMES.get(language, OPPONENT_NAMES.get('en', {}))
+  return names.get(kind)
 
 
 def available_models():

@@ -5,7 +5,7 @@ from __future__ import annotations
 import pygame as py
 
 from ...core.match_log import load_match_records, opponent_win_stats
-from ..i18n import tr
+from ..i18n import format_template, tr
 from ..model_labels import opponent_label
 from ..preferences import MAX_PROFILE_NAME_LENGTH, UserProfile, save_profile
 from ..text import name_font
@@ -43,12 +43,9 @@ def _format_record_summary(language: str, wins: int, total: int) -> str:
   if total <= 0:
     return tr(language, 'No games yet')
   losses = total - wins
-  if language == 'cht':
-    return f'{wins} 勝 {losses} 敗（共 {total} 場）'
-  if language == 'chs':
-    return f'{wins} 胜 {losses} 败（共 {total} 场）'
-  unit = 'game' if total == 1 else 'games'
-  return f'{wins}W - {losses}L  ({total} {unit})'
+  unit = tr(language, 'game' if total == 1 else 'games')
+  return format_template(language, 'record_summary', wins=wins,
+                         losses=losses, total=total, unit=unit)
 
 
 class ProfilePage:
