@@ -32,7 +32,7 @@ class HumanInput:
     game.whichSkill = None
     game.useSkill = False
     game.displayOption = False
-    game.clicker.claerPlayerClicks()
+    game.clicker.clearPlayerClicks()
 
   def _handle_skill_click(self, board_pos):
     game = self.game
@@ -46,7 +46,7 @@ class HumanInput:
         game.displayOption = False
         game.skillUsed = game.apply_skill(
           '404', *clicker.playerClicks[:2], choice == 'yes')
-        clicker.claerPlayerClicks()
+        clicker.clearPlayerClicks()
         if not game.skillUsed:
           self._cancel_skill()
       return True
@@ -55,7 +55,7 @@ class HumanInput:
       return True
 
     if col == 9 and not game.moveMade and not game.useSkill:
-      clicker.claerPlayerClicks()
+      clicker.clearPlayerClicks()
       if clicker.selected_piece:
         clicker.unselectPiece()
       chosen = skill_slots(game.player).get(row)
@@ -85,7 +85,7 @@ class HumanInput:
     clicker.savePlayerClicks(row, col)
     if game.whichSkill != '404':
       game.skillUsed = game.apply_skill(game.whichSkill, board_pos)
-      clicker.claerPlayerClicks()
+      clicker.clearPlayerClicks()
       if not game.skillUsed:
         self._cancel_skill()
       elif game.whichSkill == 'za':

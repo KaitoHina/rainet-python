@@ -52,6 +52,6 @@ class Clicker:
     self.sqSelected = (clicked_row, clicked_col)
     self.playerClicks.append(self.sqSelected)
 
-  def claerPlayerClicks(self):
+  def clearPlayerClicks(self):
     self.sqSelected = ()
     self.playerClicks = []

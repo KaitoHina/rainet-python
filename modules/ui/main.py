@@ -345,7 +345,7 @@ class Main:
       game.displayOption = False
       if game.clicker.selected_piece:
         game.clicker.unselectPiece()
-      game.clicker.claerPlayerClicks()
+      game.clicker.clearPlayerClicks()
       return False
     if key == py.K_r:
       control_state = {
@@ -386,7 +386,7 @@ class Main:
     game = self.game
     if game.clicker.selected_piece:
       game.clicker.unselectPiece()
-    game.clicker.claerPlayerClicks()
+    game.clicker.clearPlayerClicks()
     game.displayOption = False
 
   def _next_view(self, views):
