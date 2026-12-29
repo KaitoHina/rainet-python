@@ -70,3 +70,94 @@ git diff --check
 ```
 
 需要 pygame 嘅測試要用有 pygame 嘅環境；`rainet-python` conda env 有齊。
+
+---
+
+# modern-recursion 專屬決策
+
+以下只記本分支獨有嘅決定同遇過嘅問題。
+
+## 1. 用公開資訊推測敵人身份（`ai/belief.py`）
+
+**問題**：未 `checked` 嘅敵棋，舊 policy 只當「剩餘 Link 數 ÷ 未明棋數」
+平均分。即係一隻由開局一路向出口推進嘅棋，同一隻從來冇郁過嘅棋，
+機率完全一樣。
+
+**決定**：`FormationBelief` 追蹤三樣公開資訊：
+
+1. **位置對應表**（`_positions`）：identity 而家喺邊格。棋子由 A 行去
+   B，identity 就跟住搬。
+2. **累積證據**（`_evidence`）：每次敵方移動，按「離自己出口幾遠」嘅
+   變化加減，每次上限 ±0.7（`0.25 * progress`）。向出口推進 → Link
+   機會上升，但唔會變硬性確定（可以有欺騙）。
+3. **精確約束**：已 `checked` 嘅棋身份確定；剩餘 Link 數 = 4 − 我方
+   `link_eat` − 敵方 `link_enter`。
+
+**點解唔用「開局陣型先驗」**：寫過 `opening_link_probability`，之後證明
+佢恆等於 0.5 —— 70 個陣型正好係 C(8,4) 嘅全部組合。已刪走。
+
+**404 嘅處理**：對方用 404 之後 swap 係秘密，舊位置線索全部失效，
+所以清空所有 evidence。
+
+**ZA 嘅處理**：`gamelog` 只記技能名唔記目標，靠盤面 diff 補救。
+
+## 2. 新版技能在評估中嘅處理
+
+**問題**：modern 有 RV、ZA、SB 三個 classic 冇嘅技能，評估要知佢哋
+點影響移動。
+
+**決定**：
+- **SB**：`_piece_can_reach` 同 `_travel_cost` 都將
+  `sb and not sb_captured` 當「仍然可以走兩格」；`sb_captured` 之後
+  Virus 完全唔可以普通移動，所以 `_travel_cost` 直接回傳
+  `_GOAL_STEP_BUDGET`（等於冇進度）。
+- **ZA**：`_legal_actions` 加入 ZA 選項；`_certain_link_capture` 同
+  `_action_score` 都會用 `za._destination()` 拎自動落點。
+- **RV**：唔加入估算，因為佢係陷阱唔係移動。`rv_unlocked` 只係
+  顯示狀態，唔影響規則評估。
+
+**要點**：`_legal_destinations` 快取會反映 SB 嘅限制，所以
+`_mobility_value` 同 `_link_attack_risk` 自動正確。
+
+## 3. 葉節點評估加入戰術項（`ai/search_policy.py`）
+
+**問題**：`score_board()` 只計子力同離出口距離，睇唔到即時威脅。
+
+**決定**：`_position_score()` 在 `score_board()` 之上加四項：
+- **入門壓力**（權重 45，接近決勝時 300）
+- **守門控制**（18）
+- **機動性**（3.5）
+- **Link 受攻風險**（24）
+
+## 4. 葉節點評估快取（效能）
+
+**問題**：`_link_attack_risk` 喺內層再叫 `board.legal_moves_from()`，
+每個節點 O(格數²)。depth 3 一個決定叫咗 150 萬次。
+
+**決定**：`_legal_destinations(game)` 每個葉節點生成一次，兩個方法共用。
+
+**效果**：depth 3 由 6.97s → 2.72s（2.6 倍），節點數同決策完全一樣。
+
+## 5. 防守致命入門（`_lethal_entry_defense`）
+
+**問題**（重現）：對手已入 3 個 Link，仲有一隻帶 LB 嘅 Link 離我方出口
+一步。我方可以封 (8,3)，但 policy 揀咗 `sb (7,3)`。
+
+**根因**：
+- `sb` 落喺敵方 Link 上係合法（規則寫「任一方棋子」），但**未查明嘅
+  SB 棋仍然可以走兩格**，所以完全冇防守作用。
+- `_opponent_has_lethal_entry()` 只喺 `_certain_link_capture()` 裡面被
+  呼叫，即係只有「已經有已查明敵方 Link 可以食」嗰陣才檢查。其他動作
+  純粹比較葉節點分數，而靜態機動性項（sb +61 vs 封鎖 +29.9）蓋過咗輸棋。
+
+**決定**：`decide()` 加 `_lethal_entry_defense()`：如果對手下一手就入門
+贏，只喺「真正令 `entry_pressure` 回到 0」嘅動作之中揀分數最高嗰個。
+
+**要點**：`_opponent_has_lethal_entry` 加咗 `('noop',)` sentinel，因為
+佢原本假設「已經套用咗我方動作，所以 `game.player` 係對手」。
+
+## 6. 已刪走嘅死 code
+
+- `_action_score` 裡面「己方棋係 `Unknown` 而且行入自己 EXIT」嗰段：
+  `observe()` 只遮罩敵人未 checked 嘅棋，己方棋永遠係 Link/Virus。
+- `FormationBelief.opening_link_probability`：見上文第 1 節。
