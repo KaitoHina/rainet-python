@@ -1,5 +1,3 @@
-from decimal import *
-
 MAX_FPS = 15
 IMAGES = {}
 SKILLS = ['lb', 'fw', 'vc', '404']

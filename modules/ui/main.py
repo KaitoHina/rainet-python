@@ -32,8 +32,6 @@ class Main:
     self.clock = py.time.Clock()
     self.settings = settings if settings is not None else UISettings()
 
-    getcontext().prec = 6
-
     self.view = view
     self.cheat = bool(cheat or is_cheat_view(view))
     self._control_color = perspective_color(view)
