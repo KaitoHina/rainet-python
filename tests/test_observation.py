@@ -46,6 +46,32 @@ class ObservationTests(unittest.TestCase):
                      enemy_piece.name)
     self.assertTrue(observed.board.squares[1][0].piece.checked)
 
+  def test_observe_masks_unchecked_enemy_server_entry_counts(self):
+    game = self.make_game()
+    hidden_link = game.board.squares[1][0].piece
+    revealed_virus = game.board.squares[1][5].piece
+    revealed_virus.checked = True
+    game.board.squares[1][0].piece = None
+    game.board.squares[1][5].piece = None
+    game.board.squares[8][3].piece = hidden_link
+    game.board.squares[8][4].piece = revealed_virus
+
+    game.next_player()  # blue to move
+    self.assertTrue(game.apply_move(Move((8, 3), (9, 3))))
+    game.next_player()  # blue to move
+    self.assertTrue(game.apply_move(Move((8, 4), (9, 4))))
+    self.assertEqual((game.Blue.link_enter, game.Blue.virus_enter), (1, 1))
+
+    yellow_view = game.observe('yellow')
+    self.assertEqual((yellow_view.Blue.link_enter, yellow_view.Blue.virus_enter),
+                     (0, 1))
+    self.assertIsInstance(yellow_view.Yellow.serverStack[0], Unknown)
+    self.assertEqual(yellow_view.Yellow.serverStack[1].name, 'virus')
+
+    blue_view = game.observe('blue')
+    self.assertEqual((blue_view.Blue.link_enter, blue_view.Blue.virus_enter),
+                     (1, 1))
+
   def test_observe_drops_history_that_could_reveal_hidden_piece_kinds(self):
     game = self.make_game()
     yellow_first = game.board.squares[8][0].piece

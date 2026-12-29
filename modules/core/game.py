@@ -238,11 +238,20 @@ class Game:
     # skill undo snapshots can retain the real kinds of now-hidden pieces.
     observed.gamelog = {}
     observed._move_history = []
+    observer = observed.Yellow if color == 'yellow' else observed.Blue
     for player in observed.players:
       for skill in player.skills.values():
         skill.log.clear()
       if player.color != color:
         player.pieceInit = None
+        player.link_enter = sum(
+          piece.checked and piece.name == 'link'
+          for piece in observer.serverStack
+        )
+        player.virus_enter = sum(
+          piece.checked and piece.name == 'virus'
+          for piece in observer.serverStack
+        )
     for row in observed.board.squares:
       for square in row:
         if square.rv is not None and square.rv.color != color:
