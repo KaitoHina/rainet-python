@@ -58,20 +58,23 @@ class HumanInput:
       clicker.claerPlayerClicks()
       if clicker.selected_piece:
         clicker.unselectPiece()
-      game.whichSkill = skill_slots(game.player).get(row)
-      game.useSkill = game.whichSkill is not None
-      if game.useSkill:
-        game.message = {
-          'lb': 'Select a ally piece to use LineBoost',
-          'fw': ('Click the red FireWall square to remove it'
-                 if game.player.skills['fw'].used else
-                 'Select a square to use FireWall'),
-          'vc': 'Select a enemy piece to check',
-          '404': 'Select 2 ally pieces to swap',
-          'rv': 'Select an ally piece to place Rabbit Virus',
-          'sb': 'Select a piece with LB to use Sand Box',
-          'za': 'Select your piece to rush forward up to 3 squares',
-        }[game.whichSkill]
+      chosen = skill_slots(game.player).get(row)
+      skill = game.player.skills.get(chosen) if chosen is not None else None
+      if skill is None or (skill.used and chosen not in ('lb', 'fw')):
+        return True
+      game.whichSkill = chosen
+      game.useSkill = True
+      game.message = {
+        'lb': 'Select a ally piece to use LineBoost',
+        'fw': ('Click the red FireWall square to remove it'
+               if game.player.skills['fw'].used else
+               'Select a square to use FireWall'),
+        'vc': 'Select a enemy piece to check',
+        '404': 'Select 2 ally pieces to swap',
+        'rv': 'Select an ally piece to place Rabbit Virus',
+        'sb': 'Select a piece with LB to use Sand Box',
+        'za': 'Select your piece to rush forward up to 3 squares',
+      }[game.whichSkill]
       return True
 
     if not game.useSkill or game.moveMade:

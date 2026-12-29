@@ -135,6 +135,16 @@ class KeyboardTests(unittest.TestCase):
     self.assertFalse(game.Yellow.skills['fw'].used)
     self.assertEqual(game.message, 'Human Removed: fw at (7, 0)')
 
+  def test_spent_one_shot_skill_click_does_not_enter_skill_mode(self):
+    game = self.main.game
+    game.Yellow.skills['vc'].used = True
+    game.message = 'ready'
+    # Row 7, col 9 is Yellow's VC slot in classic mode: x=31+9*70+10=671, y=98+7*70+10=598
+    self.main.human_input.handle_click((671, 598), 'yellow')
+    self.assertFalse(game.useSkill)
+    self.assertIsNone(game.whichSkill)
+    self.assertEqual(game.message, 'ready')
+
   def test_options_control_actions_and_reset_use_current_controls(self):
     game = self.main.game
     def choose(row):
