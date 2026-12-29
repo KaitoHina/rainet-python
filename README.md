@@ -162,6 +162,7 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m unittest discover -s tests
 - [x] 實作新版 RV、ZA、SB 與悔棋。
 - [x] 加入 Random 與 Recursion AI 對手。
 - [ ] 撰寫主選單的玩家指南頁面。
+- [ ] 規劃並建立共用程式碼的跨平台版本，將現有 Python／pygame 遊戲規則、AI 與介面移植至適合的框架，支援網站、Android APK／AAB、Windows EXE，後續支援 macOS 與 iOS；逐平台驗證操作與發行流程。
 
 ## Acknowledgments
 
