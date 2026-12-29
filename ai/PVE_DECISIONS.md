@@ -162,7 +162,7 @@ git diff --check
   `observe()` 只遮罩敵人未 checked 嘅棋，己方棋永遠係 Link/Virus。
 - `FormationBelief.opening_link_probability`：見上文第 1 節。
 
-## 7. SB 棋的機動性要打折（`SB_MOBILITY_DISCOUNT`）
+## 7. SB 的價值由規則推導（`_sandbox_credit`）
 
 **問題**（重現）：turn 33，modern-recursion 用 `sb` 在自己一隻帶 LB 的
 Link 上。葉節點分數 `after SB` 同最佳 move **完全相同**（都係 125.925），
@@ -177,24 +177,57 @@ Link 上。葉節點分數 `after SB` 同最佳 move **完全相同**（都係 1
 係**延遲生效**：隻棋要等吃子亮明身份之後才 `sb_captured = True`，之後
 `legal_moves_from` 變 0，永久鎖死。
 
-`_mobility_value` 只睇當下 `sb_captured`，所以完全睇唔到呢個代價。
-depth 2 嘅搜索只睇 2 手，嗰時棋仲未吃子。
+**第一版修法（已棄用）**：`SB_MOBILITY_DISCOUNT = 0.5`。問題係呢個係
+魔術數字 —— 冇解釋點解係 0.5，而且唔區分 Virus 同 Link（兩者鎖定後果
+完全唔同）。
 
-**決定**：`_mobility_value` 對 SB 棋只計一半（`SB_MOBILITY_DISCOUNT = 0.5`）：
+**最終修法：由規則推導。** 關鍵規則差異：
+
+| | 吃子後 | 機動性 |
+|---|---|---|
+| LB Virus | `lb` 保留 | 12 |
+| **SB Virus** | `sb_captured=True` | **0** |
+| LB Link | `lb` 保留 | 12 |
+| **SB Link** | `sb_captured=True` | **4** |
+
+即係 **LB 嘅 boost 捱得過吃子，SB 嘅 boost 會被第一次吃子消耗**。所以
+一個 boost 值幾多，取決於「用完之後仲剩幾多」：
 
 ```python
-if piece.lb:
-  value += 8.0 + 2.0 * boosted
-elif piece.sb and not piece.sb_captured:
-  value += SearchPolicy.SB_MOBILITY_DISCOUNT * (8.0 + 2.0 * boosted)
+@staticmethod
+def _sandbox_credit(board, piece, position, boosted):
+  current = len(list(board.legal_moves_from(position)))
+  if not current:
+    return 0.0
+  saved = piece.sb_captured
+  piece.sb_captured = True
+  try:
+    locked = len(list(board.legal_moves_from(position)))
+  finally:
+    piece.sb_captured = saved
+  return (8.0 + 2.0 * boosted) * (locked / current)
 ```
 
+直接問棋盤「鎖定之後仲有幾多步」，再按比例保留 LB 嘅分。冇 `0.5`、
+冇 `if piece.name == 'virus'` —— 將來改規則（例如 SB 鎖定方式改咗）
+呢個數會自動跟住變。
+
+**量到嘅結果**：SB Virus credit 1.00、SB Link credit 6.33、LB credit
+17.00。
+
+**同一張卡，價值取決於鎖住誰**：
+- SB 落**敵方已查明**嘅 Virus → 永久鎖死，係武器（SB gain +inf）
+- SB 落**自己**嘅 Virus → 同樣永久鎖死，係自傷
+
 **驗證**：
-- 修正前：turn 33 選 `sb (7,2)` 自己棋；修正後 80 局都冇再出現
-- **SB 落敵方 boosted Link 仍然會選**（`sb (7,3)`）—— 因為嗰度嘅目的係
-  解除敵人 LB，唔係攞 boost，所以打折唔影響正確用途
-- 新 test `test_sand_box_on_own_piece_is_discounted_in_mobility` 無修正時 fail
-- 新 test `test_recursion_does_not_sand_box_its_own_boosted_piece` 鎖住行為
+- depth 2/3/4 掃 4 局，**SB 落自己 Virus 全部消失**（之前 depth 4 仍有）
+- **VC 揭明敵方 LB Virus 之後，下一手仍然會 SB 它**（`sb (5,4)`）—— 武器
+  仍然保留
+- 兩個新 test：
+  - `test_sand_box_credit_follows_what_survives_a_capture`（credit 順序
+    `sb_virus < sb_link < lb_link`）
+  - `test_recursion_sand_boxes_a_revealed_enemy_virus_to_lock_it`
+  - `test_recursion_does_not_sand_box_its_own_boosted_virus`
 
 **注意**：`classic-recursion` 嘅 `search_policy.py` 同本分支完全相同，
 所以改動亦同步過去（classic 冇 SB 技能，對 classic 玩家係 no-op）。
