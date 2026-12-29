@@ -8,14 +8,13 @@ from math import exp
 from modules.core.const import POS_INIT
 from modules.core.move import Move
 from modules.core.utils import distance_to_exit
-from .BattleArray import battleArraies
 
 
 class FormationBelief:
   """Track plausible Link/Virus assignments for the opponent's pieces.
 
-  The formation list contains all 70 balanced eight-piece assignments.  Its
-  initial frequencies are therefore 50/50 at every starting square.  Public
+  Every balanced four-Link/four-Virus assignment is equally likely at the
+  start, so no opening position carries information on its own.  Public
   movement supplies likelihood evidence; reveals and scores constrain the
   remaining count exactly.  Nothing here reads an opponent's pieceInit.
   """
@@ -23,13 +22,6 @@ class FormationBelief:
   def __init__(self, color):
     self.color = color
     self.enemy_color = 'blue' if color == 'yellow' else 'yellow'
-    formations = [formation for formation in battleArraies
-                  if len(formation) == 8 and formation.count('l') == 4
-                  and formation.count('v') == 4]
-    self.opening_link_probability = tuple(
-      sum(formation[index] == 'l' for formation in formations) / len(formations)
-      for index in range(8)
-    )
     self._positions = {}
     self._evidence = {}
     self._probabilities = {}
