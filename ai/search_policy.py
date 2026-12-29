@@ -7,7 +7,7 @@ from math import copysign, isinf
 from weakref import ref
 
 from modules.core.const import WINNINGSCORE
-from modules.core.piece import Link, Unknown, Virus
+from modules.core.piece import Link, Virus
 from modules.core.utils import score_board
 from modules.tactics.server import (server_entry_pressure,
                                     server_gate_control)
@@ -272,17 +272,35 @@ class SearchPolicy:
     # Installing LB should have a visible long-term value even though it does
     # not change the square immediately.  The opponent's mobility is
     # subtracted because this is a negamax score from the side-to-move view.
+    destinations = self._legal_destinations(game)
     score += 3.5 * (
-      self._mobility_value(game, attacker)
-      - self._mobility_value(game, defender)
+      self._mobility_value(game, attacker, destinations)
+      - self._mobility_value(game, defender, destinations)
     )
 
     # Penalise a Link that can be taken on the next turn.  Unknown enemy
     # identities remain probabilities from FormationBelief; no hidden piece
     # information is read here.
-    score -= 24 * self._link_attack_risk(game, attacker)
-    score += 24 * self._link_attack_risk(game, defender)
+    score -= 24 * self._link_attack_risk(game, attacker, destinations)
+    score += 24 * self._link_attack_risk(game, defender, destinations)
     return score
+
+  @staticmethod
+  def _legal_destinations(game):
+    """Map every occupied square to the destinations its piece can reach.
+
+    The leaf evaluation asks the same question for every target square and
+    every attacker. Generating the move list once keeps that search linear in
+    the number of occupied squares instead of quadratic.
+    """
+    return {
+      (square.row, square.col): {
+        move.end
+        for move in game.board.legal_moves_from((square.row, square.col))
+      }
+      for row in game.board.squares for square in row
+      if square.piece is not None
+    }
 
   def _link_probability(self, game, color, position):
     """Return the public Link probability for one occupied square."""
@@ -304,32 +322,35 @@ class SearchPolicy:
     return server_entry_pressure(game, color, probability, horizon=horizon)
 
   @staticmethod
-  def _mobility_value(game, color):
+  def _mobility_value(game, color, destinations=None):
     """Value active LB/SB movement choices for ``color``.
 
     A normal one-square move is not counted as boosted mobility.  Long and
     diagonal moves are, so a freshly installed LB gets credit for the options
     it creates without changing the board's legal-move rules.
     """
+    if destinations is None:
+      destinations = SearchPolicy._legal_destinations(game)
     value = 0.0
     for row in game.board.squares:
       for square in row:
         piece = square.piece
         if piece is None or piece.color != color:
           continue
-        moves = game.board.legal_moves_from((square.row, square.col))
+        position = (square.row, square.col)
         boosted = sum(
-          abs(move.end_row - move.start_row) > 1 or
-          abs(move.end_col - move.start_col) > 1
-          for move in moves
+          abs(end[0] - position[0]) > 1 or abs(end[1] - position[1]) > 1
+          for end in destinations[position]
         )
         if piece.lb or (piece.sb and not piece.sb_captured):
           value += 8.0 + 2.0 * boosted
         value += 0.25 * boosted
     return value
 
-  def _link_attack_risk(self, game, color):
+  def _link_attack_risk(self, game, color, destinations=None):
     """Estimate immediate attacks against a side's Link mass."""
+    if destinations is None:
+      destinations = self._legal_destinations(game)
     enemy = 'blue' if color == 'yellow' else 'yellow'
     risk = 0.0
     for row in game.board.squares:
@@ -337,30 +358,23 @@ class SearchPolicy:
         target = target_square.piece
         if target is None or target.color != color:
           continue
-        link_probability = self._link_probability(
-          game, color, (target_square.row, target_square.col))
+        target_position = (target_square.row, target_square.col)
+        link_probability = self._link_probability(game, color, target_position)
         if not link_probability:
           continue
         attackers = 0
         supporters = 0
-        target_position = (target_square.row, target_square.col)
         for source_row in game.board.squares:
           for source_square in source_row:
             piece = source_square.piece
             if piece is None:
               continue
             if piece.color == enemy:
-              attackers += any(
-                move.end == target_position
-                for move in game.board.legal_moves_from(
-                  (source_square.row, source_square.col))
-              )
+              attackers += target_position in destinations[
+                (source_square.row, source_square.col)]
             elif piece.color == color and source_square is not target_square:
-              supporters += any(
-                move.end == target_position
-                for move in game.board.legal_moves_from(
-                  (source_square.row, source_square.col))
-              )
+              supporters += target_position in destinations[
+                (source_square.row, source_square.col)]
         risk += link_probability * max(0.0, attackers - 0.5 * supporters)
     return risk
 
@@ -411,14 +425,6 @@ class SearchPolicy:
       skill_plies = None if self.skill_scope == 'all' else 1
     name = action[0]
     target = None
-    if name == 'move':
-      move = action[1]
-      source = game.board.squares[move.start_row][move.start_col]
-      destination = game.board.squares[move.end_row][move.end_col]
-      if (destination.is_ally_exit(game.player.color) and
-          isinstance(source.piece, Unknown)):
-        return self._expected_action_score(
-          player, game, action, source, move.start, depth, skill_plies)
     if name == 'vc':
       target = action[1]
     elif name == 'move':
