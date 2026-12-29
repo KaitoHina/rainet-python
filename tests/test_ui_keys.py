@@ -1,7 +1,9 @@
 """Keyboard controls and shared presentation state in a headless display."""
 
 import os
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 os.environ.setdefault('SDL_VIDEODRIVER', 'dummy')
@@ -9,6 +11,7 @@ os.environ.setdefault('SDL_AUDIODRIVER', 'dummy')
 
 import pygame as py
 
+from modules.core.match_log import group_match_records, load_match_records
 from modules.core.move import Move
 from modules.core.player import Player
 from modules.ui.main import Main
@@ -27,6 +30,13 @@ from modules.ui.opening.setup import BACKGROUND
 
 class KeyboardTests(unittest.TestCase):
   def setUp(self):
+    temp = tempfile.TemporaryDirectory()
+    self.addCleanup(temp.cleanup)
+    self._match_logs_dir = Path(temp.name) / 'match_logs'
+    patcher = patch('modules.core.match_log.MATCH_LOGS_DIR',
+                    self._match_logs_dir)
+    patcher.start()
+    self.addCleanup(patcher.stop)
     py.init()
     py.display.set_mode((750, 890))
     self.main = Main(Player('classic', 'Human', 'yellow', 'vvvvllll'),
@@ -391,6 +401,45 @@ class KeyboardTests(unittest.TestCase):
     self.assertEqual((self.main.view, game.view), ('yellow', 'yellow'))
     self.assertFalse(game.controls.skills_expanded)
     self.assertFalse(self.main.cheat)
+
+  def test_match_log_saves_on_finish_skips_early_quit_and_branches_on_undo(self):
+    game = self.main.game
+    self.assertTrue(game.apply_move(Move((8, 0), (7, 0))))
+    # Quitting before match end does not save a log.
+    self.main._handle_key(py.K_q)
+    self.assertEqual(load_match_records(self._match_logs_dir), [])
+    self.main._return_to_menu = False
+
+    # Finishing saves the main log.
+    self.main._handle_control_action('give_up')
+    records = load_match_records(self._match_logs_dir)
+    self.assertEqual(len(records), 1)
+    main_record = records[0]
+    self.assertIsNone(main_record.parent_id)
+    self.assertEqual(main_record.reason, 'give_up')
+    self.assertEqual(main_record.resigned_color, 'yellow')
+
+    # Undoing from the finished board and finishing again creates a sub-log.
+    self.main._handle_key(py.K_z)
+    self.assertFalse(game.gameOver)
+    self.assertTrue(game.apply_move(Move((8, 1), (7, 1))))
+    self.main._handle_control_action('give_up')
+    grouped = group_match_records(load_match_records(self._match_logs_dir))
+    self.assertEqual(len(grouped), 1)
+    root, children = grouped[0]
+    self.assertEqual(root.id, main_record.id)
+    self.assertEqual(len(children), 1)
+    self.assertEqual(children[0].parent_id, main_record.id)
+    self.assertEqual(children[0].branch_from_turn, 1)
+    self.assertEqual(children[0].actions[0]['start'], [8, 1])
+
+    # Restarting starts a separate main match.
+    with patch('modules.ui.main.os.system'):
+      self.main._handle_key(py.K_r)
+    self.main._handle_control_action('give_up')
+    grouped_after_restart = group_match_records(
+      load_match_records(self._match_logs_dir))
+    self.assertEqual(len(grouped_after_restart), 2)
 
 if __name__ == '__main__':
   unittest.main()

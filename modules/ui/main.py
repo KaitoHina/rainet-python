@@ -6,6 +6,7 @@ from pygame.locals import *
 from ai.catalog import available_models, make_opponent
 from ai.recursion import Recursion
 from ..core.const import *
+from ..core.match_log import build_match_record, save_match_record
 from ..core.move import Move
 from .console import print_board
 from .render import RenderGame
@@ -34,10 +35,13 @@ class Main:
 
     self.view = view
     self.cheat = bool(cheat or is_cheat_view(view))
+    self._initial_view = perspective_color(view)
     self._control_color = perspective_color(view)
     self._match_pvp = bool(yellow.isHuman and blue.isHuman)
     self._return_to_menu = False
     self._pre_result_display = None
+    self._root_match_id = None
+    self._branch_from_turn = None
     if setup:
       if not self._choose_openings(yellow, blue, auto_ai_skills):
         self._return_to_menu = True
@@ -106,9 +110,9 @@ class Main:
           self._run_ai_turn()
         self._finish_action()
         if not game.gameOver:
-          winner = game.check_game_over()
+          winner = game.winner()
           if winner is not None:
-            self._finish_game(winner + ' wins')
+            self._finish_game(winner.name + ' wins', winner=winner)
 
       game.DrawGameState(self.screen)
       game.drawText(self.screen, game.message)
@@ -172,7 +176,10 @@ class Main:
       resigning = next(player for player in self.game.players
                        if player.color == self._control_color)
       winner = next(player for player in self.game.players if player is not resigning)
-      self._finish_game(f'{winner.name} wins ({resigning.name} gave up)')
+      self._finish_game(
+        f'{winner.name} wins ({resigning.name} gave up)',
+        winner=winner, reason='give_up', resigned_color=resigning.color,
+      )
     return False
 
   def _configured_opponent(self):
@@ -307,7 +314,8 @@ class Main:
     self.game.message = f'{current.name}: {kind}'
     self._sync_model_controls()
 
-  def _finish_game(self, message):
+  def _finish_game(self, message, *, winner=None, reason='win',
+                   resigned_color=None):
     """Leave the final board visible with both sides' pieces and skills."""
     game = self.game
     self._pre_result_display = (self.cheat, self.view,
@@ -315,9 +323,33 @@ class Main:
                                 self._control_color)
     game.message = message
     game.gameOver = True
+    self._save_match_log(message, winner=winner, reason=reason,
+                         resigned_color=resigned_color)
     self._set_view('god')
     game.controls.skills_expanded = True
     self._clear_board_selection()
+
+  def _save_match_log(self, message, *, winner=None, reason='win',
+                      resigned_color=None):
+    winner_player = winner if winner is not None else self.game.winner()
+    winner_color = winner_player.color if winner_player is not None else ''
+    winner_name = winner_player.name if winner_player is not None else ''
+    parent_id = self._root_match_id
+    branch_turn = self._branch_from_turn if parent_id is not None else None
+    record = build_match_record(
+      self.game,
+      initial_view=self._initial_view,
+      winner_color=winner_color,
+      winner_name=winner_name,
+      reason=reason,
+      message=message,
+      resigned_color=resigned_color,
+      parent_id=parent_id,
+      branch_from_turn=branch_turn,
+    )
+    save_match_record(record)
+    if self._root_match_id is None:
+      self._root_match_id = record.id
 
   def _handle_key(self, key):
     if key == py.K_q:
@@ -336,6 +368,10 @@ class Main:
             self._pre_result_display)
           self._set_view(self.view)
           self._pre_result_display = None
+          if self._root_match_id is not None:
+            self._branch_from_turn = game.turn
+        elif self._root_match_id is not None and self._branch_from_turn is not None:
+          self._branch_from_turn = min(self._branch_from_turn, game.turn)
       game.animate = False
       game.move = None
       game.moveMade = False
@@ -358,6 +394,8 @@ class Main:
         self._set_view(view)
         self._pre_result_display = None
       game.reset(game.Yellow, game.Blue)
+      self._root_match_id = None
+      self._branch_from_turn = None
       self._sync_model_controls()
       for name, value in control_state.items():
         setattr(game.controls, name, value)
@@ -412,9 +450,9 @@ class Main:
 
   def _run_ai_turn(self):
     game = self.game
-    winner = game.check_game_over()
+    winner = game.winner()
     if winner is not None:
-      self._finish_game(winner + ' wins')
+      self._finish_game(winner.name + ' wins', winner=winner)
       return
     game.animate = True
     decisions = game.player.decision(game)
