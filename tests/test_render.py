@@ -99,3 +99,34 @@ class RenderTests(unittest.TestCase):
                         if call.args[3] is piece]
         self.assertEqual(len(moving_calls), 1)
         self.assertEqual(moving_calls[0].args[1:3], (4.5, 2.5))
+
+  def test_reusable_skills_darken_without_cross_while_one_shot_skills_cross_out(self):
+    with patch.dict(sys.modules, {'pygame': types.ModuleType('pygame')}):
+      render = importlib.import_module('modules.ui.render')
+    RenderGame = render.RenderGame
+    from modules.core.const import IMAGES
+
+    game = RenderGame(Player('classic', None, 'yellow', 'vvvvllll'),
+                      Player('classic', None, 'blue', 'vvvvllll'))
+    fake_images = {}
+    for player in game.players:
+      for name in player.skills:
+        fake_images[f'{player.color}_{name}'] = MagicMock()
+
+    game.Yellow.skills['lb'].used = True
+    game.Yellow.skills['fw'].used = True
+    pygame_stub = MagicMock()
+    surface = MagicMock()
+    with patch.dict(IMAGES, fake_images, clear=False), \
+         patch.object(render, 'py', pygame_stub):
+      game.drawSkills(surface, game.Yellow, game.Blue)
+    fake_images['yellow_lb'].set_alpha.assert_called_with(100)
+    fake_images['yellow_fw'].set_alpha.assert_called_with(100)
+    pygame_stub.draw.line.assert_not_called()
+
+    game.Yellow.skills['vc'].used = True
+    with patch.dict(IMAGES, fake_images, clear=False), \
+         patch.object(render, 'py', pygame_stub):
+      game.drawSkills(surface, game.Yellow, game.Blue)
+    fake_images['yellow_vc'].set_alpha.assert_called_with(100)
+    self.assertEqual(pygame_stub.draw.line.call_count, 2)

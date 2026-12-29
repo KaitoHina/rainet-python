@@ -19,6 +19,7 @@ from .viewport import LETTERBOX_COLOR, present
 
 
 SCORE_NAME_CENTER_Y = 852
+REUSABLE_SKILLS = ('lb', 'fw')
 
 
 def _draw_score_name(surface, name, x, center_y, max_width):
@@ -340,7 +341,7 @@ class RenderGame(Game):
           py.draw.rect(surface, border, (x-3, y-3, PIECE_SIZE+6,
                                          PIECE_SIZE+6), 3,
                        border_radius=8)
-        if player.skills[name].used:
+        if player.skills[name].used and name not in REUSABLE_SKILLS:
           py.draw.line(surface, (39, 48, 62), (x+8, y+8),
                        (x+PIECE_SIZE-8, y+PIECE_SIZE-8), 3)
           py.draw.line(surface, (39, 48, 62), (x+PIECE_SIZE-8, y+8),
