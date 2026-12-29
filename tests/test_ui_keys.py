@@ -277,6 +277,7 @@ class KeyboardTests(unittest.TestCase):
                      ('god', 'god', 'yellow'))
     self.assertTrue(game.Yellow.isHuman)
     self.assertFalse(game.Blue.isHuman)
+    self.assertEqual((game.Yellow.name, game.Blue.name), ('Human', 'AI'))
     self.assertIsInstance(game.Blue, Recursion)
     self.assertTrue(main._turn_is_human())
 
@@ -285,6 +286,7 @@ class KeyboardTests(unittest.TestCase):
                      ('god_blue', 'god_blue', 'blue'))
     self.assertFalse(game.Yellow.isHuman)
     self.assertTrue(game.Blue.isHuman)
+    self.assertEqual((game.Yellow.name, game.Blue.name), ('AI', 'Human'))
     self.assertTrue(main._turn_is_human() if game.player.color == 'blue'
                     else not main._turn_is_human())
 
@@ -339,6 +341,22 @@ class KeyboardTests(unittest.TestCase):
     with patch.object(game, 'drawSkills') as draw_skills:
       game.DrawGameState(self.main.screen)
       draw_skills.assert_called_once()
+
+  def test_finished_blue_pve_match_keeps_sides_names_and_result_message(self):
+    main = Main(Recursion('classic', 'AI', 'yellow', 'vvvvllll', depth=1),
+                Player('classic', 'Human', 'blue', 'llllvvvv'),
+                view='blue')
+    game = main.game
+    with patch('modules.ui.main.make_opponent',
+               side_effect=ValueError('Incompatible PPO skills')) as factory:
+      main._finish_game('Human wins')
+    factory.assert_not_called()
+    self.assertTrue(game.gameOver)
+    self.assertEqual((main.view, game.view), ('god', 'god'))
+    self.assertEqual(game.message, 'Human wins')
+    self.assertFalse(game.Yellow.isHuman)
+    self.assertTrue(game.Blue.isHuman)
+    self.assertEqual((game.Yellow.name, game.Blue.name), ('AI', 'Human'))
 
   def test_winning_move_enters_result_view_and_undo_restores_view(self):
     game = self.main.game

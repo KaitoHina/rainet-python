@@ -33,7 +33,6 @@ class Main:
     self.cheat = bool(cheat or is_cheat_view(view))
     self._control_color = perspective_color(view)
     self._match_pvp = bool(yellow.isHuman and blue.isHuman)
-    self._player_names = {yellow.color: yellow.name, blue.color: blue.name}
     self._return_to_menu = False
     self._pre_result_display = None
     if setup:
@@ -42,6 +41,9 @@ class Main:
         return
 
     self.game = RenderGame(yellow, blue, view, language=self.settings.language)
+    human_player = next((player for player in self.game.players
+                         if player.isHuman), None)
+    self._human_name = human_player.name if human_player is not None else None
     self.human_input = HumanInput(self.game)
     opponent = next((player for player in self.game.players
                      if not player.isHuman), None)
@@ -186,12 +188,13 @@ class Main:
     old_control = self._control_color
     self.view = view
     self.cheat = is_cheat_view(view)
-    self._control_color = perspective_color(view)
-    if not self._match_pvp and not self._set_control_color(self._control_color):
-      self.view = old_view
-      self.cheat = is_cheat_view(old_view)
-      self._control_color = old_control
-      return False
+    if not self.game.gameOver:
+      self._control_color = perspective_color(view)
+      if not self._match_pvp and not self._set_control_color(self._control_color):
+        self.view = old_view
+        self.cheat = is_cheat_view(old_view)
+        self._control_color = old_control
+        return False
     self.game.view = view
     self._clear_board_selection()
     self._sync_model_controls()
@@ -235,7 +238,7 @@ class Main:
       old_environment.close()
       current_ai.__dict__.pop('_env', None)
     current_ai.isHuman = True
-    current_ai.name = self._player_names.get(current_ai.color, current_ai.name)
+    current_ai.name = self._human_name or current_ai.color.title()
     self._install_policy(desired_ai, replacement)
     desired_ai.isHuman = False
     desired_ai.name = ai_name
