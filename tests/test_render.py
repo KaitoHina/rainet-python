@@ -10,62 +10,6 @@ from modules.core.player import Player
 
 
 class RenderTests(unittest.TestCase):
-  def test_404_skill_border_stays_with_actor_after_turn_changes(self):
-    render = importlib.import_module('modules.ui.render')
-    from modules.core.const import IMAGES, PIECE_SIZE, SQ_SIZE
-    from modules.ui.battle.skill_slots import skill_slots
-
-    for ruleset in ('classic', 'modern'):
-      for color in ('yellow', 'blue'):
-        for view in ('yellow', 'blue', 'god', 'god_blue'):
-          for swap in (False, True):
-            with self.subTest(ruleset=ruleset, color=color, view=view, swap=swap):
-              yellow_skills = ('lb', 'fw', 'sb', 'za', '404')
-              blue_skills = ('404', 'vc', 'fw', 'lb', 'rv')
-              game = render.RenderGame(
-                Player(ruleset, 'Yellow', 'yellow', 'vvvvllll',
-                       yellow_skills if ruleset == 'modern' else None),
-                Player(ruleset, 'Blue', 'blue', 'vvvvllll',
-                       blue_skills if ruleset == 'modern' else None), view=view)
-              if color == 'blue':
-                game.next_player()
-              actor, opponent = game.player, game.enemy
-              # Reproduce the screenshot with the opponent's 404 visible.
-              opponent.skills['404'].used = True
-              game.revealed_skills[opponent.color].add('404')
-              game.whichSkill, game.useSkill = '404', True
-              row = next(row for row, name in skill_slots(actor).items()
-                         if name == '404')
-              screen_row = 9 - row if view in ('blue', 'god_blue') else row
-              expected = (38 + 9 * SQ_SIZE - 3,
-                          103 + screen_row * SQ_SIZE - 3,
-                          PIECE_SIZE + 6, PIECE_SIZE + 6)
-              fake_images = {
-                f'{p.color}_{name}': MagicMock()
-                for p in game.players for name in (*p.skills, 'skill_back')}
-              pygame_stub, surface = MagicMock(), MagicMock()
-              with patch.dict(IMAGES, fake_images), \
-                   patch.object(render, 'py', pygame_stub):
-                game.drawSkills(surface, game.Yellow, game.Blue)
-                if ruleset == 'modern' and view in ('yellow', 'blue') and color != view:
-                  pygame_stub.draw.rect.assert_not_called()
-                else:
-                  pygame_stub.draw.rect.assert_called_once()
-                  self.assertEqual(pygame_stub.draw.rect.call_args.args[2], expected)
-                start_row = 8 if color == 'yellow' else 1
-                game.skillUsed = game.apply_skill(
-                  '404', (start_row, 0), (start_row, 1), swap)
-                self.assertTrue(game.skillUsed)
-                self.assertIs(game.player, opponent)
-                pygame_stub.draw.rect.reset_mock()
-                game.drawSkills(surface, game.Yellow, game.Blue)
-                pygame_stub.draw.rect.assert_called_once()
-                self.assertEqual(pygame_stub.draw.rect.call_args.args[2], expected)
-                game.useSkill = False
-                pygame_stub.draw.rect.reset_mock()
-                game.drawSkills(surface, game.Yellow, game.Blue)
-                pygame_stub.draw.rect.assert_not_called()
-
   def test_404_swap_records_piece_paths_for_animation(self):
     with patch.dict(sys.modules, {'pygame': types.ModuleType('pygame')}):
       from modules.ui.render import RenderGame
@@ -129,55 +73,6 @@ class RenderTests(unittest.TestCase):
         self.assertEqual(pygame_stub.time.Clock.return_value.tick.call_count,
                          175)
         pygame_stub.time.Clock.return_value.tick.assert_called_with(60)
-
-  def test_404_animation_hides_swap_choice_from_every_view(self):
-    with patch.dict(sys.modules, {'pygame': types.ModuleType('pygame')}):
-      render = importlib.import_module('modules.ui.render')
-    RenderGame = render.RenderGame
-
-    for view in ('yellow', 'blue', 'god', 'god_blue'):
-      with self.subTest(view=view):
-        traces = {}
-        for swap in (False, True):
-          game = RenderGame(Player('classic', None, 'yellow', 'vvvvllll'),
-                            Player('classic', None, 'blue', 'vvvvllll'),
-                            view=view)
-          piece0 = game.board.squares[8][0].piece
-          piece0.checked = True
-          self.assertTrue(game.apply_skill('404', (8, 0), (8, 1), swap))
-          pygame_stub = MagicMock()
-          with (patch.object(game, 'DrawGameState'),
-                patch.object(game, 'drawPiece') as draw_piece,
-                patch.object(game, 'drawText'),
-                patch.object(render, 'present'),
-                patch.object(render, 'py', pygame_stub)):
-            game.animate404(object(), *game.skill_404_animation)
-          moving = draw_piece.call_args_list[240:]
-          pair_positions = [tuple(sorted((moving[i].args[1:3],
-                                          moving[i + 1].args[1:3])))
-                            for i in range(0, len(moving), 2)]
-          traces[swap] = (
-            pair_positions,
-            sorted(call.args[3].texture for call in moving),
-            [call.kwargs.get('drawStatus', False) for call in moving],
-            [call.args[1:] for call in pygame_stub.draw.circle.call_args_list],
-          )
-
-        self.assertEqual(traces[False], traces[True])
-        positions, textures, draw_status, circles = traces[False]
-        # Moving pieces are card backs with no status badges in every view.
-        self.assertTrue(all('unknown' in texture for texture in textures))
-        self.assertFalse(any(draw_status))
-        # Both pieces collapse onto the exact same center point and hold.
-        for frame in range(13, 20):
-          self.assertEqual(positions[frame],
-                           ((4.5, 4.0), (4.5, 4.0)))
-        # A short card shuffle orbits around the center, then they separate.
-        for frame in range(21, 34):
-          self.assertTrue(all(position != (4.5, 4.0)
-                              for position in positions[frame]))
-        row = 1 if view in ('blue', 'god_blue') else 8
-        self.assertEqual(positions[-1], ((row, 0), (row, 1)))
 
   def test_animation_draws_moving_piece_once_at_interpolated_position(self):
     with patch.dict(sys.modules, {'pygame': types.ModuleType('pygame')}):

@@ -1,34 +1,19 @@
 import sys, os
-import threading
-import time
 import pygame as py
 from typing import Literal
 from pygame.locals import *
 
 from ai.catalog import available_models, make_opponent
 from ai.recursion import Recursion
-from ai.search_policy import (
-  CancelFlag,
-  SearchCancelled,
-  clear_thread_cancel_flag,
-  clear_thread_report_sink,
-  set_thread_cancel_flag,
-  set_thread_report_sink,
-)
 from ..core.const import *
 from ..core.match_log import build_match_record, save_match_record
 from ..core.move import Move
 from .console import print_board
 from .render import RenderGame
 from .battle.human_input import HumanInput
-from .battle.battle_controls import view_choice_result
 from .opening.setup import choose_human_opening, wait_for_player
 from .i18n import UISettings
 from .viewport import canvas, logical_pos, present, resize_window
-
-
-# Seconds an AI search may run before the UI shows a "thinking" notice.
-AI_THINKING_DELAY = 0.25
 
 
 def _clear_terminal():
@@ -58,8 +43,6 @@ class Main:
     self._root_match_id = None
     self._branch_from_turn = None
     self._undo_batches = []
-    self._model_log = {}
-    self._ai_task = None
     if setup:
       if not self._choose_openings(yellow, blue, auto_ai_skills):
         self._return_to_menu = True
@@ -125,7 +108,7 @@ class Main:
         if (ai_at_start and not reset_this_frame and game.turn == turn_at_start
             and not game.player.isHuman and not game.moveMade
             and not game.skillUsed):
-          self._poll_ai_turn()
+          self._run_ai_turn()
         self._finish_action()
         if not game.gameOver:
           winner = game.winner()
@@ -153,9 +136,6 @@ class Main:
           return self._handle_control_action(action)
         if pos[0] >= 615 and not self.game.controls.skills_expanded:
           return False
-        if self._ai_thinking():
-          # The worker may be reading the live game: board input waits.
-          return False
         self.human_input.handle_click(pos, self.view, self._control_color)
     elif event.type == py.KEYDOWN:
       return self._handle_key(event.key)
@@ -164,27 +144,19 @@ class Main:
   def _handle_control_action(self, action):
     if isinstance(action, tuple):
       if action[0] == 'view_choice':
-        # Switching sides would move the AI policy while the worker is
-        # reading it; toggling cheat on the same side is safe.
-        if (self._ai_thinking() and
-            perspective_color(action[1]) != perspective_color(self.view)):
-          return False
-        self._set_view(view_choice_result(action[1], self.cheat))
+        self._set_view(action[1])
       elif action[0] == 'cheat_choice':
         if bool(action[1]) != self.cheat:
           self._handle_key(py.K_c)
       elif action[0] == 'switch_model':
-        self._cancel_ai_task()
         self._switch_model(action[1], action[2])
       elif action[0] == 'model_depth':
-        self._cancel_ai_task()
         self._model_depth = max(1, min(8, self._model_depth + action[1]))
         opponent = self._configured_opponent()
         if isinstance(opponent, Recursion):
           opponent.DEPTH = self._model_depth
         self._sync_model_controls()
       elif action[0] == 'skill_scope':
-        self._cancel_ai_task()
         self._model_skill_scope = action[1]
         opponent = self._configured_opponent()
         if isinstance(opponent, Recursion):
@@ -197,10 +169,6 @@ class Main:
       return self._handle_key(py.K_v)
     if action == 'cheat':
       return self._handle_key(py.K_c)
-    if action in ('undo', 'redo', 'restart'):
-      # These change the live game the worker is reading: stop the search
-      # first, then let the normal key handler perform the action.
-      self._cancel_ai_task()
     if action == 'undo':
       return self._handle_key(py.K_z)
     if action == 'redo':
@@ -208,9 +176,6 @@ class Main:
     if action == 'restart':
       return self._handle_key(py.K_r)
     if action == 'give_up' and not self.game.gameOver:
-      # Resigning mid-search is safe: the worker aborts on its private
-      # observation copy before the live game changes underneath it.
-      self._cancel_ai_task()
       resigning = next(player for player in self.game.players
                        if player.color == self._control_color)
       winner = next(player for player in self.game.players if player is not resigning)
@@ -223,25 +188,6 @@ class Main:
   def _configured_opponent(self):
     return next((player for player in self.game.players
                  if player.color == self._model_color), None)
-
-  @staticmethod
-  def _model_log_snapshot(opponent):
-    if isinstance(opponent, Recursion):
-      return {
-        'type': 'recursion',
-        'color': opponent.color,
-        'options': {
-          'depth': int(opponent.DEPTH),
-          'skill_deduction': 1 if opponent.skill_scope == 'all' else 0,
-        },
-      }
-    kind = 'model' if hasattr(opponent, 'model') else 'random'
-    return {'type': kind, 'color': opponent.color, 'options': {}}
-
-  def _record_current_model_config(self):
-    opponent = self._configured_opponent()
-    if opponent is not None and not opponent.isHuman and not self.game.gameOver:
-      self._model_log[self.game.turn] = self._model_log_snapshot(opponent)
 
   def _turn_is_human(self):
     """Whether the selected perspective controls the current turn."""
@@ -295,8 +241,7 @@ class Main:
         self.game.ruleset, kind, color=desired_ai.color,
         depth=self._model_depth, skill_scope=self._model_skill_scope,
         selected_skills=desired_ai.selected_skills,
-        model_path=model_path if kind == 'model' else None,
-        language=self.settings.language)
+        model_path=model_path if kind == 'model' else None)
     except (ImportError, FileNotFoundError, ValueError) as error:
       self.game.message = str(error)
       return False
@@ -336,9 +281,7 @@ class Main:
     self.game.controls.configure_model(
       kind, depth=self._model_depth,
       skill_scope=self._model_skill_scope,
-      model_paths=available_models(), model_path=self._model_path,
-      ai_color=self._model_color)
-    self._record_current_model_config()
+      model_paths=available_models(), model_path=self._model_path)
 
   def _switch_model(self, kind, model_path):
     """Replace the AI policy while retaining the current match state."""
@@ -351,8 +294,7 @@ class Main:
       replacement = make_opponent(
         self.game.ruleset, kind, color=current.color,
         depth=self._model_depth, skill_scope=self._model_skill_scope,
-        selected_skills=current.selected_skills, model_path=model_path,
-        language=self.settings.language)
+        selected_skills=current.selected_skills, model_path=model_path)
     except (ImportError, FileNotFoundError, ValueError) as error:
       self.game.message = str(error)
       return
@@ -407,7 +349,6 @@ class Main:
       resigned_color=resigned_color,
       parent_id=parent_id,
       branch_from_turn=branch_turn,
-      model_configs=self._model_log,
     )
     save_match_record(record)
     if self._root_match_id is None:
@@ -415,23 +356,8 @@ class Main:
 
   def _handle_key(self, key):
     if key == py.K_q:
-      self._cancel_ai_task()
       self._return_to_menu = True
       return True
-    if key in (py.K_b, py.K_i, py.K_BACKSPACE):
-      # Read-only diagnostics stay usable while a decision is in flight.
-      game = self.game
-      if key == py.K_BACKSPACE:
-        _clear_terminal()
-      elif key == py.K_b:
-        print_board(game, self.view)
-      else:
-        self._print_game_info()
-      return False
-    if self._ai_thinking() and key in (py.K_z, py.K_x, py.K_r):
-      # Undo, redo and restart change the live game the worker is reading:
-      # stop the search before applying them.
-      self._cancel_ai_task()
     game = self.game
     if key == py.K_z:
       was_finished = game.gameOver
@@ -453,9 +379,6 @@ class Main:
             self._branch_from_turn = game.turn
         elif self._root_match_id is not None and self._branch_from_turn is not None:
           self._branch_from_turn = min(self._branch_from_turn, game.turn)
-        self._model_log = {turn: model for turn, model in self._model_log.items()
-                           if turn < game.turn}
-        self._record_current_model_config()
       self._reset_transient_action_state()
       return False
     if key == py.K_x:
@@ -480,14 +403,12 @@ class Main:
         self._set_view(view)
         self._pre_result_display = None
       game.reset(game.Yellow, game.Blue)
-      self._model_log.clear()
       self._root_match_id = None
       self._branch_from_turn = None
       self._undo_batches.clear()
       self._sync_model_controls()
       for name, value in control_state.items():
         setattr(game.controls, name, value)
-      self.game.controls.ai_thinking = False
       _clear_terminal()
       return True
     if key == py.K_c:
@@ -496,13 +417,16 @@ class Main:
       print('Game mode ->', 'cheat' if self.cheat else 'normal')
       return False
     if key == py.K_v:
-      if self._ai_thinking():
-        # Swapping sides would move the AI policy while the worker reads it.
-        return False
       color = perspective_color(self.view)
       next_color = 'blue' if color == 'yellow' else 'yellow'
       self._set_view(cheat_view(next_color) if self.cheat else next_color)
       return False
+    if key == py.K_BACKSPACE:
+      _clear_terminal()
+    elif key == py.K_b:
+      print_board(game, self.view)
+    elif key == py.K_i:
+      self._print_game_info()
     return False
 
   def _reset_transient_action_state(self):
@@ -548,112 +472,14 @@ class Main:
               {name: skill.log for name, skill in player.skills.items()})
     print('-------------------------------------')
 
-  def _ai_thinking(self):
-    """Whether a background AI decision is still in flight."""
-    return self._ai_task is not None
-
-  def _sync_thinking_controls(self):
-    """Keep the Options panel's view lock in step with the worker."""
-    self.game.controls.ai_thinking = self._ai_thinking()
-
-  def _start_ai_task(self):
-    """Compute the AI decision on a daemon thread so frames keep rendering.
-
-    ``decision()`` only reads the live game (the search deep-copies it via
-    ``observe()``), so gameplay-mutating input is ignored while the task
-    runs instead of being allowed to race the worker.  The decision itself
-    is applied back on the main thread by :meth:`_poll_ai_turn`.
-
-    The task carries a cancel flag handed to the search policy: setting
-    it aborts a runaway search (quit to menu, resign) within a node or two
-    instead of leaving the worker consuming CPU until it finishes.
-    """
-    player = self.game.player
-    task = {'done': threading.Event(), 'result': None, 'error': None,
-            'cancel': CancelFlag(), 'report': [],
-            'started': time.monotonic()}
-
-    def worker():
-      policy = getattr(player, 'policy', None)
-      if policy is not None:
-        policy.cancel_flag = task['cancel']
-      set_thread_cancel_flag(task['cancel'])
-      set_thread_report_sink(task['report'])
-      try:
-        task['result'] = player.decision(self.game)
-      except SearchCancelled:
-        print(f'{player.name}: search cancelled', flush=True)
-      except BaseException as error:  # re-raised on the main thread
-        task['error'] = error
-      finally:
-        clear_thread_cancel_flag()
-        clear_thread_report_sink()
-        if (policy is not None
-            and getattr(policy, 'cancel_flag', None) is task['cancel']):
-          policy.cancel_flag = None
-        task['done'].set()
-
-    task['thread'] = threading.Thread(target=worker, name='ai-decision',
-                                      daemon=True)
-    task['thread'].start()
-    return task
-
-  def _cancel_ai_task(self):
-    """Ask an in-flight search to stop and detach it from this match.
-
-    After cancellation the worker only unwinds its private observation
-    copy, so the live game may change again (menu, resign) without racing
-    it.  A pending-but-unapplied decision is dropped with the task.
-    """
-    task = self._ai_task
-    if task is None:
-      return
-    self._ai_task = None
-    task['cancel'].cancelled = True
-    self._sync_thinking_controls()
-
-  def _poll_ai_turn(self):
-    """Advance the AI turn from its background task without freezing the UI.
-
-    Fast decisions (random AI, shallow searches) finish before this notice
-    threshold; slow searches keep event handling, rendering and the window
-    responsive while the worker computes, and show a thinking message once
-    :data:`AI_THINKING_DELAY` has passed.
-    """
-    task = self._ai_task
-    if task is None:
-      task = self._ai_task = self._start_ai_task()
-    if task['done'].is_set():
-      self._ai_task = None
-      self._sync_thinking_controls()
-      if task['error'] is not None:
-        raise task['error']
-      # Print the buffered search report only for the decision that is
-      # actually applied, so a cancelled or restarted search never prints
-      # the same turn's report twice.
-      if task['report']:
-        sys.stdout.write('\n'.join(task['report']) + '\n')
-        sys.stdout.flush()
-      self._apply_ai_decision(task['result'])
-    elif time.monotonic() - task['started'] >= AI_THINKING_DELAY:
-      self.game.message = f'{self.game.player.name} is thinking'
-    self._sync_thinking_controls()
-
   def _run_ai_turn(self):
-    """Compute and apply the AI decision synchronously."""
-    self._apply_ai_decision(self.game.player.decision(self.game))
-
-  def _apply_ai_decision(self, decisions):
     game = self.game
-    if game.message.endswith(' is thinking'):
-      # Drop a stale notice even when the decision below turns out to be
-      # a no-op and never writes a new message.
-      game.message = ''
     winner = game.winner()
     if winner is not None:
       self._finish_game(winner.name + ' wins', winner=winner)
       return
     game.animate = True
+    decisions = game.player.decision(game)
     skill_choice = decisions['skill']
     if skill_choice is not None:
       game.whichSkill = skill_choice[0]

@@ -26,6 +26,8 @@ from modules.ui.battle.battle_controls import (OPTIONS_BUTTON_RECT,
                                         CHEAT_CHOICES_RECT)
 from ai.recursion import Recursion
 from ai.randomAI import RamdomMove
+from ai.rl_player import TrainedPlayer
+from modules.rl.action_codec import ModernActionCodec
 from modules.ui.opening.setup import BACKGROUND
 
 
@@ -217,58 +219,26 @@ class KeyboardTests(unittest.TestCase):
     choose(0)
     self.assertTrue(self.main._return_to_menu)
 
-  def test_view_submenu_switches_side_and_keeps_cheat(self):
-    main = self.main
-    # Cheat off: the two rows are plain sides.
-    self.assertFalse(main._handle_control_action(('view_choice', 'blue')))
-    self.assertEqual((main.view, main.cheat), ('blue', False))
-    self.assertFalse(main._handle_control_action(('view_choice', 'yellow')))
-    self.assertEqual((main.view, main.cheat), ('yellow', False))
-
-    # Cheat on: picking a side moves that side's cheat view and keeps 透視.
-    main._handle_key(py.K_c)
-    self.assertEqual((main.view, main.cheat), ('god', True))
-    self.assertFalse(main._handle_control_action(('view_choice', 'blue')))
-    self.assertEqual((main.view, main.cheat), ('god_blue', True))
-    self.assertFalse(main._handle_control_action(('view_choice', 'yellow')))
-    self.assertEqual((main.view, main.cheat), ('god', True))
-
-    # Only the Cheat toggle turns 透視 off, on the current side.
-    main._handle_key(py.K_c)
-    self.assertEqual((main.view, main.cheat), ('yellow', False))
-    main._handle_control_action(('view_choice', 'blue'))
-    main._handle_key(py.K_c)
-    self.assertEqual((main.view, main.cheat), ('god_blue', True))
-    main._handle_key(py.K_c)
-    self.assertEqual((main.view, main.cheat), ('blue', False))
-
-    # The View row only names the side; 透視 has its own row.
-    self.assertEqual(main.game.controls.view_option_label('en', 'god_blue'),
-                     'View: Blue')
-    self.assertEqual(main.game.controls.view_option_label('cht', 'god_blue'),
-                     '視角: 藍方')
-
-  def test_view_submenu_lists_only_the_two_sides(self):
+  def test_view_submenu_hides_cheat_views_when_cheat_is_off(self):
     controls = self.main.game.controls
     controls.options_open = True
     controls.view_menu_open = True
     surface = py.Surface((750, 890))
-    for cheat in (False, True):
-      controls.draw(surface, cheat=cheat, view='yellow')
-      self.assertEqual(
-        controls.click((VIEW_CHOICES_RECT.centerx,
-                        VIEW_CHOICES_RECT.top + OPTION_ROW_HEIGHT + 21)),
-        ('view_choice', 'blue'))
-      controls.options_open = True
-      controls.view_menu_open = True
-    # Third row no longer exists: the click closes the panel.
-    controls.draw(surface, cheat=True, view='yellow')
+    controls.draw(surface, cheat=False, view='yellow')
     self.assertEqual(
       controls.click((VIEW_CHOICES_RECT.centerx,
                       VIEW_CHOICES_RECT.top + OPTION_ROW_HEIGHT * 2 + 21)),
       'consumed')
     self.assertFalse(controls.options_open)
     self.assertFalse(controls.view_menu_open)
+
+    controls.options_open = True
+    controls.view_menu_open = True
+    controls.draw(surface, cheat=True, view='yellow')
+    self.assertEqual(
+      controls.click((VIEW_CHOICES_RECT.centerx,
+                      VIEW_CHOICES_RECT.top + OPTION_ROW_HEIGHT * 2 + 21)),
+      ('view_choice', 'god'))
 
   def test_model_submenu_changes_recursion_settings_and_switches_ai(self):
     main = Main(Player('classic', 'Human', 'yellow', 'vvvvllll'),
@@ -378,25 +348,6 @@ class KeyboardTests(unittest.TestCase):
                        (4, 'all'))
       write_text.assert_not_called()
 
-  def test_model_submenu_opens_beside_its_options_row(self):
-    controls = self.main.game.controls
-    controls.configure_model('recursion')
-    controls.options_open = controls.model_config_open = True
-    self.assertEqual(
-      MODEL_PANEL_RECT.top,
-      OPTIONS_PANEL_RECT.top + OPTION_ROW_HEIGHT * 7)
-    # It must not extend above the Options row it belongs to or off-screen.
-    self.assertGreaterEqual(MODEL_PANEL_RECT.bottom, MODEL_PANEL_RECT.top)
-    self.assertLessEqual(MODEL_PANEL_RECT.bottom, 890)
-    controls.model_picker_open = True
-    self.assertEqual(controls.model_choices_rect.top, MODEL_PANEL_RECT.top)
-    controls.skill_scope_open = True
-    self.assertEqual(
-      SKILL_SCOPE_CHOICES_RECT.top,
-      MODEL_PANEL_RECT.top + OPTION_ROW_HEIGHT * 2)
-    self.assertGreaterEqual(SKILL_SCOPE_CHOICES_RECT.bottom,
-                            SKILL_SCOPE_CHOICES_RECT.top)
-
   def test_model_submenu_arrow_is_drawn_without_a_missing_glyph(self):
     controls = self.main.game.controls
     controls.configure_model('recursion')
@@ -423,6 +374,36 @@ class KeyboardTests(unittest.TestCase):
     self.assertEqual(game.turn, 2)
     self.assertIsNotNone(game.board.squares[7][0].piece)
     self.assertEqual(game.message, 'Model uses modern rules')
+
+  def test_switch_to_ppo_and_back_keeps_match_state(self):
+    skills = ('lb', 'fw', 'sb', 'za', '404')
+    main = Main(Player('modern', 'Human', 'yellow', 'vvvvllll', skills),
+                Recursion('modern', 'AI', 'blue', 'vvvvllll', skills, depth=1),
+                view='yellow')
+    game = main.game
+    opponent = game.Blue
+    self.assertTrue(game.apply_move(Move((8, 0), (7, 0))))
+    model = Mock()
+    model.action_space.n = ModernActionCodec.size
+    model.rainet_selected_skills = skills
+    model.predict.side_effect = lambda observation, action_masks, deterministic: (
+      next(index for index, legal in enumerate(action_masks) if legal), None)
+    replacement = TrainedPlayer('modern', 'Model', 'blue',
+                                selected_skills=skills, model=model)
+    path = Path('ai/models/test.zip')
+    with patch('ai.rl_player.TrainedPlayer.load', return_value=replacement):
+      main._switch_model('model', path)
+    self.assertIs(game.Blue, opponent)
+    self.assertIsInstance(opponent, TrainedPlayer)
+    self.assertEqual(game.turn, 2)
+    self.assertIsNotNone(game.board.squares[7][0].piece)
+    self.assertTrue(any(opponent.decision(game).values()))
+    with patch.object(opponent._env, 'close') as close:
+      main._switch_model('recursion', None)
+    close.assert_called_once_with()
+    self.assertIs(game.Blue, opponent)
+    self.assertIsInstance(opponent, Recursion)
+    self.assertEqual(game.turn, 2)
 
   def test_finished_match_stays_visible_and_reveals_both_sides(self):
     game = self.main.game

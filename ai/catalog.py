@@ -4,19 +4,14 @@ from importlib.util import find_spec
 from pathlib import Path
 
 from modules.core.player import Player
-from modules.core.translations import load_translations
 from .randomAI import RamdomMove
 from .recursion import Recursion
 
 
 MODELS_DIR = Path(__file__).resolve().parent / 'models'
-OPPONENT_NAMES = load_translations().get('opponent_names', {})
-
-
-def opponent_name(kind, language='en'):
-  """AI opponent's player name for the active UI language."""
-  names = OPPONENT_NAMES.get(language, OPPONENT_NAMES.get('en', {}))
-  return names.get(kind)
+OPPONENT_NAMES = {
+  'random': '鳳凰院凶真', 'recursion': '超級嗨客', 'model': '菲利斯喵喵',
+}
 
 
 def available_models():
@@ -27,22 +22,21 @@ def available_models():
 
 
 def make_opponent(ruleset, kind, *, color='blue', depth=4, selected_skills=None,
-                  model_path=None, skill_scope='all', language='en'):
+                  model_path=None, skill_scope='all'):
   """Construct the selected opponent on either side of the board."""
   if kind == 'human':
     return Player(ruleset, color.title(), color,
                   selected_skills=selected_skills)
-  name = opponent_name(kind, language)
   if kind == 'random':
-    return RamdomMove(ruleset, name, color,
+    return RamdomMove(ruleset, OPPONENT_NAMES[kind], color,
                       selected_skills=selected_skills)
   if kind == 'recursion':
-    return Recursion(ruleset, name, color,
+    return Recursion(ruleset, OPPONENT_NAMES[kind], color,
                      selected_skills=selected_skills, depth=depth,
                      skill_scope=skill_scope)
   if kind == 'model' and model_path is not None:
     from .rl_player import TrainedPlayer
-    player = TrainedPlayer.load(ruleset, name, color,
+    player = TrainedPlayer.load(ruleset, OPPONENT_NAMES[kind], color,
                                 selected_skills=selected_skills,
                                 model_path=model_path)
     player.model_path = Path(model_path)

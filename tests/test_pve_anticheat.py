@@ -3,14 +3,32 @@
 import contextlib
 import io
 import random
+from types import SimpleNamespace
 import unittest
+
+import numpy as np
 
 from ai.randomAI import RamdomMove
 from ai.recursion import Recursion
+from ai.rl_player import TrainedPlayer
 from modules.core.game import Game
 from modules.core.piece import Link, Virus
 from modules.core.player import Player
+from modules.rl.action_codec import ModernActionCodec
+from modules.rl.modern_env import ModernDuelEnv
 from modules.skills.rabbit_virus import RabbitTrap
+
+
+class RecordingModel:
+  def __init__(self, action_size, obs_size, selected_skills=None):
+    self.action_space = SimpleNamespace(n=action_size)
+    self.observation_space = SimpleNamespace(shape=(obs_size,))
+    self.rainet_selected_skills = selected_skills
+    self.last_observation = None
+
+  def predict(self, observation, *, action_masks, deterministic):
+    self.last_observation = np.asarray(observation).copy()
+    return int(np.flatnonzero(action_masks)[0]), None
 
 
 class PvEAntiCheatTests(unittest.TestCase):
@@ -70,6 +88,27 @@ class PvEAntiCheatTests(unittest.TestCase):
             decision = ai.decision(game)
           results.append((decision, ai.counter))
         self.assertEqual(results[0], results[1])
+
+  def test_modern_ppo_observation_and_decision_are_invariant_to_hidden_state(self):
+    ai_skills = ('lb', 'fw', 'sb', 'za', '404')
+    models = []
+    decisions = []
+    for game, ai in self._setup_hidden_variants(
+      'modern',
+      lambda: TrainedPlayer(
+        'modern', 'PPO', 'blue', 'llllvvvv', ai_skills,
+        model=RecordingModel(ModernActionCodec.size,
+                             ModernDuelEnv.observation_size, ai_skills),
+      ),
+    ):
+      try:
+        decisions.append(ai.decision(game))
+        models.append(ai.model)
+      finally:
+        ai.close()
+    np.testing.assert_array_equal(models[0].last_observation,
+                                  models[1].last_observation)
+    self.assertEqual(decisions[0], decisions[1])
 
 
 if __name__ == '__main__':
