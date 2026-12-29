@@ -1,60 +1,18 @@
 """Search decision policy used by the recursive AI player."""
 
 import random
-import threading
 import timeit
 from itertools import combinations
 from math import copysign, isinf
+from weakref import ref
 
 from modules.core.const import WINNINGSCORE
-from modules.core.piece import Link, Virus
+from modules.core.piece import Link, Unknown, Virus
 from modules.core.utils import score_board
+from modules.tactics.server import (server_entry_pressure,
+                                    server_gate_control)
+from .belief import FormationBelief
 from .selection import choose_piece
-
-
-class SearchCancelled(Exception):
-  """Raised inside a search when the UI cancels the in-flight decision."""
-
-
-class CancelFlag:
-  """Deepcopy-safe one-shot latch the UI sets to abort a running search.
-
-  A plain attribute write is atomic under the GIL, and unlike a
-  ``threading.Event`` this object survives the ``deepcopy`` the search
-  performs on the game (``observe()`` copies players and their policies).
-  """
-
-  __slots__ = ('cancelled',)
-
-  def __init__(self):
-    self.cancelled = False
-
-
-_search_cancel = threading.local()
-
-
-def set_thread_cancel_flag(flag):
-  """Attach a CancelFlag to the calling thread's in-flight search.
-
-  The UI runs one search per worker thread; keeping the flag on the thread
-  prevents a newer task (which may reuse the same policy object) from
-  overwriting the flag the older search is checking.
-  """
-  _search_cancel.flag = flag
-
-
-def clear_thread_cancel_flag():
-  """Detach the calling thread's cancel flag after a search finishes."""
-  _search_cancel.flag = None
-
-
-def set_thread_report_sink(sink):
-  """Buffer a search report until the UI knows the decision will be used."""
-  _search_cancel.report_sink = sink
-
-
-def clear_thread_report_sink():
-  _search_cancel.report_sink = None
 
 
 class SearchPolicy:
@@ -70,24 +28,8 @@ class SearchPolicy:
     self.skill_scope = skill_scope
     self.best_move = None
     self.counter = 0
-    # Optional CancelFlag owned by the UI: when set, the running search
-    # aborts at its next node instead of hogging the game loop until done.
-    self.cancel_flag = None
-
-  def _cancel_requested(self):
-    flag = getattr(_search_cancel, 'flag', None)
-    if flag is None:
-      flag = self.cancel_flag
-    return flag is not None and flag.cancelled
-
-  @staticmethod
-  def _emit_report(lines):
-    sink = getattr(_search_cancel, 'report_sink', None)
-    if sink is not None:
-      sink.extend(lines)
-      return
-    for line in lines:
-      print(line)
+    self.belief = None
+    self._belief_game_ref = None
 
   @property
   def depth(self):
@@ -129,14 +71,35 @@ class SearchPolicy:
     return random.choice(valid_moves)
 
   def decide(self, player, game):
-    if self._cancel_requested():
-      raise SearchCancelled()
     decisions = {'move': None, 'skill': None}
     if game.winner() is not None:
       return decisions
     observed = game.observe(player.color)
+    self._update_belief(player, game, observed)
     actions = self._legal_actions(observed)
     if not actions:
+      return decisions
+
+    # Take an immediate publicly certain win before anything else.
+    winning = self._immediate_win(actions, observed)
+    if winning is not None:
+      if winning[0] == 'move':
+        decisions['move'] = self._match_move(game, winning[1])
+      else:
+        decisions['skill'] = list(winning)
+      self.best_move = decisions['move']
+      return decisions
+
+    # A revealed Link is a concrete objective, not a heuristic preference.
+    # Resolve that capture before comparing routine progress actions such as
+    # LB, unless leaving the server open lets the opponent win next turn.
+    priority = self._certain_link_capture(actions, observed)
+    if priority is not None:
+      if priority[0] == 'move':
+        decisions['move'] = self._match_move(game, priority[1])
+      else:
+        decisions['skill'] = list(priority)
+      self.best_move = decisions['move']
       return decisions
 
     self.counter = 0
@@ -150,28 +113,83 @@ class SearchPolicy:
         best_score + cost) - cost
       if best_action is None or score > best_score:
         best_action, best_score = action, score
-    # A search cancelled after its last node must not print a report that a
-    # restarted search would print again for the same turn.
-    if self._cancel_requested():
-      raise SearchCancelled()
 
     if best_action[0] == 'move':
       decisions['move'] = self._match_move(game, best_action[1])
     else:
       decisions['skill'] = list(best_action)
     self.best_move = decisions['move']
-    self._emit_report([
-      '-------------------------------------',
-      f'Depth: {self.depth}',
-      f'Skill search: {self.skill_scope}',
-      f'Runtime: {timeit.default_timer() - start:.4f} s',
-      f'Evaluated: {self.counter} positions',
-      'bestAction: ' + str(decisions['move'].coordinate_label
-                            if decisions['move'] else decisions['skill']),
-      f"{player.name}'s score : {best_score}",
-      '-------------------------------------',
-    ])
+    print('-------------------------------------')
+    print('Depth:', self.depth)
+    print('Skill search:', self.skill_scope)
+    print(f'Runtime: {timeit.default_timer() - start:.4f} s')
+    print('Evaluated:', self.counter, 'positions')
+    print('bestAction:', (decisions['move'].coordinate_label
+                          if decisions['move'] else decisions['skill']))
+    print(player.name + "'s score :", best_score)
+    print('-------------------------------------')
     return decisions
+
+  @staticmethod
+  def _immediate_win(actions, game):
+    """Return an action that wins immediately using only visible information."""
+    actor = game.player
+    for action in actions:
+      if action[0] == 'move':
+        game._apply_legal_move(action[1])
+      elif not game.apply_skill(*action):
+        continue
+      try:
+        if game.winner() is actor:
+          return action
+      finally:
+        game.undo()
+    return None
+
+  def _certain_link_capture(self, actions, game):
+    """Return a safe capture of a publicly revealed enemy Link."""
+    for action in actions:
+      target = None
+      if action[0] == 'move':
+        move = action[1]
+        target = (move.end_row, move.end_col)
+      elif action[0] == 'za':
+        target = game.player.skills['za']._destination(game, action[1])
+      if target is None:
+        continue
+      square = game.board.squares[target[0]][target[1]]
+      if (square.has_enemy_piece(game.player.color) and
+          square.piece.name == 'link' and square.piece.checked):
+        if self._opponent_has_lethal_entry(game, action):
+          continue
+        return action
+    return None
+
+  def _opponent_has_lethal_entry(self, game, action):
+    """Check whether taking ``action`` leaves the opponent a 1-turn entry win."""
+    if action[0] == 'move':
+      game._apply_legal_move(action[1])
+    elif not game.apply_skill(*action):
+      return True
+    try:
+      enemy = game.player
+      potential_enter = max(
+        enemy.link_enter,
+        sum(piece.name != 'virus' for piece in game.enemy.serverStack),
+      )
+      if potential_enter + enemy.link_eat < 3:
+        return False
+      return self._entry_pressure(game, enemy.color, horizon=1) > 0
+    finally:
+      game.undo()
+
+  def _update_belief(self, player, game, observed):
+    """Track only public evidence from the current live match."""
+    if (self.belief is None or self.belief.color != player.color or
+        self._belief_game_ref is None or self._belief_game_ref() is not game):
+      self.belief = FormationBelief(player.color)
+      self._belief_game_ref = ref(game)
+    self.belief.update(observed, game.gamelog)
 
   @staticmethod
   def _skill_cost(action):
@@ -200,14 +218,12 @@ class SearchPolicy:
                       skill_plies=None):
     """Search legal actions; optionally limit skills to the next reply."""
     self.counter += 1
-    if self._cancel_requested():
-      raise SearchCancelled()
     if depth == 0 or game.winner() is not None:
-      return score_board(game)
+      return self._position_score(game)
     actions = (self._legal_actions(game) if skill_plies != 0 else
                [('move', move) for move in game.legal_moves()])
     if not actions:
-      return score_board(game)
+      return self._position_score(game)
     best = float('-inf')
     for action in self._ordered_actions(game.player, game, actions, depth):
       cost = self._skill_cost(action)
@@ -220,6 +236,133 @@ class SearchPolicy:
       if alpha >= beta:
         break
     return best
+
+  def _position_score(self, game):
+    """Evaluate a leaf with progress, mobility and defensive pressure.
+
+    ``score_board`` is deliberately kept as the base score.  The additional
+    terms belong to the recursive player's policy rather than the game core:
+    LB is a shared movement resource, Links need protection before they are
+    pushed, and an open server lane can be worth more than one ordinary move.
+    """
+    score = score_board(game)
+    if isinf(score):
+      return score
+    attacker = game.player.color
+    defender = game.enemy.color
+
+    attacker_pressure = self._entry_pressure(game, attacker, horizon=2)
+    defender_pressure = self._entry_pressure(game, defender, horizon=2)
+    potential_enter = max(
+      game.player.link_enter,
+      sum(piece.name != 'virus' for piece in game.enemy.serverStack),
+    )
+    pressure_weight = (300 if (potential_enter + game.player.link_eat >= 3)
+                       else 45)
+    score += (attacker_pressure - defender_pressure) * pressure_weight
+
+    # A piece on the approach to the opponent's Exit can deny a route, while
+    # the opponent's gate control denies ours.  This term makes the policy
+    # keep a defender near the server instead of forwarding every piece.
+    score += 18 * (
+      server_gate_control(game, attacker)
+      - server_gate_control(game, defender)
+    )
+
+    # Installing LB should have a visible long-term value even though it does
+    # not change the square immediately.  The opponent's mobility is
+    # subtracted because this is a negamax score from the side-to-move view.
+    score += 3.5 * (
+      self._mobility_value(game, attacker)
+      - self._mobility_value(game, defender)
+    )
+
+    # Penalise a Link that can be taken on the next turn.  Unknown enemy
+    # identities remain probabilities from FormationBelief; no hidden piece
+    # information is read here.
+    score -= 24 * self._link_attack_risk(game, attacker)
+    score += 24 * self._link_attack_risk(game, defender)
+    return score
+
+  def _link_probability(self, game, color, position):
+    """Return the public Link probability for one occupied square."""
+    piece = game.board.squares[position[0]][position[1]].piece
+    if piece is None:
+      return 0.0
+    if piece.name == 'link':
+      return 1.0
+    if piece.name == 'virus':
+      return 0.0
+    if (self.belief is not None and
+        color == self.belief.enemy_color):
+      return self.belief.link_probability(position)
+    return 0.5
+
+  def _entry_pressure(self, game, color, *, horizon):
+    """Estimate a side's safe Link entry within ``horizon`` moves."""
+    probability = lambda position: self._link_probability(game, color, position)
+    return server_entry_pressure(game, color, probability, horizon=horizon)
+
+  @staticmethod
+  def _mobility_value(game, color):
+    """Value active LB/SB movement choices for ``color``.
+
+    A normal one-square move is not counted as boosted mobility.  Long and
+    diagonal moves are, so a freshly installed LB gets credit for the options
+    it creates without changing the board's legal-move rules.
+    """
+    value = 0.0
+    for row in game.board.squares:
+      for square in row:
+        piece = square.piece
+        if piece is None or piece.color != color:
+          continue
+        moves = game.board.legal_moves_from((square.row, square.col))
+        boosted = sum(
+          abs(move.end_row - move.start_row) > 1 or
+          abs(move.end_col - move.start_col) > 1
+          for move in moves
+        )
+        if piece.lb or (piece.sb and not piece.sb_captured):
+          value += 8.0 + 2.0 * boosted
+        value += 0.25 * boosted
+    return value
+
+  def _link_attack_risk(self, game, color):
+    """Estimate immediate attacks against a side's Link mass."""
+    enemy = 'blue' if color == 'yellow' else 'yellow'
+    risk = 0.0
+    for row in game.board.squares:
+      for target_square in row:
+        target = target_square.piece
+        if target is None or target.color != color:
+          continue
+        link_probability = self._link_probability(
+          game, color, (target_square.row, target_square.col))
+        if not link_probability:
+          continue
+        attackers = 0
+        supporters = 0
+        target_position = (target_square.row, target_square.col)
+        for source_row in game.board.squares:
+          for source_square in source_row:
+            piece = source_square.piece
+            if piece is None:
+              continue
+            if piece.color == enemy:
+              attackers += any(
+                move.end == target_position
+                for move in game.board.legal_moves_from(
+                  (source_square.row, source_square.col))
+              )
+            elif piece.color == color and source_square is not target_square:
+              supporters += any(
+                move.end == target_position
+                for move in game.board.legal_moves_from(
+                  (source_square.row, source_square.col))
+              )
+        risk += link_probability * max(0.0, attackers - 0.5 * supporters)
+    return risk
 
   @staticmethod
   def _legal_actions(game):
@@ -241,9 +384,11 @@ class SearchPolicy:
                        if game.is_skill_legal(skill, position))
     return actions
 
-  @staticmethod
-  def _enemy_link_probability(game):
+  def _enemy_link_probability(self, game, position=None):
     """Estimate an unseen enemy identity from public captures and checks."""
+    if (position is not None and self.belief is not None and
+        game.player.color == self.belief.color):
+      return self.belief.link_probability(position)
     enemy = game.enemy
     known = [piece for piece in game.board.pieces_for(enemy.color)
              if piece.checked and piece.name != 'unknown']
@@ -266,6 +411,14 @@ class SearchPolicy:
       skill_plies = None if self.skill_scope == 'all' else 1
     name = action[0]
     target = None
+    if name == 'move':
+      move = action[1]
+      source = game.board.squares[move.start_row][move.start_col]
+      destination = game.board.squares[move.end_row][move.end_col]
+      if (destination.is_ally_exit(game.player.color) and
+          isinstance(source.piece, Unknown)):
+        return self._expected_action_score(
+          player, game, action, source, move.start, depth, skill_plies)
     if name == 'vc':
       target = action[1]
     elif name == 'move':
@@ -279,29 +432,38 @@ class SearchPolicy:
       unseen = (hidden is not None and hidden.color != game.player.color
                 and not hidden.checked)
       if unseen and name in ('vc', 'move', 'za'):
-        link_probability = self._enemy_link_probability(game)
-        expected = 0.0
-        try:
-          for probability, kind in ((link_probability, Link),
-                                    (1 - link_probability, Virus)):
-            if probability == 0:
-              continue
-            square.piece = kind(hidden.color, lb=hidden.lb,
-                                checked=hidden.checked, sb=hidden.sb,
-                                sb_captured=hidden.sb_captured,
-                                rv_unlocked=hidden.rv_unlocked)
-            score = self._apply_and_score(
-              player, game, action, depth, float('-inf'), float('inf'),
-              skill_plies)
-            # Infinite win/loss values cannot be averaged across hypotheses.
-            if isinf(score):
-              score = copysign(1_000_000, score)
-            expected += probability * score
-        finally:
-          square.piece = hidden
-        return expected
+        return self._expected_action_score(
+          player, game, action, square, target, depth, skill_plies)
     return self._apply_and_score(player, game, action, depth, alpha, beta,
                                  skill_plies)
+
+  def _expected_action_score(self, player, game, action, square, position,
+                             depth, skill_plies):
+    hidden = square.piece
+    if (self.belief is not None and
+        hidden.color == self.belief.enemy_color):
+      link_probability = self.belief.link_probability(position)
+    else:
+      link_probability = self._enemy_link_probability(game, position)
+    expected = 0.0
+    try:
+      for probability, kind in ((link_probability, Link),
+                                (1 - link_probability, Virus)):
+        if probability == 0:
+          continue
+        square.piece = kind(hidden.color, lb=hidden.lb,
+                            checked=hidden.checked, sb=hidden.sb,
+                            sb_captured=hidden.sb_captured,
+                            rv_unlocked=hidden.rv_unlocked)
+        score = self._apply_and_score(
+          player, game, action, depth, float('-inf'), float('inf'),
+          skill_plies)
+        if isinf(score):
+          score = copysign(1_000_000, score)
+        expected += probability * score
+    finally:
+      square.piece = hidden
+    return expected
 
   def _apply_and_score(self, player, game, action, depth, alpha, beta,
                        skill_plies):
@@ -318,6 +480,7 @@ class SearchPolicy:
   def find_best_move(self, player, game):
     self.counter = 0
     observed_game = game.observe(player.color)
+    self._update_belief(player, game, observed_game)
     self.best_move = next(iter(observed_game.legal_moves()), None)
     if self.best_move is None:
       return -WINNINGSCORE
@@ -329,15 +492,13 @@ class SearchPolicy:
     stop = timeit.default_timer()
     searched_move = self.best_move
     self.best_move = self._match_move(game, searched_move)
-    self._emit_report([
-      '-------------------------------------',
-      f'Depth: {self.depth}',
-      f'Runtime: {round(stop - start, 4)} s',
-      f'Evaluated: {self.counter} moves',
-      'bestMove: ' + str(self.best_move.coordinate_label if self.best_move else None),
-      f"{player.name}'s score : {score}",
-      '-------------------------------------',
-    ])
+    print('-------------------------------------')
+    print('Depth:', self.depth)
+    print(f'Runtime: {round(stop - start, 4)} s')
+    print('Evaluated:', self.counter, 'moves')
+    print('bestMove:', self.best_move.coordinate_label if self.best_move else None)
+    print(player.name + "'s score :", score)
+    print('-------------------------------------')
     return score
 
   @staticmethod

@@ -14,7 +14,7 @@ from .battle.skill_slots import skill_slots
 from .skill_art import skill_art_path
 from .battle.swap_prompt import draw_swap_prompt
 from .text import name_font, score_name_font
-from .i18n import format_template, game_message, tr
+from .i18n import game_message, tr
 from .viewport import LETTERBOX_COLOR, present
 
 
@@ -192,9 +192,7 @@ class RenderGame(Game):
     # The board already draws its original top artwork behind this text.
     board_width = min(WIDTH, surface.get_width())
     if not text:
-      text = format_template(self.language, 'turn_line',
-                             turn=tr(self.language, 'Turn'),
-                             number=self.turn, name=self.player.name)
+      text = f'{tr(self.language, "Turn")} {self.turn} · {self.player.name}'
     else:
       text = game_message(self.language, text)
     size = 28
@@ -257,8 +255,7 @@ class RenderGame(Game):
         SCORE_ROW_CENTERS,
       ):
         shown_label = tr(self.language, label) if self.language != 'en' else label.lower()
-        image = font.render(format_template(self.language, 'score_row',
-                                            label=shown_label, count=count),
+        image = font.render(f'{shown_label}: {count}',
                             True, py.Color('black'))
         ink = image.get_bounding_rect()
         surface.blit(image, (x, center_y - ink.centery))
@@ -377,8 +374,6 @@ class RenderGame(Game):
 
   def drawSkills(self, surface, Yellow:object, Blue:object):
     self.setSkillAlpha()
-    # Successful skills advance the turn before their animation finishes.
-    selected_player = self.enemy if self.skillUsed else self.player
     for player in (Yellow, Blue):
       hidden = (self.ruleset.name == 'modern' and not is_cheat_view(self.view) and
                 player.color != perspective_color(self.view))
@@ -390,7 +385,7 @@ class RenderGame(Game):
           continue
         surface.blit(IMAGES[player.color + '_' + name],
                      (x, y))
-        border = (235, 53, 65) if (player is selected_player and
+        border = (235, 53, 65) if (player is self.player and
                                     self.useSkill and self.whichSkill == name) else None
         if border:
           py.draw.rect(surface, border, (x-3, y-3, PIECE_SIZE+6,
@@ -475,55 +470,44 @@ class RenderGame(Game):
 
   def animate404(self, surface, first, second, piece0, piece1, swap,
                  shown0=None, shown1=None):
-    """Lift both selected pieces to the board center, shuffle, then deal them.
-
-    Every view uses the same masked animation: the pieces collapse onto the
-    exact same center point, do a short card shuffle, and slide to their final
-    squares.  The motion never depends on ``swap`` and the pieces render as
-    card backs while moving, so neither player can track which piece lands
-    where; the board afterwards shows the real result.
-    """
+    """Shuffle selected pieces through board center and return them."""
     screen_row0 = 9 - first[0] if is_blue_view(self.view) else first[0]
     screen_row1 = 9 - second[0] if is_blue_view(self.view) else second[0]
     if first == second:
       return
     start0 = (screen_row0, first[1])
     start1 = (screen_row1, second[1])
-    center = (4.5, 4.0)
     destination0 = start1 if swap else start0
     destination1 = start0 if swap else start1
-    card0 = Unknown(piece0.color)
-    card1 = Unknown(piece1.color)
-    lane = 0.5
-    lift = 0.35
+    center = (4.5, 4.0)
+    radius = 0.62
+    stage0 = (center[0], center[1] - radius)
+    stage1 = (center[0], center[1] + radius)
     frames = 54
     hold_frames = 120  # Show both selected pieces for 2 s at 60 FPS.
     clock = py.time.Clock()
 
     for frame in range(-hold_frames, frames + 1):
       t = max(0, frame) / frames
-      blending = 0.0
-      if t < 0.24:
-        progress = self._ease(t / 0.24)
-        position0 = self._interpolate(start0, center, progress)
-        position1 = self._interpolate(start1, center, progress)
-      elif t < 0.36:
-        position0 = position1 = center
-        blending = 1.0
-      elif t < 0.64:
-        u = (t - 0.36) / 0.28
-        envelope = math.sin(math.pi * u)
-        phase = 2 * math.pi * 2 * u
-        ox = lane * envelope * math.sin(phase)
-        oy = lift * envelope * math.cos(phase)
-        position0 = (center[0] + ox, center[1] + oy)
-        position1 = (center[0] - ox, center[1] - oy)
-        blending = 1.0
+      if t < 0.3:
+        progress = self._ease(t / 0.3)
+        position0 = self._interpolate(start0, stage0, progress)
+        position1 = self._interpolate(start1, stage1, progress)
+        shuffling = False
+      elif t < 0.68:
+        progress = self._ease((t - 0.3) / 0.38)
+        angle0 = math.pi + math.pi * progress
+        angle1 = math.pi * progress
+        position0 = (center[0] + radius * math.sin(angle0),
+                     center[1] + radius * math.cos(angle0))
+        position1 = (center[0] + radius * math.sin(angle1),
+                     center[1] + radius * math.cos(angle1))
+        shuffling = True
       else:
-        progress = self._ease((t - 0.64) / 0.36)
-        position0 = self._interpolate(center, destination0, progress)
-        position1 = self._interpolate(center, destination1, progress)
-        blending = 1.0 - progress
+        progress = self._ease((t - 0.68) / 0.32)
+        position0 = self._interpolate(stage1, destination0, progress)
+        position1 = self._interpolate(stage0, destination1, progress)
+        shuffling = False
 
       self.DrawGameState(surface, exceptPieces=(piece0, piece1))
 
@@ -532,24 +516,17 @@ class RenderGame(Game):
                      (29 + int(col * SQ_SIZE), 95 + int(row * SQ_SIZE),
                       SQ_SIZE, SQ_SIZE), 3, border_radius=8)
 
-      if blending > 0:
-        cx = int(28 + center[1] * SQ_SIZE + SQ_SIZE // 2)
-        cy = int(95 + center[0] * SQ_SIZE + SQ_SIZE // 2)
-        outer = int(30 + 16 * blending)
-        py.draw.circle(surface, (255, 211, 85), (cx, cy), outer, 2)
-        py.draw.circle(surface, (255, 240, 180), (cx, cy),
-                       max(4, int(outer * 0.45)), 3)
+      if shuffling:
+        center_px = (58 + int(center[1] * SQ_SIZE),
+                     125 + int(center[0] * SQ_SIZE))
+        py.draw.circle(surface, (255, 211, 85), center_px, 46, 2)
 
-      if frame < 0:
-        self.drawPiece(surface, *position0,
-                       shown0 if shown0 is not None else piece0,
-                       drawStatus=True)
-        self.drawPiece(surface, *position1,
-                       shown1 if shown1 is not None else piece1,
-                       drawStatus=True)
-      else:
-        self.drawPiece(surface, *position0, card0, drawStatus=False)
-        self.drawPiece(surface, *position1, card1, drawStatus=False)
+      self.drawPiece(surface, *position0,
+                     shown0 if frame < 0 and shown0 is not None else piece0,
+                     drawStatus=True)
+      self.drawPiece(surface, *position1,
+                     shown1 if frame < 0 and shown1 is not None else piece1,
+                     drawStatus=True)
       self.drawText(surface, self.message)
       present(surface)
       clock.tick(60)

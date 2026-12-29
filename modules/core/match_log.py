@@ -94,21 +94,12 @@ def build_match_record(game, *, initial_view: str = 'yellow',
                        parent_id: str | None = None,
                        branch_from_turn: int | None = None,
                        match_id: str | None = None,
-                       created_at: str | None = None,
-                       model_configs: dict[int, dict] | None = None) -> MatchRecord:
+                       created_at: str | None = None) -> MatchRecord:
   """Snapshot a finished game and its exact action history."""
   now = datetime.now()
   stamp = created_at or now.strftime('%Y-%m-%d %H:%M:%S')
   record_id = match_id or f'{now.strftime("%Y%m%d_%H%M%S")}_{uuid.uuid4().hex[:6]}'
   view = 'blue' if initial_view in ('blue', 'god_blue') else 'yellow'
-  actions = game.action_history
-  model_configs = model_configs or {}
-  previous_model = None
-  for action in actions:
-    model = model_configs.get(action['turn'])
-    if model is not None and model != previous_model:
-      action['model'] = model
-      previous_model = model
   return MatchRecord(
     id=record_id,
     created_at=stamp,
@@ -116,7 +107,7 @@ def build_match_record(game, *, initial_view: str = 'yellow',
     initial_view=view,
     yellow=_serialize_player(game.Yellow),
     blue=_serialize_player(game.Blue),
-    actions=tuple(actions),
+    actions=tuple(game.action_history),
     winner_color=winner_color,
     winner_name=winner_name,
     reason=reason,

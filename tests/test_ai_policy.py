@@ -8,12 +8,19 @@ from ai.random_policy import RandomPolicy
 from ai.recursion import Recursion
 from ai.search_policy import SearchPolicy
 from modules.core.game import Game
+from modules.core.move import Move
 from modules.core.player import Player
-from modules.core.piece import Virus
+from modules.core.piece import Link, Virus
 from modules.skills.firewall import FireWall
 
 
 class AiPolicyTests(unittest.TestCase):
+  @staticmethod
+  def put_piece(game, position, kind, color, *, lb=False):
+    piece_type = Link if kind == 'link' else Virus
+    game.board.squares[position[0]][position[1]].piece = piece_type(
+      color, lb=lb)
+
   def test_search_depth_must_be_a_positive_integer(self):
     for depth in (0, -1, 1.5, True):
       with self.subTest(depth=depth), self.assertRaises(ValueError):
@@ -185,6 +192,30 @@ class AiPolicyTests(unittest.TestCase):
     self.assertFalse(exposed.lb)
     self.assertEqual(game.turn, 1)
 
+  def test_recursion_uses_lb_when_the_opening_link_is_not_exposed(self):
+    ai = Recursion('classic', 'AI', 'yellow', 'llllvvvv', depth=1)
+    game = Game(ai, Player('classic', 'Opp', 'blue', 'vvvvllll'))
+
+    decision = ai.decision(game)
+
+    self.assertEqual(decision['skill'][0], 'lb')
+    target = decision['skill'][1]
+    self.assertEqual(game.board.squares[target[0]][target[1]].piece.name,
+                     'link')
+
+  def test_link_attack_risk_uses_public_board_pressure(self):
+    ai = Recursion('classic', 'AI', 'yellow', 'llllvvvv', depth=1)
+    game = Game(ai, Player('classic', 'Opp', 'blue', 'vvvvllll'))
+    for row in game.board.squares:
+      for square in row:
+        square.piece = None
+    self.put_piece(game, (6, 3), 'link', 'yellow')
+    self.put_piece(game, (5, 3), 'virus', 'blue')
+
+    self.assertEqual(ai.policy._link_attack_risk(game, 'yellow'), 1.0)
+    game.board.squares[5][3].piece = None
+    self.assertEqual(ai.policy._link_attack_risk(game, 'yellow'), 0.0)
+
   def test_recursion_cannot_see_unchecked_enemy_formation(self):
     def decision_against(formation):
       ai = Recursion('classic', 'AI', 'yellow', 'llllvvvv', depth=2)
@@ -235,6 +266,64 @@ class AiPolicyTests(unittest.TestCase):
     for action in (('lb', (8, 0)), ('fw', (5, 0))):
       ai.policy._action_score(ai, observed, action)
       self.assertEqual(snapshot(observed), before)
+
+  def test_recursion_blocks_a_boosted_server_entry_before_using_skills(self):
+    ai = Recursion('classic', 'Null', 'yellow', 'llllvvvv', depth=1)
+    game = Game(ai, Player('classic', None, 'blue', 'llllvvvv'))
+    for row in game.board.squares:
+      for square in row:
+        square.piece = None
+    self.put_piece(game, (8, 2), 'virus', 'yellow')
+    self.put_piece(game, (6, 7), 'link', 'yellow')
+    self.put_piece(game, (7, 3), 'link', 'blue', lb=True)
+    game.Blue.skills['lb'].used = True
+    game.Blue.link_enter = 3
+    game.Yellow.serverStack = [Link('blue') for _ in range(3)]
+
+    decision = ai.decision(game)
+
+    self.assertEqual(decision['move'], Move((8, 2), (8, 3)))
+    self.assertIsNone(decision['skill'])
+    self.assertTrue(game.apply_move(decision['move']))
+
+  def test_recursion_takes_immediate_win_before_guarding_server(self):
+    ai = Recursion('classic', 'Null', 'yellow', 'llllvvvv', depth=1)
+    game = Game(ai, Player('classic', None, 'blue', 'llllvvvv'))
+    for row in game.board.squares:
+      for square in row:
+        square.piece = None
+    self.put_piece(game, (8, 2), 'virus', 'yellow')
+    self.put_piece(game, (1, 3), 'link', 'yellow')
+    self.put_piece(game, (7, 3), 'link', 'blue', lb=True)
+    game.Blue.skills['lb'].used = True
+    game.Blue.link_enter = 3
+    game.Yellow.serverStack = [Link('blue') for _ in range(3)]
+    game.Yellow.link_enter = 3
+
+    decision = ai.decision(game)
+
+    self.assertEqual(decision['move'], Move((1, 3), (0, 3)))
+    self.assertIsNone(decision['skill'])
+
+  def test_recursion_blocks_lethal_server_entry_instead_of_greedy_link_capture(self):
+    ai = Recursion('classic', 'Null', 'yellow', 'llllvvvv', depth=1)
+    game = Game(ai, Player('classic', None, 'blue', 'llllvvvv'))
+    for row in game.board.squares:
+      for square in row:
+        square.piece = None
+    self.put_piece(game, (8, 2), 'virus', 'yellow')
+    self.put_piece(game, (6, 7), 'link', 'yellow')
+    self.put_piece(game, (5, 7), 'link', 'blue')
+    game.board.squares[5][7].piece.checked = True
+    self.put_piece(game, (7, 3), 'link', 'blue', lb=True)
+    game.Blue.skills['lb'].used = True
+    game.Blue.link_enter = 3
+    game.Yellow.serverStack = [Link('blue') for _ in range(3)]
+
+    decision = ai.decision(game)
+
+    self.assertEqual(decision['move'], Move((8, 2), (8, 3)))
+    self.assertIsNone(decision['skill'])
 
 
 if __name__ == '__main__':

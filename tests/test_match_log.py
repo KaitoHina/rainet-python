@@ -41,32 +41,6 @@ class MatchLogTests(unittest.TestCase):
     game.undo()
     self.assertEqual(len(game.action_history), 1)
 
-  def test_model_config_is_log_metadata_only_when_changed(self):
-    skills = ('lb', 'fw', 'rv', '404', 'sb')
-    game = Game(Player('modern', 'Alice', 'yellow', 'llllvvvv', skills),
-                Player('modern', 'Bob', 'blue', 'vvvvllll', skills))
-    self.assertTrue(game.apply_skill('rv', (8, 0)))
-    self.assertTrue(game.apply_skill('404', (1, 0), (1, 1), True))
-    self.assertTrue(game.apply_move(Move((8, 0), (7, 0))))
-
-    initial = {'type': 'recursion', 'color': 'blue',
-               'options': {'depth': 4, 'skill_deduction': 0}}
-    changed = {'type': 'recursion', 'color': 'blue',
-               'options': {'depth': 5, 'skill_deduction': 1}}
-    record = build_match_record(
-      game, winner_color='yellow', winner_name='Alice',
-      model_configs={1: initial, 2: initial, 3: changed},
-    )
-    self.assertEqual(record.total_actions, 3)
-    self.assertEqual([action['turn'] for action in record.actions], [1, 2, 3])
-    self.assertEqual([action.get('model') for action in record.actions],
-                     [initial, None, changed])
-    self.assertTrue(all('model' not in action for action in game.action_history))
-    replayed = replay_game_from_record(record)
-    for action in record.actions:
-      self.assertTrue(apply_recorded_action(replayed, action))
-    self.assertEqual(replayed.turn, game.turn)
-
   def test_modern_match_replays_deterministically_including_rv_sb_za_404_fw(self):
     y_skills = ('lb', 'fw', 'rv', 'za', '404')
     b_skills = ('lb', 'fw', 'sb', 'za', '404')
