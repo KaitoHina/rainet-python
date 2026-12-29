@@ -150,14 +150,7 @@ class TrainedPlayer(Player):
       return {'move': None, 'skill': None}
 
     if self.ruleset.name == 'modern':
-      self._env.game = game.observe(self.color)
-      self._env.agent_color = self.color
-      action, _ = self.model.predict(
-        self._env._observation(self.color),
-        action_masks=self._env.action_masks(), deterministic=True)
-      encoded = ModernActionCodec.decode(
-        int(action), self._env.game, self.color)
-      return self._decision_from_action(encoded)
+      raise ValueError('Modern PPO models require the modern-rl branch')
 
     self._env.agent_color = self.color
     self._env._core.control_color = self.color

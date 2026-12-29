@@ -10,7 +10,7 @@ from sb3_contrib.common.maskable.distributions import (
 )
 from sb3_contrib.common.maskable.policies import MaskableActorCriticPolicy
 
-from .action_codec import CompactActionCodec, ModernActionCodec
+from .action_codec import CompactActionCodec
 from .action_features import (
     ACTION_CONTEXT_SIZE,
     FEATURES_PER_404,
@@ -96,30 +96,6 @@ class BalancedMaskablePolicy(MaskableActorCriticPolicy):
         self.action_dist = BalancedActionDistribution(
             CompactActionCodec.size
         )
-
-
-class ModernBalancedActionDistribution(BalancedActionDistribution):
-    _GROUPS = (
-        (0, ModernActionCodec.lb_start),
-        (ModernActionCodec.lb_start, ModernActionCodec.fw_start),
-        (ModernActionCodec.fw_start, ModernActionCodec.vc_start),
-        (ModernActionCodec.vc_start, ModernActionCodec.swap_start),
-        (ModernActionCodec.swap_start, ModernActionCodec.rv_start),
-        (ModernActionCodec.rv_start, ModernActionCodec.sb_start),
-        (ModernActionCodec.sb_start, ModernActionCodec.za_start),
-        (ModernActionCodec.za_start, ModernActionCodec.size),
-    )
-
-
-class ModernBalancedMaskablePolicy(MaskableActorCriticPolicy):
-    """Learn all seven skill groups without penalizing small action groups."""
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        if self.action_space.n != ModernActionCodec.size:
-            raise ValueError('Modern policy requires modern compact actions')
-        self.action_dist = ModernBalancedActionDistribution(
-            ModernActionCodec.size)
 
 
 class GuideMaskablePolicy(BalancedMaskablePolicy):

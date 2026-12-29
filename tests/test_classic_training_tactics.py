@@ -82,6 +82,25 @@ class ClassicTrainingTacticsTests(unittest.TestCase):
                         hanging['link_exposure_after'])
         self.assertGreater(rescue_reward, hanging_reward)
 
+    def test_tactical_starts_support_every_legal_skill_selection(self):
+        # A modern player may pick any five of the seven skills. A tactical
+        # start must not assume that LB or VC is among them.
+        from modules.core.rules import MODERN, MODERN_SKILLS
+        from itertools import combinations
+
+        scenarios = ('entry', 'rescue', 'capture', 'known_capture', 'defense')
+        for selected in combinations(MODERN_SKILLS, MODERN.selected_count):
+            if 'vc' in selected and 'lb' in selected:
+                continue
+            with self.subTest(skills=selected):
+                for scenario in scenarios:
+                    game = Game(
+                        Player('modern', None, 'yellow', 'llllvvvv', selected),
+                        Player('modern', None, 'blue', 'llllvvvv', selected),
+                    )
+                    prepare_tactical_start(game, 'yellow', scenario)
+                    self.assertIsNone(game.winner())
+
 
 if __name__ == '__main__':
     unittest.main()
