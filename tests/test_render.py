@@ -74,6 +74,40 @@ class RenderTests(unittest.TestCase):
                          175)
         pygame_stub.time.Clock.return_value.tick.assert_called_with(60)
 
+  def test_404_animation_hides_swap_choice_from_opponent_view(self):
+    with patch.dict(sys.modules, {'pygame': types.ModuleType('pygame')}):
+      render = importlib.import_module('modules.ui.render')
+    RenderGame = render.RenderGame
+
+    traces = {}
+    for swap in (False, True):
+      game = RenderGame(Player('classic', None, 'yellow', 'vvvvllll'),
+                        Player('classic', None, 'blue', 'vvvvllll'),
+                        view='blue')
+      self.assertTrue(game.apply_skill('404', (8, 0), (8, 1), swap))
+      pygame_stub = MagicMock()
+      with (patch.object(game, 'DrawGameState'),
+            patch.object(game, 'drawPiece') as draw_piece,
+            patch.object(game, 'drawText'),
+            patch.object(render, 'present'),
+            patch.object(render, 'py', pygame_stub)):
+        game.animate404(object(), *game.skill_404_animation)
+      positions = [call.args[1:3] for call in draw_piece.call_args_list]
+      frames = [tuple(sorted(positions[i:i + 2]))
+                for i in range(0, len(positions), 2)]
+      traces[swap] = (
+        frames,
+        [call.args[3].texture for call in draw_piece.call_args_list],
+        [call.kwargs.get('drawStatus', False)
+         for call in draw_piece.call_args_list],
+        [call.args[1:] for call in pygame_stub.draw.circle.call_args_list],
+      )
+
+    self.assertEqual(traces[False], traces[True])
+    self.assertEqual(len(traces[False][0]), 175)
+    # Both pieces meet at the same center point before separating.
+    self.assertIn(2 * ((4.5, 4.0),), traces[False][0][:175])
+
   def test_animation_draws_moving_piece_once_at_interpolated_position(self):
     with patch.dict(sys.modules, {'pygame': types.ModuleType('pygame')}):
       from modules.ui.render import RenderGame
