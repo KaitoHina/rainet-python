@@ -30,7 +30,8 @@ class ModernDuelEnv(gym.Env):
 
     def __init__(self, *, selected_skills=None, max_steps=256,
                  tactical_starts=0.0, opponent='self-play',
-                 recursion_depth=2, tactical_shaping=0.009):
+                 recursion_depth=2, tactical_shaping=0.009,
+                 cycle_penalty=1.0, reversal_penalty=0.5):
         super().__init__()
         if opponent not in ('self-play', 'recursion', 'recursion-self-play',
                             'random'):
@@ -46,7 +47,13 @@ class ModernDuelEnv(gym.Env):
             raise ValueError('tactical_starts must be between 0 and 1')
         if tactical_shaping < 0:
             raise ValueError('tactical_shaping must not be negative')
+        if cycle_penalty < 0:
+            raise ValueError('cycle_penalty must not be negative')
+        if reversal_penalty < 0:
+            raise ValueError('reversal_penalty must not be negative')
         self.tactical_shaping = tactical_shaping
+        self.cycle_penalty = cycle_penalty
+        self.reversal_penalty = reversal_penalty
         self.selected_skills = MODERN.select_skills(selected_skills)
         self.opponent = opponent
         self.recursion_depth = recursion_depth
@@ -65,6 +72,8 @@ class ModernDuelEnv(gym.Env):
         self._opponent_player = None
         self._seen_states = set()
         self._strategy = None
+        self._previous_action = None
+        self._reversal_streak = 0
 
     def set_self_play_model(self, model, *, deterministic=False):
         self._self_play_model = model
@@ -98,6 +107,8 @@ class ModernDuelEnv(gym.Env):
                                  else yellow_player)
         self.game = Game(yellow_player, blue_player)
         self._steps = 0
+        self._previous_action = None
+        self._reversal_streak = 0
         tactical = self.np_random.random() < self.tactical_starts
         scenario = None
         if tactical:
@@ -247,6 +258,24 @@ class ModernDuelEnv(gym.Env):
             raise RuntimeError('Self-play policy selected an invalid action')
         return action
 
+    @staticmethod
+    def _is_reversal(action, previous):
+        """Detect a direct undo of the agent's immediately preceding turn.
+
+        The board can look new after the opponent replies, so a full-state
+        repeat check misses a piece that simply walks back and forth. This
+        catches that case and lets the trainer charge for it.
+        """
+        if previous is None or action[0] != previous[0]:
+            return False
+        if action[0] == 'move':
+            return action[1:] == (previous[2], previous[1])
+        if action[0] in ('lb', 'fw', 'sb', 'rv', 'vc', 'za'):
+            return action[1] == previous[1]
+        if action[0] == '404':
+            return tuple(sorted(action[1:3])) == tuple(sorted(previous[1:3]))
+        return False
+
     def _state_key(self):
         board = tuple((
             None if square.piece is None else (
@@ -273,6 +302,11 @@ class ModernDuelEnv(gym.Env):
                                           self.agent_color)
         if action is None:
             raise RuntimeError('Masked modern action did not decode')
+        reversed_previous = self._is_reversal(
+            action, self._previous_action)
+        self._reversal_streak = (
+            min(self._reversal_streak + 1, 4) if reversed_previous else 0)
+        self._previous_action = action
         before = self._score()
         before_tactical = self._tactical_score()
         if not self._apply(action):
@@ -294,12 +328,14 @@ class ModernDuelEnv(gym.Env):
                    1 if winner.color == self.agent_color else -1)
                   + 0.05 * (after - before) - 0.002
                   + self.tactical_shaping * (after_tactical - before_tactical)
-                  - (0.5 if repeated and winner is None else 0))
+                  - self.reversal_penalty * self._reversal_streak
+                  - (self.cycle_penalty if repeated and winner is None else 0))
         info = {
             'action_type': action[0], 'agent_decision': self._steps,
             'agent_color': self.agent_color, 'opponent': self._episode_opponent,
             'winner': None if winner is None else winner.color,
             'cycle_detected': repeated,
+            'reversal_streak': self._reversal_streak,
             'action_margin_delta': after - before,
             'own_piece_count': self.game.board.piece_mask(
                 self.agent_color).bit_count(),
