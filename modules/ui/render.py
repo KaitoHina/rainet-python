@@ -18,13 +18,41 @@ from .i18n import game_message, tr
 from .viewport import LETTERBOX_COLOR, present
 
 
-SCORE_NAME_CENTER_Y = 852
+SCORE_NAME_CENTER_Y = 851
+SCORE_ROW_CENTERS = (838, 864)
 REUSABLE_SKILLS = ('lb', 'fw')
 BOTTOM_BAR_Y = 817
 BOTTOM_BAR_SIZE = (615, 70)
-LEFT_TURN_POLYGON = ((4, 4), (281, 4), (329, 64), (4, 64))
-RIGHT_TURN_POLYGON = ((288, 4), (610, 4), (610, 64), (336, 64))
-TURN_PULSE_PERIOD_MS = 1800.0
+TURN_BORDER_WIDTH = 6
+TURN_BORDER_RADIUS = 8
+TURN_PULSE_PERIOD_MS = 1150.0
+
+
+def _rounded_polygon(points, radius=TURN_BORDER_RADIUS, segments=4):
+  """Round every corner of a convex polygon with quadratic Bezier arcs."""
+  rounded = []
+  count = len(points)
+  for index, corner in enumerate(points):
+    prev_pt = points[(index - 1) % count]
+    next_pt = points[(index + 1) % count]
+    v1 = (prev_pt[0] - corner[0], prev_pt[1] - corner[1])
+    v2 = (next_pt[0] - corner[0], next_pt[1] - corner[1])
+    len1 = math.hypot(*v1)
+    len2 = math.hypot(*v2)
+    r = min(radius, len1 * 0.4, len2 * 0.4)
+    start = (corner[0] + v1[0] / len1 * r, corner[1] + v1[1] / len1 * r)
+    end = (corner[0] + v2[0] / len2 * r, corner[1] + v2[1] / len2 * r)
+    for step in range(segments + 1):
+      t = step / segments
+      omt = 1 - t
+      x = omt * omt * start[0] + 2 * omt * t * corner[0] + t * t * end[0]
+      y = omt * omt * start[1] + 2 * omt * t * corner[1] + t * t * end[1]
+      rounded.append((round(x), round(y)))
+  return tuple(rounded)
+
+
+LEFT_TURN_POLYGON = _rounded_polygon(((4, 4), (281, 4), (329, 64), (4, 64)))
+RIGHT_TURN_POLYGON = _rounded_polygon(((288, 4), (610, 4), (610, 64), (336, 64)))
 
 
 def _draw_score_name(surface, name, x, center_y, max_width):
@@ -209,35 +237,38 @@ class RenderGame(Game):
   def drawGameInfo(self, surface, Yellow:object, Blue:object):
     left, right = ((Blue, Yellow) if is_blue_view(self.view)
                    else (Yellow, Blue))
+    if not self.gameOver:
+      self._draw_turn_border(surface, self.player is left)
     side = perspective_color(self.view)
     _draw_score_name(surface, left.name or left.color,
-                     10 if side == 'blue' else 20,
+                     14 if side == 'blue' else 20,
                      SCORE_NAME_CENTER_Y,
-                     175 if side == 'blue' else 165)
+                     170 if side == 'blue' else 164)
     _draw_score_name(surface, right.name or right.color,
-                     450, SCORE_NAME_CENTER_Y, 160)
-    font = (name_font(25) if self.language != 'en' else
+                     450, SCORE_NAME_CENTER_Y, 154)
+    font = (name_font(21) if self.language != 'en' else
             py.font.SysFont(os.path.join('assets/font/SoukouMincho.ttf'),
-                            40, True, False))
-    for player, x in ((left, 190), (right, 340)):
-      for label, count, y in (('Link', player.link_eat, 825),
-                              ('Virus', player.virus_eat, 855)):
+                            34, True, False))
+    for player, x in ((left, 190), (right, 344)):
+      for (label, count), center_y in zip(
+        (('Link', player.link_eat), ('Virus', player.virus_eat)),
+        SCORE_ROW_CENTERS,
+      ):
         shown_label = tr(self.language, label) if self.language != 'en' else label.lower()
         image = font.render(f'{shown_label}: {count}',
                             True, py.Color('black'))
-        surface.blit(image, (x, y))
-    if not self.gameOver:
-      self._draw_turn_border(surface, self.player is left)
+        ink = image.get_bounding_rect()
+        surface.blit(image, (x, center_y - ink.centery))
 
   @staticmethod
   def _draw_turn_border(surface, active_left: bool):
-    """Draw a slow pulsing red border around the active player's score bar."""
+    """Draw a pulsing rounded red border around the active player's score bar."""
     phase = 0.5 + 0.5 * math.sin(
       py.time.get_ticks() / TURN_PULSE_PERIOD_MS * 2 * math.pi)
-    alpha = int(70 + 165 * phase)
+    alpha = int(75 + 165 * phase)
     overlay = py.Surface(BOTTOM_BAR_SIZE, py.SRCALPHA)
     polygon = LEFT_TURN_POLYGON if active_left else RIGHT_TURN_POLYGON
-    py.draw.polygon(overlay, (235, 45, 55, alpha), polygon, 4)
+    py.draw.polygon(overlay, (235, 45, 55, alpha), polygon, TURN_BORDER_WIDTH)
     surface.blit(overlay, (0, BOTTOM_BAR_Y))
 
   def drawPiece(self, surface, row, col, piece, drawStatus=False):

@@ -140,22 +140,24 @@ class RenderTests(unittest.TestCase):
                       Player('classic', 'Blue', 'blue', 'vvvvllll'),
                       view='yellow')
     pygame_stub = MagicMock()
-    pygame_stub.time.get_ticks.return_value = 450  # peak of 1800ms sine wave
+    pygame_stub.time.get_ticks.return_value = render.TURN_PULSE_PERIOD_MS / 4
     surface = MagicMock()
     with patch.object(render, 'py', pygame_stub), \
          patch.object(render, '_draw_score_name'):
       game.drawGameInfo(surface, game.Yellow, game.Blue)
       self.assertEqual(pygame_stub.draw.polygon.call_args.args[1],
-                       (235, 45, 55, 235))
+                       (235, 45, 55, 240))
       self.assertEqual(pygame_stub.draw.polygon.call_args.args[2],
                        render.LEFT_TURN_POLYGON)
+      self.assertEqual(pygame_stub.draw.polygon.call_args.args[3],
+                       render.TURN_BORDER_WIDTH)
 
       # Switching to Blue's turn moves the border to the right half; trough dims alpha.
       game.next_player()
-      pygame_stub.time.get_ticks.return_value = 1350
+      pygame_stub.time.get_ticks.return_value = render.TURN_PULSE_PERIOD_MS * 3 / 4
       game.drawGameInfo(surface, game.Yellow, game.Blue)
       self.assertEqual(pygame_stub.draw.polygon.call_args.args[1],
-                       (235, 45, 55, 70))
+                       (235, 45, 55, 75))
       self.assertEqual(pygame_stub.draw.polygon.call_args.args[2],
                        render.RIGHT_TURN_POLYGON)
 
