@@ -82,7 +82,10 @@ class Main:
     os.system('clear')
     while True:
       game = self.game
-      ai_at_start = not self._turn_is_human()
+      # PvP has two plain ``Player`` objects.  The perspective may belong to
+      # Yellow while the current turn is Blue, but that does not make Blue an
+      # AI turn.  Use the player's capability rather than the view colour.
+      ai_at_start = not game.player.isHuman
       turn_at_start = game.turn
       reset_this_frame = False
       for event in py.event.get():
@@ -93,7 +96,7 @@ class Main:
 
       if not game.gameOver:
         if (ai_at_start and not reset_this_frame and game.turn == turn_at_start
-            and not self._turn_is_human() and not game.moveMade
+            and not game.player.isHuman and not game.moveMade
             and not game.skillUsed):
           self._run_ai_turn()
         self._finish_action()

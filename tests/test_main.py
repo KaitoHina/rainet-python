@@ -1,5 +1,6 @@
 import unittest
 from unittest.mock import patch
+import pygame as py
 
 from ai.recursion import Recursion
 from modules.ui.battle.clicker import Clicker
@@ -35,6 +36,24 @@ class HumanInputTests(unittest.TestCase):
     apply_move.assert_called_once()
     self.assertTrue(controller.game.moveMade)
     self.assertEqual(controller.game.turn, 2)
+
+  def test_pvp_does_not_call_ai_after_yellow_move(self):
+    from modules.ui.main import Main
+
+    yellow = Player('classic', 'Yellow', 'yellow', 'vvvvllll')
+    blue = Player('classic', 'Blue', 'blue', 'llllvvvv')
+    main = Main(yellow, blue, view='yellow')
+
+    main.human_input.handle_click((40, 663), 'yellow')
+    main.human_input.handle_click((40, 593), 'yellow')
+
+    self.assertEqual(main.game.turn, 2)
+    self.assertTrue(main.game.player.isHuman)
+    quit_event = py.event.Event(py.KEYDOWN, key=py.K_q)
+    with patch('modules.ui.main.py.event.get', side_effect=[[], [quit_event]]), \
+         patch('modules.ui.main.present'):
+      self.assertEqual(main.Gback(), 'menu')
+    self.assertEqual(main.game.turn, 2)
 
   def test_mouse_input_stops_when_turn_passes_to_ai(self):
     controller = make_input(Player('classic', None, 'yellow', 'vvvvllll'),
