@@ -168,7 +168,7 @@ class Main:
         if (self._ai_thinking() and
             perspective_color(action[1]) != perspective_color(self.view)):
           return False
-        self._set_view(view_choice_result(action[1], self.cheat, self.view))
+        self._set_view(view_choice_result(action[1], self.cheat))
       elif action[0] == 'cheat_choice':
         if bool(action[1]) != self.cheat:
           self._handle_key(py.K_c)

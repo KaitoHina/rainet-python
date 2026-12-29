@@ -217,57 +217,58 @@ class KeyboardTests(unittest.TestCase):
     choose(0)
     self.assertTrue(self.main._return_to_menu)
 
-  def test_view_submenu_side_picks_keep_cheat_on(self):
+  def test_view_submenu_switches_side_and_keeps_cheat(self):
     main = self.main
-    main._handle_key(py.K_c)
-    self.assertEqual((main.view, main.cheat), ('god', True))
-    # With 透視 on, plain side rows keep the current view (and cheat);
-    # only the cheat rows change the side.
-    self.assertFalse(main._handle_control_action(('view_choice', 'blue')))
-    self.assertEqual((main.view, main.cheat), ('god', True))
-    self.assertFalse(main._handle_control_action(('view_choice', 'yellow')))
-    self.assertEqual((main.view, main.cheat), ('god', True))
-    self.assertFalse(main._handle_control_action(('view_choice', 'god_blue')))
-    self.assertEqual((main.view, main.cheat), ('god_blue', True))
-    self.assertFalse(main._handle_control_action(('view_choice', 'yellow')))
-    self.assertEqual((main.view, main.cheat), ('god_blue', True))
-    self.assertFalse(main._handle_control_action(('view_choice', 'god')))
-    self.assertEqual((main.view, main.cheat), ('god', True))
-    # Only the Cheat toggle turns 透視 off, and then plain sides switch.
-    main._handle_key(py.K_c)
-    self.assertEqual((main.view, main.cheat), ('yellow', False))
+    # Cheat off: the two rows are plain sides.
     self.assertFalse(main._handle_control_action(('view_choice', 'blue')))
     self.assertEqual((main.view, main.cheat), ('blue', False))
     self.assertFalse(main._handle_control_action(('view_choice', 'yellow')))
     self.assertEqual((main.view, main.cheat), ('yellow', False))
-    # V keeps cheat on and switches sides; C turns cheat off on the same side.
+
+    # Cheat on: picking a side moves that side's cheat view and keeps 透視.
     main._handle_key(py.K_c)
     self.assertEqual((main.view, main.cheat), ('god', True))
-    main._handle_key(py.K_v)
+    self.assertFalse(main._handle_control_action(('view_choice', 'blue')))
+    self.assertEqual((main.view, main.cheat), ('god_blue', True))
+    self.assertFalse(main._handle_control_action(('view_choice', 'yellow')))
+    self.assertEqual((main.view, main.cheat), ('god', True))
+
+    # Only the Cheat toggle turns 透視 off, on the current side.
+    main._handle_key(py.K_c)
+    self.assertEqual((main.view, main.cheat), ('yellow', False))
+    main._handle_control_action(('view_choice', 'blue'))
+    main._handle_key(py.K_c)
     self.assertEqual((main.view, main.cheat), ('god_blue', True))
     main._handle_key(py.K_c)
     self.assertEqual((main.view, main.cheat), ('blue', False))
 
-  def test_view_submenu_hides_cheat_views_when_cheat_is_off(self):
+    # The View row only names the side; 透視 has its own row.
+    self.assertEqual(main.game.controls.view_option_label('en', 'god_blue'),
+                     'View: Blue')
+    self.assertEqual(main.game.controls.view_option_label('cht', 'god_blue'),
+                     '視角: 藍方')
+
+  def test_view_submenu_lists_only_the_two_sides(self):
     controls = self.main.game.controls
     controls.options_open = True
     controls.view_menu_open = True
     surface = py.Surface((750, 890))
-    controls.draw(surface, cheat=False, view='yellow')
+    for cheat in (False, True):
+      controls.draw(surface, cheat=cheat, view='yellow')
+      self.assertEqual(
+        controls.click((VIEW_CHOICES_RECT.centerx,
+                        VIEW_CHOICES_RECT.top + OPTION_ROW_HEIGHT + 21)),
+        ('view_choice', 'blue'))
+      controls.options_open = True
+      controls.view_menu_open = True
+    # Third row no longer exists: the click closes the panel.
+    controls.draw(surface, cheat=True, view='yellow')
     self.assertEqual(
       controls.click((VIEW_CHOICES_RECT.centerx,
                       VIEW_CHOICES_RECT.top + OPTION_ROW_HEIGHT * 2 + 21)),
       'consumed')
     self.assertFalse(controls.options_open)
     self.assertFalse(controls.view_menu_open)
-
-    controls.options_open = True
-    controls.view_menu_open = True
-    controls.draw(surface, cheat=True, view='yellow')
-    self.assertEqual(
-      controls.click((VIEW_CHOICES_RECT.centerx,
-                      VIEW_CHOICES_RECT.top + OPTION_ROW_HEIGHT * 2 + 21)),
-      ('view_choice', 'god'))
 
   def test_model_submenu_changes_recursion_settings_and_switches_ai(self):
     main = Main(Player('classic', 'Human', 'yellow', 'vvvvllll'),

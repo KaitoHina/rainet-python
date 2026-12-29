@@ -203,13 +203,12 @@ class ReplayUiTests(unittest.TestCase):
                                             VIEW_CHOICES_RECT.top +
                                             OPTION_ROW_HEIGHT // 2)),
                         self.screen, animate=False)
-    # Picking Yellow's normal row keeps the view and 透視 as they are;
-    # the cheat rows are what switch sides while 透視 is on.
-    self.assertEqual((viewer.view, viewer.cheat), ('god_blue', True))
+    # The View submenu lists sides only: picking Yellow moves to the Yellow
+    # side and keeps 透視 on (god), never silently turning cheat off.
     viewer.handle_event(py.event.Event(py.MOUSEBUTTONDOWN, button=1,
                                        pos=(VIEW_CHOICES_RECT.centerx,
                                             VIEW_CHOICES_RECT.top +
-                                            OPTION_ROW_HEIGHT * 2 + 21)),
+                                            OPTION_ROW_HEIGHT // 2)),
                         self.screen, animate=False)
     self.assertEqual((viewer.view, viewer.cheat), ('god', True))
     viewer.handle_event(py.event.Event(py.KEYDOWN, key=py.K_c), self.screen, animate=False)
