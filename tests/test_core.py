@@ -249,6 +249,39 @@ class CoreTests(unittest.TestCase):
     game.Blue.virus_eat = 1
     self.assertEqual(score_board(game) - baseline, -virus_capture_delta)
 
+  def test_redo_restores_undone_moves_and_skills_and_clears_on_new_branch(self):
+    game = Game(Player('modern', 'Y', 'yellow', 'llllvvvv', ('lb', 'fw', 'sb', 'za', '404')),
+                Player('modern', 'B', 'blue', 'vvvvllll', ('lb', 'fw', 'sb', 'za', '404')))
+    self.assertFalse(game.can_redo)
+    self.assertFalse(game.redo())
+
+    piece = game.board.squares[8][0].piece
+    self.assertTrue(game.apply_move(Move((8, 0), (7, 0))))
+    self.assertTrue(game.apply_skill('404', (1, 0), (1, 1), True))
+    swapped_first = game.board.squares[1][0].piece
+
+    game.undo()
+    game.undo()
+    self.assertEqual(game.turn, 1)
+    self.assertTrue(game.can_redo)
+    self.assertIs(game.board.squares[8][0].piece, piece)
+
+    self.assertTrue(game.redo())
+    self.assertEqual(game.turn, 2)
+    self.assertIs(game.board.squares[7][0].piece, piece)
+
+    self.assertTrue(game.redo())
+    self.assertEqual(game.turn, 3)
+    self.assertIs(game.board.squares[1][0].piece, swapped_first)
+    self.assertFalse(game.can_redo)
+
+    # Making a new move after undo clears the old redo stack.
+    game.undo()
+    self.assertTrue(game.can_redo)
+    self.assertTrue(game.apply_move(Move((1, 0), (2, 0))))
+    self.assertFalse(game.can_redo)
+    self.assertFalse(game.redo())
+
   def test_formations_are_valid_and_unique(self):
     self.assertEqual(len(battleArraies), 70)
     self.assertEqual(len(set(battleArraies)), len(battleArraies))

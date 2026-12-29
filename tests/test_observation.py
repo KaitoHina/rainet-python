@@ -83,6 +83,7 @@ class ObservationTests(unittest.TestCase):
 
     self.assertEqual(observed.gamelog, {})
     self.assertEqual(observed._move_history, [])
+    self.assertEqual(observed._redo_stack, [])
     self.assertEqual(observed.Yellow.skills['404'].log, [])
     self.assertIsNot(observed.board.squares[8][0].piece, yellow_first)
     self.assertIsNot(observed.board.squares[8][1].piece, yellow_second)

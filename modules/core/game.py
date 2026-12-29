@@ -21,6 +21,8 @@ class Game:
     self.gamelog = {}
     self._move_history = []
     self._action_history = []
+    self._redo_stack = []
+    self._replaying_redo = False
     self.revealed_skills = {'yellow': set(), 'blue': set()}
 
     self.Yellow, self.Blue = ((yellow, blue) if yellow.color == 'yellow'
@@ -97,7 +99,7 @@ class Game:
     last_action = self.gamelog[last_turn]
     self.gamelog.pop(last_turn)
     if self._action_history:
-      self._action_history.pop()
+      self._redo_stack.append(self._action_history.pop())
     self._revert_turn()
     if isinstance(last_action, Move):
       record = self._move_history.pop()
@@ -106,6 +108,34 @@ class Game:
     else:
       self.player.skills[last_action].undo(self)
     self.gameOver = False
+
+  @property
+  def can_redo(self) -> bool:
+    return bool(self._redo_stack)
+
+  def redo(self) -> bool:
+    """Re-apply the most recently undone move or skill."""
+    if self.gameOver or not self._redo_stack:
+      return False
+    action = self._redo_stack.pop()
+    self._replaying_redo = True
+    try:
+      if action['type'] == 'move':
+        applied = self.apply_move(
+          Move(tuple(action['start']), tuple(action['end'])))
+      elif action['type'] == 'skill':
+        target0 = tuple(action['target0'])
+        target1 = (None if action.get('target1') is None
+                   else tuple(action['target1']))
+        applied = self.apply_skill(
+          action['skill'], target0, target1, action.get('swap'))
+      else:
+        applied = False
+    finally:
+      self._replaying_redo = False
+    if not applied:
+      self._redo_stack.append(action)
+    return applied
 
   def apply_move(self, move) -> bool:
     """Validate and apply one move for the current player.
@@ -136,6 +166,8 @@ class Game:
     """Apply a move already returned by :meth:`legal_moves`."""
     record = self.board._apply_move(self, move)
     self._move_history.append(record)
+    if not self._replaying_redo:
+      self._redo_stack.clear()
     self._action_history.append({
       'turn': self.turn,
       'color': self.player.color,
@@ -172,6 +204,8 @@ class Game:
       self.message = f'{self.player.name} Used: {which} in {targets}'
     self.gamelog[self.turn] = which
     self.revealed_skills[self.player.color].add(which)
+    if not self._replaying_redo:
+      self._redo_stack.clear()
     self._action_history.append({
       'turn': self.turn,
       'color': self.player.color,
@@ -265,6 +299,7 @@ class Game:
     observed.gamelog = {}
     observed._move_history = []
     observed._action_history = []
+    observed._redo_stack = []
     observer = observed.Yellow if color == 'yellow' else observed.Blue
     for player in observed.players:
       for skill in player.skills.values():
