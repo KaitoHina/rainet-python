@@ -1,6 +1,7 @@
 """Search decision policy used by the recursive AI player."""
 
 import random
+import threading
 import timeit
 from itertools import combinations
 from math import copysign, isinf
@@ -33,11 +34,43 @@ class CancelFlag:
     self.cancelled = False
 
 
+_search_cancel = threading.local()
+
+
+def set_thread_cancel_flag(flag):
+  """Attach a CancelFlag to the calling thread's in-flight search.
+
+  The UI runs one search per worker thread; keeping the flag on the thread
+  prevents a newer task (which may reuse the same policy object) from
+  overwriting the flag the older search is checking.
+  """
+  _search_cancel.flag = flag
+
+
+def clear_thread_cancel_flag():
+  """Detach the calling thread's cancel flag after a search finishes."""
+  _search_cancel.flag = None
+
+
+def set_thread_report_sink(sink):
+  """Buffer a search report until the UI knows the decision will be used."""
+  _search_cancel.report_sink = sink
+
+
+def clear_thread_report_sink():
+  _search_cancel.report_sink = None
+
+
 class SearchPolicy:
   """Negamax alpha-beta policy with the legacy search behaviour."""
 
   ACTION_LIMITS = {'move': 4, 'lb': 3, 'fw': 2, 'vc': 2,
                    '404': 2, 'sb': 2, 'za': 3, 'rv': 2}
+
+  # A Sand Box piece moves two squares only until its next capture, which
+  # locks it for the rest of the match. Count that fragility as half value
+  # so the search does not treat SB as a free second Line Boost.
+  SB_MOBILITY_DISCOUNT = 0.5
 
   SKILL_SCOPES = ('all', 'reply')
 
@@ -51,6 +84,21 @@ class SearchPolicy:
     # Optional CancelFlag owned by the UI: when set, the running search
     # aborts at its next node instead of hogging the game loop until done.
     self.cancel_flag = None
+
+  def _cancel_requested(self):
+    flag = getattr(_search_cancel, 'flag', None)
+    if flag is None:
+      flag = self.cancel_flag
+    return flag is not None and flag.cancelled
+
+  @staticmethod
+  def _emit_report(lines):
+    sink = getattr(_search_cancel, 'report_sink', None)
+    if sink is not None:
+      sink.extend(lines)
+      return
+    for line in lines:
+      print(line)
 
   @property
   def depth(self):
@@ -92,6 +140,8 @@ class SearchPolicy:
     return random.choice(valid_moves)
 
   def decide(self, player, game):
+    if self._cancel_requested():
+      raise SearchCancelled()
     decisions = {'move': None, 'skill': None}
     if game.winner() is not None:
       return decisions
@@ -146,21 +196,27 @@ class SearchPolicy:
         best_score + cost) - cost
       if best_action is None or score > best_score:
         best_action, best_score = action, score
+    # A search cancelled after its last node must not print a report that a
+    # restarted search would print again for the same turn.
+    if self._cancel_requested():
+      raise SearchCancelled()
 
     if best_action[0] == 'move':
       decisions['move'] = self._match_move(game, best_action[1])
     else:
       decisions['skill'] = list(best_action)
     self.best_move = decisions['move']
-    print('-------------------------------------')
-    print('Depth:', self.depth)
-    print('Skill search:', self.skill_scope)
-    print(f'Runtime: {timeit.default_timer() - start:.4f} s')
-    print('Evaluated:', self.counter, 'positions')
-    print('bestAction:', (decisions['move'].coordinate_label
-                          if decisions['move'] else decisions['skill']))
-    print(player.name + "'s score :", best_score)
-    print('-------------------------------------')
+    self._emit_report([
+      '-------------------------------------',
+      f'Depth: {self.depth}',
+      f'Skill search: {self.skill_scope}',
+      f'Runtime: {timeit.default_timer() - start:.4f} s',
+      f'Evaluated: {self.counter} positions',
+      'bestAction: ' + str(decisions['move'].coordinate_label
+                            if decisions['move'] else decisions['skill']),
+      f"{player.name}'s score : {best_score}",
+      '-------------------------------------',
+    ])
     return decisions
 
   @staticmethod
@@ -288,8 +344,7 @@ class SearchPolicy:
                       skill_plies=None):
     """Search legal actions; optionally limit skills to the next reply."""
     self.counter += 1
-    flag = self.cancel_flag
-    if flag is not None and flag.cancelled:
+    if self._cancel_requested():
       raise SearchCancelled()
     if depth == 0 or game.winner() is not None:
       return self._position_score(game)
@@ -401,6 +456,11 @@ class SearchPolicy:
     A normal one-square move is not counted as boosted mobility.  Long and
     diagonal moves are, so a freshly installed LB gets credit for the options
     it creates without changing the board's legal-move rules.
+
+    A Sand Box piece is discounted: it moves two squares only until it
+    captures, and the capture locks it permanently.  Crediting it at the full
+    LB rate made SB look like a free second Line Boost, so the search would
+    spend the one-use card on its own piece.
     """
     if destinations is None:
       destinations = SearchPolicy._legal_destinations(game)
@@ -415,8 +475,10 @@ class SearchPolicy:
           abs(end[0] - position[0]) > 1 or abs(end[1] - position[1]) > 1
           for end in destinations[position]
         )
-        if piece.lb or (piece.sb and not piece.sb_captured):
+        if piece.lb:
           value += 8.0 + 2.0 * boosted
+        elif piece.sb and not piece.sb_captured:
+          value += SearchPolicy.SB_MOBILITY_DISCOUNT * (8.0 + 2.0 * boosted)
         value += 0.25 * boosted
     return value
 
@@ -571,13 +633,15 @@ class SearchPolicy:
     stop = timeit.default_timer()
     searched_move = self.best_move
     self.best_move = self._match_move(game, searched_move)
-    print('-------------------------------------')
-    print('Depth:', self.depth)
-    print(f'Runtime: {round(stop - start, 4)} s')
-    print('Evaluated:', self.counter, 'moves')
-    print('bestMove:', self.best_move.coordinate_label if self.best_move else None)
-    print(player.name + "'s score :", score)
-    print('-------------------------------------')
+    self._emit_report([
+      '-------------------------------------',
+      f'Depth: {self.depth}',
+      f'Runtime: {round(stop - start, 4)} s',
+      f'Evaluated: {self.counter} moves',
+      'bestMove: ' + str(self.best_move.coordinate_label if self.best_move else None),
+      f"{player.name}'s score : {score}",
+      '-------------------------------------',
+    ])
     return score
 
   @staticmethod

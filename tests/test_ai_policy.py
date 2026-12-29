@@ -349,6 +349,43 @@ class AiPolicyTests(unittest.TestCase):
     self.assertEqual(decision['move'], Move((8, 2), (8, 3)))
     self.assertIsNone(decision['skill'])
 
+  def test_recursion_does_not_sand_box_its_own_boosted_piece(self):
+    # Sand Box on own LB piece keeps the two-square move (unrevealed) and
+    # releases LB, so it looked like a free second Line Boost. The capture
+    # lock is permanent, so the evaluator discounts an SB piece's mobility.
+    ai = Recursion('modern', 'Null', 'yellow', 'llllvvvv',
+                   ('lb', 'fw', 'sb', 'za', '404'), depth=2)
+    game = Game(ai, Player('modern', None, 'blue', 'llllvvvv',
+                           ('lb', 'fw', 'sb', 'za', '404')))
+    own = (8, 0)
+    game.board.squares[own[0]][own[1]].piece.lb = True
+    game.Yellow.skills['lb'].used = True
+
+    decision = ai.decision(game)
+
+    self.assertNotEqual(decision['skill'], ['sb', own])
+
+  def test_sand_box_on_own_piece_is_discounted_in_mobility(self):
+    from modules.core.game import Game as G
+    from ai.search_policy import SearchPolicy
+    from modules.core.piece import Link as L
+    game = G(Player('modern', None, 'yellow', 'llllvvvv',
+                    ('lb', 'fw', 'sb', 'za', '404')),
+             Player('modern', None, 'blue', 'llllvvvv',
+                    ('lb', 'fw', 'sb', 'za', '404')))
+    for row in game.board.squares:
+      for square in row:
+        square.piece = None
+    game.board.squares[5][4].piece = L('yellow', lb=True)
+    destinations = SearchPolicy._legal_destinations(game)
+    lb_value = SearchPolicy._mobility_value(game, 'yellow', destinations)
+
+    game.board.squares[5][4].piece = L('yellow', sb=True)
+    sb_value = SearchPolicy._mobility_value(game, 'yellow', destinations)
+
+    self.assertLess(sb_value, lb_value)
+    self.assertGreater(sb_value, 0)
+
 
 if __name__ == '__main__':
   unittest.main()
