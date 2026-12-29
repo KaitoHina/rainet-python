@@ -309,8 +309,8 @@ def exercise_revealed_enemy_skills():
   assert any(image is IMAGES['blue_lb'] for image in drawn_images())
   game.undo()
   game.undo()
-  game.undo()  # undo the first use; knowledge remains visible
-  assert any(image is IMAGES['blue_lb'] for image in drawn_images())
+  game.undo()  # undo the first use; the reveal is taken back too
+  assert sum(image is IMAGES['blue_skill_back'] for image in drawn_images()) == 5
 
   game.view = 'blue'
   images = drawn_images()
@@ -318,7 +318,6 @@ def exercise_revealed_enemy_skills():
   assert sum(image is IMAGES['yellow_skill_back'] for image in images) == 4
   game.reset(game.Yellow, game.Blue)
   assert sum(image is IMAGES['yellow_skill_back'] for image in drawn_images()) == 5
-
 
 def exercise_selection_and_404_preview():
   from unittest.mock import Mock, patch
