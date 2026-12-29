@@ -137,7 +137,6 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m unittest discover -s tests
 - `modules/skills/`：各技能繼承 `Skill`，各自判斷合法性、套用及 undo。
 - `ai/`：隨機與遞迴搜尋對手、統一的對手建立入口；`ai/models/` 存放本機訓練模型，不納入 Git。
 - `modules/ui/`：pygame 顯示與遊戲迴圈；`opening/` 放開局選單、文字輸入與下拉元件，`battle/` 放對局輸入、控制選單與重播介面。
-- `modules/tactics/`：伺服器進站威脅與守門戰術分析（供各 PvE 模型共用）。
 - `tests/`：核心、規則、AI 及介面測試。
 
 人類與 AI 都透過 `Game.apply_move()` 或 `Game.apply_skill()` 提交動作。`Game.observe(color)` 提供隱藏敵方未查明棋子的觀測副本。棋盤以 `Square` 為規則狀態來源，80 格 bit masks 供快速佔用查詢。資料流見 [架構說明](docs/ARCHITECTURE.md)。
@@ -162,7 +161,6 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m unittest discover -s tests
 - [x] 實作新版 RV、ZA、SB 與悔棋。
 - [x] 加入 Random 與 Recursion AI 對手。
 - [ ] 撰寫主選單的玩家指南頁面。
-- [ ] 規劃並建立共用程式碼的跨平台版本，將現有 Python／pygame 遊戲規則、AI 與介面移植至適合的框架，支援網站、Android APK／AAB、Windows EXE，後續支援 macOS 與 iOS；逐平台驗證操作與發行流程。
 
 ## Acknowledgments
 
