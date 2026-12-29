@@ -2,7 +2,7 @@
 
 import pygame as py
 from ...core.const import cheat_view, perspective_color
-from ..i18n import tr
+from ..i18n import format_template, tr
 from ..model_labels import opponent_label
 from ..text import name_font
 from ..opening.dropdown import _fit_label
@@ -105,10 +105,13 @@ class BattleControls:
 
   def view_option_label(self, language, view):
     """Label for the View row; names the AI's side while side changes lock."""
-    label = f'{tr(language, "View")}: {view_side_label(language, view)}'
+    label = format_template(language, 'view_label',
+                            view=tr(language, 'View'),
+                            side=view_side_label(language, view))
     if self.ai_thinking and self.ai_color is not None:
       ai_label = view_side_label(language, self.ai_color)
-      label += f' ({tr(language, "AI uses")} {ai_label})'
+      label += format_template(language, 'ai_uses',
+                               ai_uses=tr(language, 'AI uses'), side=ai_label)
     return label
 
   @staticmethod
@@ -271,7 +274,10 @@ class BattleControls:
     view_label = self.view_option_label(language, view)
     labels = (tr(language, 'Main menu'),
               view_label,
-              f'{tr(language, "Cheat")}: {tr(language, "on" if cheat else "off")}',
+              format_template(language, 'cheat_label',
+                              cheat=tr(language, 'Cheat'),
+                              state=tr(language,
+                                       'on' if cheat else 'off')),
               tr(language, 'Undo last action'),
               tr(language, 'Redo last action'),
               tr(language, 'Restart game'), tr(language, 'Give up'),
@@ -297,7 +303,9 @@ class BattleControls:
                          self._view_choices(cheat),
                          perspective_color(view), language,
                          locked=lambda value: self.view_choice_locked(value, view),
-                         locked_suffix=f' ({tr(language, "AI is thinking")})')
+                         locked_suffix=format_template(
+                           language, 'ai_thinking_suffix',
+                           thinking=tr(language, 'AI is thinking')))
     if self.cheat_menu_open:
       self._draw_choices(surface, CHEAT_CHOICES_RECT, CHEAT_CHOICES,
                          'on' if cheat else 'off', language)
@@ -310,7 +318,9 @@ class BattleControls:
       rows = (tr(language, 'No AI opponent'),)
     elif self.model_kind == 'recursion':
       rows = (tr(language, 'Switch model'),
-              f'{tr(language, "Depth")} {self.model_depth}',
+              format_template(language, 'depth_label',
+                              depth=tr(language, 'Depth'),
+                              number=self.model_depth),
               tr(language, 'Skill search'))
     else:
       rows = (tr(language, 'Switch model'),

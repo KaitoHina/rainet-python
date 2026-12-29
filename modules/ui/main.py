@@ -275,7 +275,8 @@ class Main:
         self.game.ruleset, kind, color=desired_ai.color,
         depth=self._model_depth, skill_scope=self._model_skill_scope,
         selected_skills=desired_ai.selected_skills,
-        model_path=model_path if kind == 'model' else None)
+        model_path=model_path if kind == 'model' else None,
+        language=self.settings.language)
     except (ImportError, FileNotFoundError, ValueError) as error:
       self.game.message = str(error)
       return False
@@ -329,7 +330,8 @@ class Main:
       replacement = make_opponent(
         self.game.ruleset, kind, color=current.color,
         depth=self._model_depth, skill_scope=self._model_skill_scope,
-        selected_skills=current.selected_skills, model_path=model_path)
+        selected_skills=current.selected_skills, model_path=model_path,
+        language=self.settings.language)
     except (ImportError, FileNotFoundError, ValueError) as error:
       self.game.message = str(error)
       return

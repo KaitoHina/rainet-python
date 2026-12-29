@@ -346,26 +346,33 @@ class AiPolicyTests(unittest.TestCase):
     self.assertEqual(decision['move'], Move((8, 2), (8, 3)))
     self.assertIsNone(decision['skill'])
 
-  def test_sand_box_mobility_is_discounted_for_modern_recursion(self):
+  def test_sand_box_credit_follows_what_survives_a_capture(self):
+    # SB is spent on the piece's next capture; LB is not. How much movement
+    # that leaves is a rule fact, so the credit must follow it: a locked
+    # Virus has no ordinary move, a locked Link still walks one square.
     from modules.core.game import Game as G
     from ai.search_policy import SearchPolicy
-    from modules.core.piece import Link as L
-    game = G(Player('modern', None, 'yellow', 'llllvvvv',
-                    ('lb', 'fw', 'sb', 'za', '404')),
-             Player('modern', None, 'blue', 'llllvvvv',
-                    ('lb', 'fw', 'sb', 'za', '404')))
-    for row in game.board.squares:
-      for square in row:
-        square.piece = None
-    game.board.squares[5][4].piece = L('yellow', lb=True)
-    destinations = SearchPolicy._legal_destinations(game)
-    lb_value = SearchPolicy._mobility_value(game, 'yellow', destinations)
+    from modules.core.piece import Link as L, Virus as V
 
-    game.board.squares[5][4].piece = L('yellow', sb=True)
-    sb_value = SearchPolicy._mobility_value(game, 'yellow', destinations)
+    def credit(piece):
+      game = G(Player('modern', None, 'yellow', 'llllvvvv',
+                      ('lb', 'fw', 'sb', 'za', '404')),
+               Player('modern', None, 'blue', 'llllvvvv',
+                      ('lb', 'fw', 'sb', 'za', '404')))
+      for row in game.board.squares:
+        for square in row:
+          square.piece = None
+      game.board.squares[5][4].piece = piece
+      destinations = SearchPolicy._legal_destinations(game)
+      return SearchPolicy._mobility_value(game, 'yellow', destinations)
 
-    self.assertLess(sb_value, lb_value)
-    self.assertGreater(sb_value, 0)
+    lb_link, sb_link = credit(L('yellow', lb=True)), credit(L('yellow', sb=True))
+    lb_virus, sb_virus = credit(V('yellow', lb=True)), credit(V('yellow', sb=True))
+
+    self.assertEqual(lb_link, lb_virus)
+    self.assertLess(sb_virus, sb_link)
+    self.assertLess(sb_link, lb_link)
+    self.assertGreater(sb_virus, 0)
 
 
 if __name__ == '__main__':

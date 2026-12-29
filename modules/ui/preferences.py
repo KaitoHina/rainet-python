@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 
-from .i18n import UISettings
+from .i18n import LANGUAGE_OPTIONS, UISettings
 
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -40,7 +40,7 @@ def load_settings(path=None):
     return settings
   if not isinstance(data, dict):
     return settings
-  if data.get('language') in ('en', 'cht', 'chs'):
+  if data.get('language') in dict(LANGUAGE_OPTIONS):
     settings.language = data['language']
   if data.get('skill_scope') in ('all', 'reply'):
     settings.skill_scope = data['skill_scope']

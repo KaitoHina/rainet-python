@@ -87,7 +87,7 @@ def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=None,
         ruleset, kind, color=opponent_color, depth=preferred_depth,
         selected_skills=preset_skills,
         model_path=preferred_model if kind == 'model' else None,
-        skill_scope=settings.skill_scope)
+        skill_scope=settings.skill_scope, language=settings.language)
     except (ImportError, FileNotFoundError, ValueError) as exc:
       error = str(exc)[:76]
       continue

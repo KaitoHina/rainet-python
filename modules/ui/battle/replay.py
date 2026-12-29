@@ -11,7 +11,7 @@ from ...core.const import (
   perspective_color,
 )
 from ...core.match_log import apply_recorded_action, replay_game_from_record
-from ..i18n import UISettings, tr
+from ..i18n import UISettings, format_template, tr
 from ..render import RenderGame
 from ..text import name_font
 from ..viewport import logical_pos, present, resize_window
@@ -131,8 +131,12 @@ class ReplayControls:
     view_label = view_side_label(language, view)
     labels = (
       tr(language, 'Back to records'),
-      f'{tr(language, "View")}: {tr(language, view_label)}',
-      f'{tr(language, "Cheat")}: {tr(language, "on" if cheat else "off")}',
+      format_template(language, 'view_label',
+                      view=tr(language, 'View'),
+                      side=tr(language, view_label)),
+      format_template(language, 'cheat_label',
+                      cheat=tr(language, 'Cheat'),
+                      state=tr(language, 'on' if cheat else 'off')),
     )
     for row in range(1, len(labels)):
       y = panel.top + row * OPTION_ROW_HEIGHT
