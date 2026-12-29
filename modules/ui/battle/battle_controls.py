@@ -1,6 +1,7 @@
 """Small, mouse friendly controls drawn over the battle view."""
 
 import pygame as py
+from ...core.const import perspective_color
 from ..i18n import tr
 from ..model_labels import opponent_label
 from ..text import name_font
@@ -34,6 +35,18 @@ VIEW_CHOICES = (('yellow', 'Yellow'), ('blue', 'Blue'),
                 ('god', 'Yellow cheat'), ('god_blue', 'Blue cheat'))
 CHEAT_CHOICES_RECT = py.Rect(214, 154, 260, 94)
 CHEAT_CHOICES = (('off', 'off'), ('on', 'on'))
+
+
+def _fitted_font(language, text, max_width, start_size):
+  """Pick the largest label font that keeps the whole text visible."""
+  size = start_size
+  font = py.font.Font(None, size) if language == 'en' else name_font(size)
+  while size > 14 and font.size(text)[0] > max_width:
+    size -= 1
+    font = py.font.Font(None, size) if language == 'en' else name_font(size)
+  return font
+
+
 MODEL_VISIBLE_ROWS = 8
 
 
@@ -59,6 +72,24 @@ class BattleControls:
     self.model_path = None
     self.model_first_visible = 0
     self.cheat = False
+    self.view = 'yellow'
+    self.ai_color = None
+    # Set by Main while the AI decision runs on its worker thread.
+    self.ai_thinking = False
+
+  def view_choice_locked(self, value, view):
+    """Whether a view choice would switch sides while the AI is searching."""
+    return (self.ai_thinking and
+            perspective_color(value) != perspective_color(view))
+
+  def view_option_label(self, language, view):
+    """Label for the View row; names the AI's side while side changes lock."""
+    view_label = dict(VIEW_CHOICES).get(view, view)
+    label = f'{tr(language, "View")}: {tr(language, view_label)}'
+    if self.ai_thinking and self.ai_color is not None:
+      ai_label = dict(VIEW_CHOICES).get(self.ai_color, self.ai_color)
+      label += f' ({tr(language, "AI uses")} {tr(language, ai_label)})'
+    return label
 
   @staticmethod
   def _view_choices_rect(cheat):
@@ -73,12 +104,13 @@ class BattleControls:
     return VIEW_CHOICES if cheat else NORMAL_VIEW_CHOICES
 
   def configure_model(self, kind, *, depth=4, skill_scope='all',
-                      model_paths=(), model_path=None):
+                      model_paths=(), model_path=None, ai_color=None):
     self.model_kind = kind
     self.model_depth = depth
     self.skill_scope = skill_scope
     self.model_paths = tuple(model_paths)
     self.model_path = model_path
+    self.ai_color = ai_color
     self.model_first_visible = 0
     if kind != 'recursion':
       self.skill_scope_open = False
@@ -121,7 +153,10 @@ class BattleControls:
           choices = self._view_choices(self.cheat)
           row = (point[1] - panel.top) // OPTION_ROW_HEIGHT
           if row < len(choices):
-            return ('view_choice', choices[row][0])
+            value = choices[row][0]
+            if self.view_choice_locked(value, self.view):
+              return 'consumed'
+            return ('view_choice', value)
           return 'consumed'
       if self.cheat_menu_open and CHEAT_CHOICES_RECT.collidepoint(point):
         row = (point[1] - CHEAT_CHOICES_RECT.top) // OPTION_ROW_HEIGHT
@@ -204,6 +239,7 @@ class BattleControls:
   def draw(self, surface, *, cheat=False, view='yellow', language='en'):
     """Draw the two compact buttons and an open options panel."""
     self.cheat = cheat
+    self.view = view
     self._button(surface, OPTIONS_BUTTON_RECT, True,
                  tr(language, 'Options'))
     skills_label = tr(language, 'Hide skills' if self.skills_expanded else 'Skills')
@@ -214,9 +250,9 @@ class BattleControls:
     panel = OPTIONS_PANEL_RECT
     py.draw.rect(surface, PANEL, panel, border_radius=10)
     py.draw.rect(surface, ACCENT, panel, 2, border_radius=10)
-    view_label = dict(VIEW_CHOICES).get(view, view)
+    view_label = self.view_option_label(language, view)
     labels = (tr(language, 'Main menu'),
-              f'{tr(language, "View")}: {tr(language, view_label)}',
+              view_label,
               f'{tr(language, "Cheat")}: {tr(language, "on" if cheat else "off")}',
               tr(language, 'Undo last action'),
               tr(language, 'Redo last action'),
@@ -229,17 +265,21 @@ class BattleControls:
     for row, label in enumerate(labels):
       rect = py.Rect(panel.left + 5, panel.top + row * OPTION_ROW_HEIGHT + 3,
                      panel.width - 10, OPTION_ROW_HEIGHT - 6)
-      font = name_font(21) if language != 'en' else py.font.Font(None, 24)
+      has_arrow = row in (1, 2, len(labels) - 1)
+      max_width = rect.width - (42 if has_arrow else 24)
+      font = _fitted_font(language, label, max_width, 24 if language == 'en' else 21)
       image = font.render(label, True, TEXT)
       surface.blit(image, image.get_rect(midleft=(rect.left + 12, rect.centery)))
-      if row in (1, 2, len(labels) - 1):
+      if has_arrow:
         self._submenu_arrow(surface, rect)
     if self.model_config_open:
       self._draw_model_panel(surface, language)
     if self.view_menu_open:
       self._draw_choices(surface, self._view_choices_rect(cheat),
                          self._view_choices(cheat),
-                         view, language)
+                         view, language,
+                         locked=lambda value: self.view_choice_locked(value, view),
+                         locked_suffix=f' ({tr(language, "AI is thinking")})')
     if self.cheat_menu_open:
       self._draw_choices(surface, CHEAT_CHOICES_RECT, CHEAT_CHOICES,
                          'on' if cheat else 'off', language)
@@ -331,7 +371,8 @@ class BattleControls:
       image = font.render(shown, True, TEXT)
       surface.blit(image, image.get_rect(midleft=(rect.left + 6, rect.centery)))
 
-  def _draw_choices(self, surface, panel, choices, selected, language):
+  def _draw_choices(self, surface, panel, choices, selected, language,
+                    locked=None, locked_suffix=''):
     py.draw.rect(surface, PANEL, panel, border_radius=9)
     py.draw.rect(surface, ACCENT, panel, 2, border_radius=9)
     for row, (value, label) in enumerate(choices):
@@ -340,8 +381,18 @@ class BattleControls:
       if value == selected:
         py.draw.rect(surface, (53, 73, 103), rect, border_radius=5)
       shown = tr(language, label)
+      is_locked = locked is not None and locked(value)
+      if is_locked:
+        shown = f'{shown}{locked_suffix}'
+        color = (110, 125, 145)
+      else:
+        color = TEXT
       font = name_font(18)
-      image = font.render(shown, True, TEXT)
+      size = 18
+      while size > 13 and font.size(shown)[0] > rect.width - 16:
+        size -= 1
+        font = name_font(size)
+      image = font.render(shown, True, color)
       surface.blit(image, image.get_rect(midleft=(rect.left + 8, rect.centery)))
 
   @staticmethod
