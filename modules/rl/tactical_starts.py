@@ -60,8 +60,11 @@ def prepare_tactical_start(game, color, scenario, *, rng=None):
                                if (square.row, square.col) != near),
                     (gate_row, 4))
         _move_piece(game, _pieces(game, opponent.color, 'link')[0], attacker)
-        game.board.squares[attacker[0]][attacker[1]].piece.lb = True
-        opponent.skills['lb'].used = True
+        lb = opponent.skills.get('lb')
+        if lb is not None:
+            # Only a player who actually owns LB can have a boosted attacker.
+            game.board.squares[attacker[0]][attacker[1]].piece.lb = True
+            lb.used = True
     elif scenario == 'entry':
         gate = (1, 3) if color == 'yellow' else (8, 3)
         # Three earlier Link captures make the next entry decisive. Remove
@@ -104,14 +107,18 @@ def prepare_tactical_start(game, color, scenario, *, rng=None):
         _move_piece(game, _pieces(game, opponent.color, 'link')[0], link_target)
         if scenario == 'known_capture':
             game.board.squares[link_target[0]][link_target[1]].piece.checked = True
-            own.skills['vc'].used = True
+            vc = own.skills.get('vc')
+            if vc is not None:
+                vc.used = True
         if not any(move.end == link_target
                    for move in game.legal_moves_from(virus_target)):
             raise RuntimeError('Tactical capture is not legal')
     else:
         link = _pieces(game, color, 'link')[0]
         link.piece.checked = True
-        opponent.skills['vc'].used = True
+        vc = opponent.skills.get('vc')
+        if vc is not None:
+            vc.used = True
         direction = -1 if color == 'yellow' else 1
         if rng is not None:
             source_rows = (5, 6) if color == 'yellow' else (3, 4)

@@ -13,6 +13,7 @@ from modules.core.player import Player
 from modules.core.piece import Virus
 from modules.rl.action_codec import ModernActionCodec
 from modules.rl.modern_env import ModernDuelEnv
+from modules.rl.tactical_starts import prepare_tactical_start
 from modules.skills.rabbit_virus import RabbitTrap
 
 
@@ -53,6 +54,25 @@ class ModernRLTests(unittest.TestCase):
     with self.assertRaisesRegex(ValueError, 'skill selection'):
       TrainedPlayer('modern', 'RL Agent', 'blue', 'vvvvllll',
                     ('lb', 'fw', 'sb', 'za', '404'), model=FirstLegalModel())
+
+  def test_tactical_starts_support_every_legal_skill_selection(self):
+    # A modern player may pick any five of the seven skills. A tactical start
+    # must not assume that LB or VC is among them.
+    from itertools import combinations
+    from modules.core.rules import MODERN, MODERN_SKILLS
+
+    scenarios = ('entry', 'rescue', 'capture', 'known_capture', 'defense')
+    for selected in combinations(MODERN_SKILLS, MODERN.selected_count):
+      if 'vc' in selected and 'lb' in selected:
+        continue
+      with self.subTest(skills=selected):
+        for scenario in scenarios:
+          game = Game(
+            Player('modern', None, 'yellow', 'llllvvvv', selected),
+            Player('modern', None, 'blue', 'llllvvvv', selected),
+          )
+          prepare_tactical_start(game, 'yellow', scenario)
+          self.assertIsNone(game.winner())
 
   def test_locked_virus_keeps_zero_day_action_available(self):
     env = ModernDuelEnv()
