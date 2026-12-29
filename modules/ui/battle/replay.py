@@ -255,10 +255,6 @@ class ReplayViewer:
     if len(self._messages) > 1:
       self._messages.pop()
     self.game.message = self._messages[-1]
-    self.game.revealed_skills = {'yellow': set(), 'blue': set()}
-    for item in self.record.actions[:self.step]:
-      if item.get('type') == 'skill':
-        self.game.revealed_skills[item['color']].add(item['skill'])
     return True
 
   def _animate_move(self, surface, move, piece, rush=False):
