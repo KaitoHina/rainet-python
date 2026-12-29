@@ -58,9 +58,12 @@ class KeyboardTests(unittest.TestCase):
     self.assertIsNotNone(game.board.squares[8][0].piece)
 
     self.assertTrue(game.apply_move(Move((8, 0), (7, 0))))
-    with patch('modules.ui.main.os.system'):
+    with patch('modules.ui.main.os.system') as system:
       reset = self.main._handle_event(py.event.Event(py.KEYDOWN, key=py.K_r))
+      with patch('modules.ui.main.os.name', 'nt'):
+        self.main._handle_key(py.K_SPACE)
     self.assertTrue(reset)
+    self.assertEqual(system.call_args_list[-1].args, ('cls',))
     self.assertEqual(game.turn, 1)
     self.assertIsNotNone(game.board.squares[8][0].piece)
 

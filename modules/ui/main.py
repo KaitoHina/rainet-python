@@ -14,6 +14,11 @@ from .opening.setup import choose_human_opening, wait_for_player
 from .i18n import UISettings
 from .viewport import canvas, logical_pos, present, resize_window
 
+
+def _clear_terminal():
+  os.system('cls' if os.name == 'nt' else 'clear')
+
+
 class Main:
   def __init__(self, yellow: object, blue: object,
                view: Literal['god', 'god_blue', 'yellow', 'blue']='god', cheat=False,
@@ -81,7 +86,7 @@ class Main:
   def Gback(self):
     if self._return_to_menu:
       return 'menu'
-    os.system('clear')
+    _clear_terminal()
     while True:
       game = self.game
       # PvP has two plain ``Player`` objects.  The perspective may belong to
@@ -358,7 +363,7 @@ class Main:
       self._sync_model_controls()
       for name, value in control_state.items():
         setattr(game.controls, name, value)
-      os.system('clear')
+      _clear_terminal()
       return True
     if key == py.K_c:
       color = perspective_color(self.view)
@@ -371,7 +376,7 @@ class Main:
       self._set_view(cheat_view(next_color) if self.cheat else next_color)
       return False
     if key == py.K_SPACE:
-      os.system('clear')
+      _clear_terminal()
     elif key == py.K_b:
       print_board(game, self.view)
     elif key == py.K_i:
