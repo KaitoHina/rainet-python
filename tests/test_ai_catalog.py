@@ -22,8 +22,12 @@ class CatalogTests(unittest.TestCase):
     with patch('ai.rl_player.TrainedPlayer.load') as load:
       self.assertIs(make_opponent('modern', 'model', model_path=path),
                     load.return_value)
-    load.assert_called_once_with('modern', '菲利斯喵喵', 'blue',
+    load.assert_called_once_with('modern', 'Faris', 'blue',
                                  selected_skills=None, model_path=path)
+    with patch('ai.rl_player.TrainedPlayer.load') as cht_load:
+      make_opponent('modern', 'model', model_path=path, language='cht')
+    cht_load.assert_called_once_with('modern', '菲利斯喵喵', 'blue',
+                                     selected_skills=None, model_path=path)
 
   def test_trained_player_reset_closes_previous_env(self):
     from types import SimpleNamespace

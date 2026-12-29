@@ -19,7 +19,10 @@ from modules.core.match_log import (
 )
 from modules.core.move import Move
 from modules.core.player import Player
-from modules.ui.battle.battle_controls import OPTIONS_BUTTON_RECT, SKILLS_BUTTON_RECT
+from modules.ui.battle.battle_controls import (OPTIONS_BUTTON_RECT,
+                                        OPTION_ROW_HEIGHT,
+                                        SKILLS_BUTTON_RECT,
+                                        VIEW_CHOICES_RECT)
 from modules.ui.battle.replay import (
   NEXT_BUTTON_RECT,
   PREV_BUTTON_RECT,
@@ -185,6 +188,35 @@ class ReplayUiTests(unittest.TestCase):
     self.assertEqual((viewer.view, viewer.cheat), ('blue', False))
     viewer.handle_event(py.event.Event(py.KEYDOWN, key=py.K_c), self.screen, animate=False)
     self.assertEqual((viewer.view, viewer.cheat), ('god_blue', True))
+    # A View submenu side pick keeps 透視 on instead of silently turning it off.
+    viewer.handle_event(py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                                       pos=OPTIONS_BUTTON_RECT.center),
+                        self.screen, animate=False)
+    viewer.draw(self.screen)  # sync controls.cheat before clicking the submenu
+    viewer.handle_event(py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                                       pos=(REPLAY_OPTIONS_PANEL_RECT.centerx,
+                                            REPLAY_OPTIONS_PANEL_RECT.top +
+                                            OPTION_ROW_HEIGHT + 21)),
+                        self.screen, animate=False)
+    viewer.handle_event(py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                                       pos=(VIEW_CHOICES_RECT.centerx,
+                                            VIEW_CHOICES_RECT.top +
+                                            OPTION_ROW_HEIGHT // 2)),
+                        self.screen, animate=False)
+    # The View submenu lists sides only: picking Yellow moves to the Yellow
+    # side and keeps 透視 on (god), never silently turning cheat off.
+    viewer.handle_event(py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                                       pos=(VIEW_CHOICES_RECT.centerx,
+                                            VIEW_CHOICES_RECT.top +
+                                            OPTION_ROW_HEIGHT // 2)),
+                        self.screen, animate=False)
+    self.assertEqual((viewer.view, viewer.cheat), ('god', True))
+    viewer.handle_event(py.event.Event(py.KEYDOWN, key=py.K_c), self.screen, animate=False)
+    self.assertEqual((viewer.view, viewer.cheat), ('yellow', False))
+    viewer.handle_event(py.event.Event(py.MOUSEBUTTONDOWN, button=1,
+                                       pos=OPTIONS_BUTTON_RECT.center),
+                        self.screen, animate=False)  # close Options again
+    self.assertFalse(viewer.controls.options_open)
     viewer.handle_event(py.event.Event(py.MOUSEBUTTONDOWN, button=1,
                                        pos=SKILLS_BUTTON_RECT.center),
                         self.screen, animate=False)

@@ -1,7 +1,7 @@
 """Display AI types with the same names used by their players."""
 
-from ai.catalog import OPPONENT_NAMES
-from .i18n import tr
+from ai.catalog import opponent_name
+from .i18n import format_template, tr
 
 
 OPPONENT_LABELS = {
@@ -12,5 +12,7 @@ OPPONENT_LABELS = {
 
 def opponent_label(language, kind, *, model_name=None):
   label = model_name if model_name is not None else tr(language, OPPONENT_LABELS[kind])
-  name = OPPONENT_NAMES.get(kind)
-  return f'{label} ({name})' if name is not None else label
+  name = opponent_name(kind, language)
+  if name is None:
+    return label
+  return format_template(language, 'opponent_label', label=label, name=name)
