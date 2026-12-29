@@ -471,33 +471,52 @@ class RenderGame(Game):
       present(surface)
       clock.tick(60)
 
+  def _can_see_404_identity(self, piece):
+    """Whether this view can tell a piece apart from the other 404 target."""
+    return (is_cheat_view(self.view) or
+            piece.color == perspective_color(self.view))
+
   def animate404(self, surface, first, second, piece0, piece1, swap,
                  shown0=None, shown1=None):
-    """Shuffle selected pieces through board center and return them."""
+    """Shuffle selected pieces through board center and return them.
+
+    The owner (and god view) sees the real paths, including which piece ends
+    where.  A viewer who cannot tell the pieces apart (the opponent) sees both
+    pieces meet at the exact same center point and separate again, so swap and
+    stay produce identical pixels.
+    """
     screen_row0 = 9 - first[0] if is_blue_view(self.view) else first[0]
     screen_row1 = 9 - second[0] if is_blue_view(self.view) else second[0]
     if first == second:
       return
     start0 = (screen_row0, first[1])
     start1 = (screen_row1, second[1])
-    destination0 = start1 if swap else start0
-    destination1 = start0 if swap else start1
     center = (4.5, 4.0)
     radius = 0.62
     stage0 = (center[0], center[1] - radius)
     stage1 = (center[0], center[1] + radius)
+    visible = self._can_see_404_identity(piece0)
+    motion_swap = bool(swap) if visible else False
+    destination0 = start1 if motion_swap else start0
+    destination1 = start0 if motion_swap else start1
+    slot0, slot1 = (stage1, stage0) if motion_swap else (stage0, stage1)
+    if visible:
+      display0, display1 = piece0, piece1
+    else:
+      display0 = Unknown(piece0.color)
+      display1 = Unknown(piece1.color)
     frames = 54
     hold_frames = 120  # Show both selected pieces for 2 s at 60 FPS.
     clock = py.time.Clock()
 
     for frame in range(-hold_frames, frames + 1):
       t = max(0, frame) / frames
+      blending = 0.0
       if t < 0.3:
         progress = self._ease(t / 0.3)
         position0 = self._interpolate(start0, stage0, progress)
         position1 = self._interpolate(start1, stage1, progress)
-        shuffling = False
-      elif t < 0.68:
+      elif visible and t < 0.68:
         progress = self._ease((t - 0.3) / 0.38)
         angle0 = math.pi + math.pi * progress
         angle1 = math.pi * progress
@@ -505,12 +524,29 @@ class RenderGame(Game):
                      center[1] + radius * math.cos(angle0))
         position1 = (center[0] + radius * math.sin(angle1),
                      center[1] + radius * math.cos(angle1))
-        shuffling = True
+        blending = math.sin(math.pi * progress)
+      elif t < 0.68:
+        # Opponent view: both pieces collapse onto the exact same center
+        # point, linger there, then separate again, so neither path
+        # identifies a piece and swap/stay look identical.
+        u = (t - 0.3) / 0.38
+        if u < 0.45:
+          progress = self._ease(u / 0.45)
+          position0 = self._interpolate(stage0, center, progress)
+          position1 = self._interpolate(stage1, center, progress)
+          blending = progress
+        elif u < 0.55:
+          position0 = position1 = center
+          blending = 1.0
+        else:
+          progress = self._ease((u - 0.55) / 0.45)
+          position0 = self._interpolate(center, slot0, progress)
+          position1 = self._interpolate(center, slot1, progress)
+          blending = 1.0 - progress
       else:
         progress = self._ease((t - 0.68) / 0.32)
-        position0 = self._interpolate(stage1, destination0, progress)
-        position1 = self._interpolate(stage0, destination1, progress)
-        shuffling = False
+        position0 = self._interpolate(slot0, destination0, progress)
+        position1 = self._interpolate(slot1, destination1, progress)
 
       self.DrawGameState(surface, exceptPieces=(piece0, piece1))
 
@@ -519,17 +555,27 @@ class RenderGame(Game):
                      (29 + int(col * SQ_SIZE), 95 + int(row * SQ_SIZE),
                       SQ_SIZE, SQ_SIZE), 3, border_radius=8)
 
-      if shuffling:
-        center_px = (58 + int(center[1] * SQ_SIZE),
-                     125 + int(center[0] * SQ_SIZE))
-        py.draw.circle(surface, (255, 211, 85), center_px, 46, 2)
+      if blending > 0:
+        cx = int(28 + center[1] * SQ_SIZE + SQ_SIZE // 2)
+        cy = int(95 + center[0] * SQ_SIZE + SQ_SIZE // 2)
+        outer = int(30 + 16 * blending)
+        py.draw.circle(surface, (255, 211, 85), (cx, cy), outer, 2)
+        py.draw.circle(surface, (255, 240, 180), (cx, cy),
+                       max(4, int(outer * 0.45)), 3)
 
-      self.drawPiece(surface, *position0,
-                     shown0 if frame < 0 and shown0 is not None else piece0,
-                     drawStatus=True)
-      self.drawPiece(surface, *position1,
-                     shown1 if frame < 0 and shown1 is not None else piece1,
-                     drawStatus=True)
+      if frame < 0:
+        self.drawPiece(surface, *position0,
+                       shown0 if shown0 is not None else piece0,
+                       drawStatus=True)
+        self.drawPiece(surface, *position1,
+                       shown1 if shown1 is not None else piece1,
+                       drawStatus=True)
+      elif visible:
+        self.drawPiece(surface, *position0, display0, drawStatus=True)
+        self.drawPiece(surface, *position1, display1, drawStatus=True)
+      else:
+        self.drawPiece(surface, *position0, display0, drawStatus=False)
+        self.drawPiece(surface, *position1, display1, drawStatus=False)
       self.drawText(surface, self.message)
       present(surface)
       clock.tick(60)
