@@ -11,7 +11,7 @@ from ...core.const import (
   perspective_color,
 )
 from ...core.match_log import apply_recorded_action, replay_game_from_record
-from ..i18n import UISettings, format_template, tr
+from ..i18n import UISettings, tr
 from ..render import RenderGame
 from ..text import name_font
 from ..viewport import logical_pos, present, resize_window
@@ -19,6 +19,7 @@ from .battle_controls import (
   ACCENT,
   CHEAT_CHOICES,
   CHEAT_CHOICES_RECT,
+  NORMAL_VIEW_CHOICES,
   OPTION_ROW_HEIGHT,
   OPTIONS_BUTTON_RECT,
   PANEL,
@@ -27,8 +28,6 @@ from .battle_controls import (
   VIEW_CHOICES,
   VIEW_CHOICES_RECT,
   BattleControls,
-  view_choice_result,
-  view_side_label,
 )
 
 
@@ -53,14 +52,16 @@ class ReplayControls:
     self.cheat = False
 
   @staticmethod
-  def _view_choices_rect(cheat=None):
+  def _view_choices_rect(cheat):
+    if cheat:
+      return VIEW_CHOICES_RECT
     return py.Rect(VIEW_CHOICES_RECT.left, VIEW_CHOICES_RECT.top,
                    VIEW_CHOICES_RECT.width,
-                   len(VIEW_CHOICES) * OPTION_ROW_HEIGHT + 10)
+                   len(NORMAL_VIEW_CHOICES) * OPTION_ROW_HEIGHT + 10)
 
   @staticmethod
-  def _view_choices(cheat=None):
-    return VIEW_CHOICES
+  def _view_choices(cheat):
+    return VIEW_CHOICES if cheat else NORMAL_VIEW_CHOICES
 
   def _close_menus(self):
     self.options_open = False
@@ -128,15 +129,11 @@ class ReplayControls:
     panel = REPLAY_OPTIONS_PANEL_RECT
     py.draw.rect(surface, PANEL, panel, border_radius=10)
     py.draw.rect(surface, ACCENT, panel, 2, border_radius=10)
-    view_label = view_side_label(language, view)
+    view_label = dict(VIEW_CHOICES).get(view, view)
     labels = (
       tr(language, 'Back to records'),
-      format_template(language, 'view_label',
-                      view=tr(language, 'View'),
-                      side=tr(language, view_label)),
-      format_template(language, 'cheat_label',
-                      cheat=tr(language, 'Cheat'),
-                      state=tr(language, 'on' if cheat else 'off')),
+      f'{tr(language, "View")}: {tr(language, view_label)}',
+      f'{tr(language, "Cheat")}: {tr(language, "on" if cheat else "off")}',
     )
     for row in range(1, len(labels)):
       y = panel.top + row * OPTION_ROW_HEIGHT
@@ -152,8 +149,7 @@ class ReplayControls:
         BattleControls._submenu_arrow(surface, rect)
     if self.view_menu_open:
       self._draw_choices(surface, self._view_choices_rect(cheat),
-                         self._view_choices(cheat),
-                         perspective_color(view), language)
+                         self._view_choices(cheat), view, language)
     if self.cheat_menu_open:
       self._draw_choices(surface, CHEAT_CHOICES_RECT, CHEAT_CHOICES,
                          'on' if cheat else 'off', language)
@@ -259,6 +255,10 @@ class ReplayViewer:
     if len(self._messages) > 1:
       self._messages.pop()
     self.game.message = self._messages[-1]
+    self.game.revealed_skills = {'yellow': set(), 'blue': set()}
+    for item in self.record.actions[:self.step]:
+      if item.get('type') == 'skill':
+        self.game.revealed_skills[item['color']].add(item['skill'])
     return True
 
   def _animate_move(self, surface, move, piece, rush=False):
@@ -317,7 +317,7 @@ class ReplayViewer:
         self.step_forward(surface, animate=animate)
       elif isinstance(action, tuple):
         if action[0] == 'view_choice':
-          self.set_view(view_choice_result(action[1], self.cheat))
+          self.set_view(action[1])
         elif action[0] == 'cheat_choice':
           color = perspective_color(self.view)
           self.set_view(cheat_view(color) if action[1] else color)

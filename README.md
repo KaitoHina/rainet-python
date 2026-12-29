@@ -30,7 +30,7 @@ python Rai-Net.py
 
 主選單可選規則（`classic`／`modern`）與對手（Human、Random、Recursion；有模型時也可選 Trained PPO）。Recursion 可設定搜尋深度，PPO 可選模型。`Rai-Net.py` 的 `GAME_MODE` 只決定首次顯示的規則版本。
 
-主選單底部的「設定／Settings」頁可切換 English、繁體中文（CHT）或简体中文（CHS）。先在「Model config」選擇要設定的模型類型，再調整該類型的設定；這不會改變 Play 頁選定的對手。選擇 Recursion 時可設定搜尋深度和技能推演範圍：「每一層可使用技能」讓雙方在整棵搜尋樹使用技能；「僅對手下一手可使用技能」讓下一手回應可用技能，之後只推演走棋。前者較慢。Random 與 PPO 暫無其他設定。設定儲存在專案根目錄的 `user_data/user_settings.json`，下次啟動會讀取；指令列明確指定的深度或技能推演範圍優先。介面文字、訊息模板與 AI 對手中英文名稱都集中在 `assets/i18n/en.json`、`assets/i18n/cht.json`、`assets/i18n/chs.json`，修改 JSON 即可調整翻譯。
+主選單底部的「設定／Settings」頁可切換 English、繁體中文（CHT）或简体中文（CHS）。先在「Model config」選擇要設定的模型類型，再調整該類型的設定；這不會改變 Play 頁選定的對手。選擇 Recursion 時可設定搜尋深度和技能推演範圍：「每一層可使用技能」讓雙方在整棵搜尋樹使用技能；「僅對手下一手可使用技能」讓下一手回應可用技能，之後只推演走棋。前者較慢。Random 與 PPO 暫無其他設定。設定儲存在專案根目錄的 `user_data/user_settings.json`，下次啟動會讀取；指令列明確指定的深度或技能推演範圍優先。
 
 開局時點起始格設定棋子：第一次是 Link，第二次是 Virus，再點一次清空；每種棋各選四顆。點「Random Formation」可產生隨機陣型，點「NAME」可輸入對局名稱（所有文字輸入框皆支援方向鍵與 `Home`/`End` 移動游標、滑鼠或 `Shift`／`Ctrl`/`Cmd+A` 選取、複製／剪下／貼上與復原／重做）。名稱欄下方可選擇黃方、藍方或隨機顏色；換成藍方時，畫面上的起始格也會換成藍方位置。PvP 的第二位玩家使用另一個顏色。
 
@@ -42,6 +42,10 @@ python Rai-Net.py
 
 PvP 選邊設為「Random」時，第二位玩家的設定畫面也會顯示「Random」；兩人完成開局設定後才抽出黃方與藍方。
 
+本分支額外補充（`modern-recursion`）：
+
+- `Recursion` 會依公開資訊（`ai/formations.txt` 的 70 個合法開局陣型、移動方向、公開 LB／SB 狀態、VC／亮明結果與雙方公開得分）估計每顆未明敵棋是 Link 的機率，並在對方使用 404 後清除無法追蹤的舊線索；吃到三顆 Virus 後會將普通吃子與 ZA 突進的敗北風險計入搜尋，並結合 `modules/tactics/` 評估伺服器進站壓力與守門控制。這是對局推測，並非讀取對手的秘密配置。
+
 ## 規則與操作
 
 每方各有 4 個 Link 和 4 個 Virus。普通移動為上下左右一格，走到敵棋所在格可吃子。吃掉或送入對方伺服器的 Link 合計 4 個即勝；Virus 合計 4 個則敗。完整對照及新增技能說明見 [可切換規則版本](docs/RULESETS.md)，原文見 [白話文規則](docs/白话文版雷net规则（看三遍必会）.docx)。
@@ -51,7 +55,7 @@ PvP 選邊設為「Random」時，第二位玩家的設定畫面也會顯示「R
 | `classic` | LB、FW、VC、404，全部可用 | 空格 |
 | `modern`（Ver 1.32） | 七選五，預設 LB、FW、SB、ZA、404 | 空格或己方棋子所在格 |
 
-滑鼠先點己方棋子，再點目的地移動。右下角「Skills」可展開或收起技能列；展開後點技能格，再點目標使用技能。右上角「Options」可回主選單、開啟視角與透視子選單、悔棋、重做、重開及認輸；視角、透視與模型設定會向左展開子選單，選取後面板仍保持開啟，只有主選單會離開對局；對 AI 悔棋會盡量撤回雙方各一手。勝利或認輸後會留在棋盤，並自動切到 god 視角及展開雙方技能；仍可手動回主選單。ZA 只需選己方棋子，會自動向前突進最多三格，遇首個敵棋則吃子並停下。新版對手尚未使用的技能顯示卡背；使用過的技能在本局持續顯示卡面，悔棋會一併收回該次揭示。SB 棋子顯示閉鎖標記；被 RV 驅散 SB 後改為顯示開鎖標記，直到對局結束或被 404 清除。RV 對設置方可見，對敵方隱藏。
+滑鼠先點己方棋子，再點目的地移動。右下角「Skills」可展開或收起技能列；展開後點技能格，再點目標使用技能。右上角「Options」可回主選單、開啟視角與透視子選單、悔棋、重做、重開及認輸；視角、透視與模型設定會向左展開子選單，選取後面板仍保持開啟，只有主選單會離開對局；對 AI 悔棋會盡量撤回雙方各一手。勝利或認輸後會留在棋盤，並自動切到 god 視角及展開雙方技能；仍可手動回主選單。ZA 只需選己方棋子，會自動向前突進最多三格，遇首個敵棋則吃子並停下。新版對手尚未使用的技能顯示卡背；使用過的技能在本局持續顯示卡面。SB 棋子顯示閉鎖標記；被 RV 驅散 SB 後改為顯示開鎖標記，直到對局結束或被 404 清除。RV 對設置方可見，對敵方隱藏。
 
 對局右上角「Options → Model config」會向左展開設定：Recursion 可即時調整深度與技能推演範圍；這些局內調整只影響目前對局，不會儲存到 `user_data/user_settings.json`。「Switch model」再展開清單，可在不重開對局的情況下切換 Random、Recursion 或現有的 PPO 模型。棋盤、分數、技能使用狀態與悔棋紀錄會保留；若 PPO 模型的規則或技能組不相容，畫面會顯示原因並維持原對手。此處暫不切換 PvP。Random 與 PPO 的其他設定目前留空。
 
@@ -135,7 +139,7 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m unittest discover -s tests
 
 - `modules/core/`：`Game` 管理回合、動作驗證、勝負與 undo／redo；`Board` 管理棋盤、移動、吃子、伺服器及同步的 bit masks；`Move` 保存不可變的座標動作。
 - `modules/skills/`：各技能繼承 `Skill`，各自判斷合法性、套用及 undo。
-- `ai/`：隨機與遞迴搜尋對手、統一的對手建立入口；`ai/models/` 存放本機訓練模型，不納入 Git。
+- `ai/`：隨機與遞迴搜尋對手、身份機率推測（`belief.py`）與統一的對手建立入口；`ai/models/` 存放本機訓練模型，不納入 Git。
 - `modules/ui/`：pygame 顯示與遊戲迴圈；`opening/` 放開局選單、文字輸入與下拉元件，`battle/` 放對局輸入、控制選單與重播介面。
 - `modules/tactics/`：伺服器進站威脅與守門戰術分析（供各 PvE 模型共用）。
 - `tests/`：核心、規則、AI 及介面測試。
@@ -148,7 +152,6 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m unittest discover -s tests
 
 ## Version History
 
-- v2.2.0：加入共用 PvE 戰術分析與反作弊基礎、AI 背景執行緒搜尋與取消、介面翻譯拆分為 JSON、對局紀錄記錄 AI 設定變更，以及 404 遮罩與悔棋揭示修正。
 - v2.1.0：新增對局紀錄與逐步重播、玩家檔案（含對 Random／Recursion 勝率）、重做（X）、文字輸入框編輯，以及視角／模型子選單與模型設定保存。
 - v2.0.0：重整遊戲核心與介面，加入 `classic`／`modern` 規則、PvE／PvP 開局選單、Recursion 對手及 English／CHT／CHS 介面。
 - 1.3：新增 `animateMove` 動畫。
@@ -163,7 +166,6 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m unittest discover -s tests
 - [x] 實作新版 RV、ZA、SB 與悔棋。
 - [x] 加入 Random 與 Recursion AI 對手。
 - [ ] 撰寫主選單的玩家指南頁面。
-- [ ] 規劃並建立共用程式碼的跨平台版本，將現有 Python／pygame 遊戲規則、AI 與介面移植至適合的框架，支援網站、Android APK／AAB、Windows EXE，後續支援 macOS 與 iOS；逐平台驗證操作與發行流程。
 
 ## Acknowledgments
 

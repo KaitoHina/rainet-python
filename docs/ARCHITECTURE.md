@@ -24,29 +24,6 @@ RenderGame → pygame 顯示
 
 `ai/` 集中所有 AI 玩家；`ai/catalog.py` 提供對手建立與模型發現。`RandomPolicy` 和 `SearchPolicy` 處理決策，`RamdomMove` 和 `Recursion` 作為可傳入 UI 的玩家。搜尋透過遊戲核心套用與復原動作。`Game.observe(color)` 會深拷貝遊戲，並將未查明的敵方棋子轉為 `Unknown`，避免 AI 讀取隱藏種類。
 
-### 隱藏資訊外洩檢查（`modules/anticheat.py`）
-
-`Game.observe(color)` 是 AI 唯一可以使用的視角。若兩個局面經 `observe` 之後完全一樣，AI 的決策和搜尋節點數就必須一樣；不一樣就表示 AI 讀了隱藏狀態。
-
-- `view_key(game, color)` — `observe(color)` 對外公開內容的正規化快照。**`observe()` 改動時要同步更新**，否則驗相等會有假陰性。
-- `find_hidden_leak(builder, ai_factory)` / `assert_no_hidden_leak(test_case, builder, ai_factory)` — 傳入 `builder(game, index)` 設定隱藏狀態（兩個局面分別設定相反嘅隱藏資訊），再比較決策和節點數。任何隱藏位元都適用（棋子種類、技能選擇、陷阱位置、server 進入、技能狀態），不用逐個 case 寫。
-- `find_hidden_read(ai_factory)` / `assert_no_hidden_read(test_case, ai_factory)` — tripwire：`observe()` 只會遮罩未 `checked` 的棋，不會讀它的 `name`，所以決策期間任何讀取都來自 AI。用來捕捉「讀了但不行動」的偷看者（單靠決策相等測不到）。
-
-呢個 module 唔依賴 `unittest`，遊戲、UI、`tools/` 都 import 得。`tests/anticheat_helper.py` 只係 alias。
-
-用法：
-
-```python
-from modules.anticheat import assert_no_hidden_leak, assert_no_hidden_read
-
-def builder(game, index):          # index 0 / 1 → 相反嘅隱藏狀態
-    game.board.squares[2][3].piece = (Link if index == 0 else Virus)(
-        'blue', checked=False)
-
-assert_no_hidden_leak(self, builder, lambda: Recursion(...))
-assert_no_hidden_read(self, lambda: Recursion(...))
-```
-
 ## 驗證
 
 在專案根目錄執行 `python -m unittest discover -s tests -v`。測試涵蓋棋盤同步、動作合法性、技能與復原、隱藏資訊，以及 UI 輸入。
