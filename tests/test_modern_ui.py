@@ -320,6 +320,38 @@ def exercise_revealed_enemy_skills():
   assert sum(image is IMAGES['yellow_skill_back'] for image in drawn_images()) == 5
 
 
+def exercise_selection_and_404_preview():
+  from unittest.mock import Mock, patch
+  import pygame as py
+  from modules.core.player import Player
+  from modules.ui.main import Main
+
+  main = Main(Player('modern', None, 'yellow', 'llllvvvv'),
+              Player('modern', None, 'blue', 'llllvvvv'), view='yellow')
+  game = main.game
+  game.clicker.saveInitial(8, 0)
+  game.clicker.selectPiece(game.board.squares[8][0].piece, [])
+  canvas = py.Surface((750, 960))
+  game.showMoves(canvas)
+  assert canvas.get_at((64, 655))[:3] == (235, 53, 65)
+  game.clicker.unselectPiece()
+
+  game.next_player()
+  first = game.board.squares[1][0].piece
+  first.checked = True
+  assert game.apply_skill('404', (1, 0), (1, 1), False)
+  preview = game.skill_404_animation
+  assert not first.checked
+  assert preview[5].checked
+  draw_piece = Mock()
+  with patch.object(game, 'DrawGameState'), patch.object(game, 'drawPiece', draw_piece), \
+       patch.object(game, 'drawText'), patch('modules.ui.render.py.display.flip'), \
+       patch('modules.ui.render.py.time.Clock'):
+    game.animate404(canvas, *preview)
+  assert draw_piece.call_args_list[0].args[3].checked
+  assert not draw_piece.call_args_list[240].args[3].checked
+
+
 def exercise_rv_art_and_red_selection():
   import pygame as py
   from modules.core.const import IMAGES, PIECE_SIZE
@@ -431,6 +463,9 @@ class ModernUiTests(unittest.TestCase):
   def test_used_enemy_skills_remain_revealed_until_reset(self):
     self._run_case('revealed-skills')
 
+  def test_red_selection_and_404_preserves_reveal_during_preview(self):
+    self._run_case('selection-404')
+
   def test_rv_art_and_red_selection(self):
     self._run_case('rv-art-red-selection')
 
@@ -451,6 +486,8 @@ if __name__ == '__main__':
     exercise_hidden_cards_status_and_keys()
   elif len(sys.argv) == 2 and sys.argv[1] == 'revealed-skills':
     exercise_revealed_enemy_skills()
+  elif len(sys.argv) == 2 and sys.argv[1] == 'selection-404':
+    exercise_selection_and_404_preview()
   elif len(sys.argv) == 2 and sys.argv[1] == 'rv-art-red-selection':
     exercise_rv_art_and_red_selection()
   else:
