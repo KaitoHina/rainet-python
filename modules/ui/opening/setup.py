@@ -212,6 +212,12 @@ def _draw_dropdowns(screen, menus):
       menu.draw(screen)
 
 
+def _mode_title(ruleset_name, language):
+  if language != 'en':
+    return tr(language, GAME_MODE_LABELS[ruleset_name])
+  return ruleset_name.upper()
+
+
 def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
           setting_menu=None, color_menu=None, error=None, page='play',
           random_side=False, settings=None, language_menu=None,
@@ -248,8 +254,9 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
                   color_menu.selected != 'random' else player.color)
   accent = (248, 208, 88) if layout_color == 'yellow' else LINK
   _label(screen, 'RaiNet AccessBattlers', (375, 34), 41)
+  mode_title = _mode_title(selection.ruleset.name, language)
   if color_menu:
-    _label(screen, selection.ruleset.name.upper(), (375, 74), 27, accent,
+    _label(screen, mode_title, (375, 74), 27, accent,
            name_font(27))
     instruction = error or tr(language, 'Click: Link  >  Virus  >  unknown')
     instruction_font = name_font(22) if language != 'en' else py.font.Font(None, 24)
@@ -262,7 +269,7 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
   else:
     side_label = tr(language, 'RANDOM') if random_side else tr(language, player.color.title())
     _label(screen, f'{selection.name or player.name}  ·  {side_label}  ·  '
-            f'{selection.ruleset.name.upper()}', (375, 74), 27, accent,
+            f'{mode_title}', (375, 74), 27, accent,
             name_font(27))
     _label(screen, tr(language, 'Click a square: Link  >  Virus  >  unknown'),
            (375, 108), 26, MUTED)

@@ -117,6 +117,16 @@ class LanguageTests(unittest.TestCase):
         self.assertIn(tr(language, 'wins'),
                       game_message(language, 'Daru wins'))
 
+  def test_menu_mode_title_uses_chinese_ruleset_names(self):
+    from modules.ui.opening.setup import _mode_title
+
+    self.assertEqual(_mode_title('modern', 'en'), 'MODERN')
+    self.assertEqual(_mode_title('classic', 'en'), 'CLASSIC')
+    self.assertEqual(_mode_title('modern', 'cht'), '新版（七選五）')
+    self.assertEqual(_mode_title('modern', 'chs'), '新版（七选五）')
+    self.assertEqual(_mode_title('classic', 'cht'), '通常版（固定四項技能）')
+    self.assertEqual(_mode_title('classic', 'chs'), '通常版（固定四项技能）')
+
   def test_firewall_removal_has_distinct_chinese_message(self):
     self.assertEqual(tr('cht', 'Click the red FireWall square to remove it'),
                      '點擊紅框防火牆格以撤回放置')
