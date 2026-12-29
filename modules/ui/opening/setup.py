@@ -690,6 +690,7 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
           records_page.reload()
         elif page == 'profile':
           profile_page.saved_notice = False
+          profile_page.reload_stats()
         continue
       if page == 'records':
         action = records_page.click(pos)

@@ -34,7 +34,7 @@ python Rai-Net.py
 
 開局時點起始格設定棋子：第一次是 Link，第二次是 Virus，再點一次清空；每種棋各選四顆。點「Random Formation」可產生隨機陣型，點「NAME」可輸入對局名稱（所有文字輸入框皆支援方向鍵與 `Home`/`End` 移動游標、滑鼠或 `Shift`／`Ctrl`/`Cmd+A` 選取、複製／剪下／貼上與復原／重做）。名稱欄下方可選擇黃方、藍方或隨機顏色；換成藍方時，畫面上的起始格也會換成藍方位置。PvP 的第二位玩家使用另一個顏色。
 
-主選單底部可切換「Play」、「Player Guide」、「Match Records」、「Profile」與「Settings」；玩家指南頁目前留空。切回 Play 時，已選的棋子、技能與對手設定會保留。在「玩家資料／Profile」頁可設定並儲存預設玩家名稱至 `user_data/user_profile.json`（下次啟動及開局預設套用）。
+主選單底部可切換「Play」、「Player Guide」、「Match Records」、「Profile」與「Settings」；玩家指南頁目前留空。切回 Play 時，已選的棋子、技能與對手設定會保留。在「玩家資料／Profile」頁可設定並儲存預設玩家名稱至 `user_data/user_profile.json`（下次啟動及開局預設套用），並依 `match_logs/` 統計對 Random 與 Recursion 的對戰勝率。
 
 對局正式結束（含分出勝負或認輸）時，完整棋譜會自動儲存至專案根目錄的 `match_logs/`（已加入 `.gitignore`，不納入 Git）；未結束就按 `Q` 回主選單不會存檔。若在結算畫面按 `Z` 悔棋再重新打到結束，會另存為該場主紀錄的分支子紀錄。在「對局紀錄／Match Records」頁可依規則版本篩選、滾輪捲動、展開／收合悔棋分支與刪除紀錄（刪除主紀錄時會一併刪除其子紀錄），點擊任意紀錄即可進入重播；重播預設還原原人類玩家視角（不劇透未公開資訊），支援上／下一步（`←`／`→` 或按鈕，下一步附帶動畫）、切換視角（`V`）與透視（`C`）、展開技能列，以及返回紀錄頁（`Q`／`Esc`）。
 

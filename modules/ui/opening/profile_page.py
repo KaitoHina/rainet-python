@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import pygame as py
 
+from ...core.match_log import load_match_records, opponent_win_stats
 from ..i18n import tr
+from ..model_labels import opponent_label
 from ..preferences import MAX_PROFILE_NAME_LENGTH, UserProfile, save_profile
 from ..text import name_font
 from .text_input import TextInputState
@@ -17,23 +19,57 @@ MUTED = (157, 174, 196)
 LINK = (99, 208, 236)
 ACCENT = (244, 193, 72)
 SUCCESS = (126, 236, 204)
+LOSS = (242, 130, 134)
 
 PROFILE_AVATAR_CENTER = (375, 224)
 PROFILE_AVATAR_RADIUS = 48
 PROFILE_NAME_RECT = py.Rect(195, 344, 360, 48)
 PROFILE_SAVE_RECT = py.Rect(285, 424, 180, 46)
+PROFILE_STAT_OPPONENTS = ('random', 'recursion')
+PROFILE_STAT_CARDS = (
+  ('random', py.Rect(105, 616, 260, 144)),
+  ('recursion', py.Rect(385, 616, 260, 144)),
+)
+
+
+def _format_win_rate(wins: int, total: int) -> str:
+  if total <= 0:
+    return '—'
+  pct = round(wins * 100.0 / total, 1)
+  return f'{int(pct)}%' if pct == int(pct) else f'{pct:.1f}%'
+
+
+def _format_record_summary(language: str, wins: int, total: int) -> str:
+  if total <= 0:
+    return tr(language, 'No games yet')
+  losses = total - wins
+  if language == 'cht':
+    return f'{wins} 勝 {losses} 敗（共 {total} 場）'
+  if language == 'chs':
+    return f'{wins} 胜 {losses} 败（共 {total} 场）'
+  unit = 'game' if total == 1 else 'games'
+  return f'{wins}W - {losses}L  ({total} {unit})'
 
 
 class ProfilePage:
   """Manage editable player profile fields (starting with player name)."""
 
-  def __init__(self, profile: UserProfile | None = None, path=None):
+  def __init__(self, profile: UserProfile | None = None, path=None,
+               records_dir=None):
     self.profile = profile if profile is not None else UserProfile()
     self.path = path
+    self.records_dir = records_dir
     self.name_input = TextInputState(
       self.profile.name, max_length=MAX_PROFILE_NAME_LENGTH,
     )
     self.saved_notice = False
+    self.stats: dict[str, tuple[int, int]] = {}
+    self.reload_stats()
+
+  def reload_stats(self) -> dict[str, tuple[int, int]]:
+    records = load_match_records(self.records_dir)
+    self.stats = opponent_win_stats(records, PROFILE_STAT_OPPONENTS)
+    return self.stats
 
   @property
   def draft_name(self) -> str:
@@ -148,3 +184,47 @@ class ProfilePage:
       status_font = name_font(20) if language != 'en' else py.font.Font(None, 24)
       status = status_font.render(tr(language, 'Saved'), True, SUCCESS)
       surface.blit(status, status.get_rect(center=(375, 540)))
+
+    self._draw_win_rate_cards(surface, language)
+
+  def _draw_win_rate_cards(self, surface, language: str):
+    heading_font = name_font(22) if language != 'en' else py.font.Font(None, 26)
+    heading = heading_font.render(tr(language, 'Win Rate'), True, MUTED)
+    surface.blit(heading, heading.get_rect(center=(375, 586)))
+
+    for kind, rect in PROFILE_STAT_CARDS:
+      wins, total = self.stats.get(kind, (0, 0))
+      accent = LINK if kind == 'random' else ACCENT
+      py.draw.rect(surface, CARD, rect, border_radius=12)
+      py.draw.rect(surface, MUTED, rect, 1, border_radius=12)
+      py.draw.line(surface, accent,
+                   (rect.left + 16, rect.top + 2),
+                   (rect.right - 16, rect.top + 2), 3)
+
+      title_text = opponent_label(language, kind)
+      title_font = name_font(20)
+      for size in range(20, 13, -1):
+        title_font = name_font(size)
+        if title_font.size(title_text)[0] <= rect.width - 20:
+          break
+      title_img = title_font.render(title_text, True, TEXT)
+      surface.blit(title_img,
+                   title_img.get_rect(center=(rect.centerx, rect.top + 32)))
+
+      rate_text = _format_win_rate(wins, total)
+      if total <= 0:
+        rate_color = MUTED
+      elif wins * 2 >= total:
+        rate_color = SUCCESS
+      else:
+        rate_color = LOSS
+      rate_font = name_font(36) if total <= 0 else py.font.Font(None, 48)
+      rate_img = rate_font.render(rate_text, True, rate_color)
+      surface.blit(rate_img,
+                   rate_img.get_rect(center=(rect.centerx, rect.top + 80)))
+
+      summary_text = _format_record_summary(language, wins, total)
+      summary_font = name_font(17) if language != 'en' else py.font.Font(None, 21)
+      summary_img = summary_font.render(summary_text, True, MUTED)
+      surface.blit(summary_img,
+                   summary_img.get_rect(center=(rect.centerx, rect.top + 120)))

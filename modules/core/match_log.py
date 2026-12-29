@@ -241,6 +241,32 @@ def group_match_records(
   return grouped
 
 
+def opponent_win_stats(
+  records: list[MatchRecord],
+  kinds: tuple[str, ...] = ('random', 'recursion'),
+  *, include_branches: bool = False,
+) -> dict[str, tuple[int, int]]:
+  """Return ``{kind: (wins, total)}`` for completed human-vs-AI matches."""
+  wins = {kind: 0 for kind in kinds}
+  totals = {kind: 0 for kind in kinds}
+  for record in records:
+    if not include_branches and record.parent_id is not None:
+      continue
+    y_human = bool(record.yellow.get('is_human', True))
+    b_human = bool(record.blue.get('is_human', True))
+    if y_human == b_human:
+      continue
+    human_color = 'yellow' if y_human else 'blue'
+    ai_side = record.blue if y_human else record.yellow
+    kind = ai_side.get('kind', '')
+    if kind not in totals:
+      continue
+    totals[kind] += 1
+    if record.winner_color == human_color:
+      wins[kind] += 1
+  return {kind: (wins[kind], totals[kind]) for kind in kinds}
+
+
 def delete_match_record(record_id: str, directory=None) -> int:
   """Delete a record and, if it is a main record, any sub-logs under it."""
   folder = MATCH_LOGS_DIR if directory is None else Path(directory)
