@@ -22,7 +22,11 @@ class UISettings:
 STRINGS = {
   'cht': {
     'Play': '開始遊戲', 'Player Guide': '玩家指南',
-    'Match Records': '對局紀錄', 'Settings': '設定',
+    'Match Records': '對局紀錄', 'Profile': '玩家資料',
+    'Player Profile': '玩家資料', 'Player Name': '玩家名稱',
+    'Enter your name': '輸入玩家名稱', 'Save': '儲存', 'Saved': '已儲存',
+    'Default name used in new matches (max 7 chars)': '新對局預設名稱（最多 7 字元）',
+    'Settings': '設定',
     'All': '全部', 'Classic': '通常版', 'Modern': '新版',
     'No match records yet': '尚無對局紀錄',
     'Click a record to replay': '點擊紀錄進入重播 · 滾輪捲動',
@@ -75,7 +79,11 @@ STRINGS = {
   },
   'chs': {
     'Play': '开始游戏', 'Player Guide': '玩家指南',
-    'Match Records': '对局记录', 'Settings': '设置',
+    'Match Records': '对局记录', 'Profile': '玩家资料',
+    'Player Profile': '玩家资料', 'Player Name': '玩家名称',
+    'Enter your name': '输入玩家名称', 'Save': '保存', 'Saved': '已保存',
+    'Default name used in new matches (max 7 chars)': '新对局默认名称（最多 7 字符）',
+    'Settings': '设置',
     'All': '全部', 'Classic': '通常版', 'Modern': '新版',
     'No match records yet': '暂无对局记录',
     'Click a record to replay': '点击记录进入回放 · 滚轮滚动',

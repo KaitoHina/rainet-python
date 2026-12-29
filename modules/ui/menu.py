@@ -9,7 +9,7 @@ from ai.catalog import available_models, make_opponent
 from modules.core.player import Player
 from modules.core.rules import resolve_ruleset
 from .main import Main
-from .preferences import load_settings
+from .preferences import load_profile, load_settings
 from .opening.setup import choose_human_opening, choose_match_opening, wait_for_player
 from .viewport import canvas
 
@@ -35,13 +35,14 @@ def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=None,
   clock = py.time.Clock()
   preferred_opponent = initial_opponent
   settings = load_settings()
+  profile = load_profile()
   if language is not None:
     settings.language = language
   if skill_scope is not None:
     settings.skill_scope = skill_scope
   preferred_depth = depth if depth is not None else settings.recursion_depth
   preferred_model = Path(model_path) if model_path is not None else None
-  preferred_name = 'Yellow'
+  preferred_name = profile.name or 'Yellow'
   preferred_color = 'yellow'
   error = None
   while True:
@@ -59,7 +60,8 @@ def run_menu(ruleset='modern', *, initial_opponent='recursion', depth=None,
       screen, yellow, clock, initial_skills=preset_skills,
       opponents=options, initial_opponent=preferred_opponent,
       initial_depth=preferred_depth, model_paths=models,
-      initial_color=preferred_color, error=error, settings=settings)
+      initial_color=preferred_color, error=error, settings=settings,
+      profile=profile)
     error = None
     preset_skills = _compatible_skills(ruleset, selected_skills)
     preferred_name = yellow.name

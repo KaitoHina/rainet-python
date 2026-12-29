@@ -37,9 +37,11 @@ class ReplayUiTests(unittest.TestCase):
     self.addCleanup(temp.cleanup)
     self.logs_dir = Path(temp.name) / 'match_logs'
     self.settings_path = Path(temp.name) / 'user_settings.json'
+    self.profile_path = Path(temp.name) / 'user_profile.json'
     for target, value in (
       ('modules.core.match_log.MATCH_LOGS_DIR', self.logs_dir),
       ('modules.ui.preferences.SETTINGS_PATH', self.settings_path),
+      ('modules.ui.preferences.PROFILE_PATH', self.profile_path),
     ):
       patcher = patch(target, value)
       patcher.start()

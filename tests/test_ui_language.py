@@ -33,10 +33,13 @@ class LanguageTests(unittest.TestCase):
   def setUp(self):
     temp = tempfile.TemporaryDirectory()
     self.addCleanup(temp.cleanup)
-    patcher = patch('modules.ui.preferences.SETTINGS_PATH',
-                    Path(temp.name) / 'user_settings.json')
-    patcher.start()
-    self.addCleanup(patcher.stop)
+    for target, filename in (
+      ('modules.ui.preferences.SETTINGS_PATH', 'user_settings.json'),
+      ('modules.ui.preferences.PROFILE_PATH', 'user_profile.json'),
+    ):
+      patcher = patch(target, Path(temp.name) / filename)
+      patcher.start()
+      self.addCleanup(patcher.stop)
 
   def test_language_popup_covers_settings_labels_and_stays_clear_of_depth(self):
     py.init()
@@ -94,15 +97,17 @@ class LanguageTests(unittest.TestCase):
   def test_all_three_tabs_and_chinese_messages(self):
     for page, rect in PAGE_RECTS.items():
       self.assertEqual(page_at(rect.center), page)
-    self.assertEqual(tuple(PAGE_RECTS), ('play', 'guide', 'records', 'settings'))
-    self.assertLess(PAGE_RECTS['records'].right, PAGE_RECTS['settings'].right)
-    self.assertEqual(PAGE_RECTS['records'].right, PAGE_RECTS['settings'].left)
+    self.assertEqual(tuple(PAGE_RECTS),
+                     ('play', 'guide', 'records', 'profile', 'settings'))
+    self.assertEqual(PAGE_RECTS['profile'].right, PAGE_RECTS['settings'].left)
     for language, expected in (('cht', '設定'), ('chs', '设置')):
       with self.subTest(language=language):
         self.assertEqual(tr(language, 'Settings'), expected)
         self.assertEqual(tr(language, 'Player Guide'), '玩家指南')
         self.assertEqual(tr(language, 'Match Records'),
                          '對局紀錄' if language == 'cht' else '对局记录')
+        self.assertEqual(tr(language, 'Profile'),
+                         '玩家資料' if language == 'cht' else '玩家资料')
         self.assertEqual(tr(language, 'Color'),
                          '顏色' if language == 'cht' else '颜色')
         self.assertEqual(tr(language, 'INCOMPLETE SETUP'),

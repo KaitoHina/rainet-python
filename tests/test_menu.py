@@ -47,9 +47,14 @@ class MenuTests(unittest.TestCase):
     temp = tempfile.TemporaryDirectory()
     self.addCleanup(temp.cleanup)
     self._settings_path = Path(temp.name) / 'user_settings.json'
-    patcher = patch('modules.ui.preferences.SETTINGS_PATH', self._settings_path)
-    patcher.start()
-    self.addCleanup(patcher.stop)
+    self._profile_path = Path(temp.name) / 'user_profile.json'
+    for target, value in (
+      ('modules.ui.preferences.SETTINGS_PATH', self._settings_path),
+      ('modules.ui.preferences.PROFILE_PATH', self._profile_path),
+    ):
+      patcher = patch(target, value)
+      patcher.start()
+      self.addCleanup(patcher.stop)
 
   def test_turn_notification_stays_inside_top_strip(self):
     py.init()

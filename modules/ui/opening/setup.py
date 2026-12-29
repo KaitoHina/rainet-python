@@ -11,8 +11,9 @@ from .dropdown import Dropdown
 from ..battle.replay import run_replay
 from ..i18n import LANGUAGE_OPTIONS, UISettings, tr
 from ..model_labels import opponent_label
-from ..preferences import save_settings
+from ..preferences import load_profile, save_settings
 from .menu_tabs import draw_menu_tabs, page_at
+from .profile_page import ProfilePage
 from .records_page import RecordsPage
 from ..skill_art import skill_art_path
 from ..text import name_font
@@ -215,13 +216,15 @@ def _draw(screen, player, selection, *, mode_menu=None, opponent_menu=None,
           setting_menu=None, color_menu=None, error=None, page='play',
           random_side=False, settings=None, language_menu=None,
           settings_depth_menu=None, skill_scope_menu=None,
-          model_config_menu=None, records_page=None):
+          model_config_menu=None, records_page=None, profile_page=None):
   language = settings.language if settings is not None else 'en'
   screen.fill(BACKGROUND)
-  if opponent_menu is not None and page in ('guide', 'records', 'settings'):
+  if opponent_menu is not None and page in ('guide', 'records', 'profile', 'settings'):
     _label(screen, 'RaiNet AccessBattlers', (375, 34), 41)
     if page == 'records' and records_page is not None:
       records_page.draw(screen, language)
+    elif page == 'profile' and profile_page is not None:
+      profile_page.draw(screen, language)
     else:
       _label(screen, tr(language, 'Player Guide' if page == 'guide' else 'Settings'),
              (375, 100), 35)
@@ -462,11 +465,12 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
                          opponents=('human', 'random', 'recursion'),
                          initial_opponent='recursion', initial_depth=None,
                          model_paths=(), initial_color='yellow', error=None,
-                         settings=None):
+                         settings=None, profile=None):
   """Choose rules, formation, skills, and opponent on one menu screen."""
   if not opponents:
     raise ValueError('The menu needs at least one opponent')
   settings = settings if settings is not None else UISettings()
+  profile = profile if profile is not None else load_profile()
   depth = settings.recursion_depth if initial_depth is None else initial_depth
   selection = OpeningSelection(player.ruleset, initial_skills, player.name)
   layout_color = initial_color if initial_color != 'random' else player.color
@@ -535,6 +539,7 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
 
   update_setting()
   records_page = RecordsPage()
+  profile_page = ProfilePage(profile)
   clock = clock or py.time.Clock()
   while True:
     _draw(screen, player, selection, mode_menu=mode_menu,
@@ -544,13 +549,25 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
           settings_depth_menu=settings_depth_menu,
           skill_scope_menu=skill_scope_menu,
           model_config_menu=model_config_menu,
-          records_page=records_page)
+          records_page=records_page, profile_page=profile_page)
     for event in py.event.get():
       if resize_window(event):
+        continue
+      if event.type == py.TEXTINPUT and page == 'profile' and profile_page.focused:
+        profile_page.type_text(event.text)
         continue
       if event.type == py.TEXTINPUT and selection.name_focused:
         selection.type_name(event.text)
         continue
+      if (event.type == py.KEYDOWN and page == 'profile'):
+        profile_action = profile_page.handle_key(event.key)
+        if profile_action == 'consumed':
+          continue
+        if isinstance(profile_action, tuple) and profile_action[0] == 'saved':
+          default_name = (color_menu.selected.title()
+                          if color_menu.selected != 'random' else 'Player')
+          selection.name = profile_action[1] or default_name
+          continue
       if (event.type == py.KEYDOWN and selection.name_focused and
           event.key == py.K_BACKSPACE):
         selection.backspace_name()
@@ -608,6 +625,8 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
       if selected_page is not None:
         if selection.name_focused:
           selection.focus_name(False)
+        if profile_page.focused:
+          profile_page.focus(False)
         for menu in (mode_menu, opponent_menu, setting_menu, color_menu):
           menu.open = False
         language_menu.open = False
@@ -617,12 +636,21 @@ def choose_match_opening(screen, player, clock=None, *, initial_skills=None,
         page = selected_page
         if page == 'records':
           records_page.reload()
+        elif page == 'profile':
+          profile_page.saved_notice = False
         continue
       if page == 'records':
         action = records_page.click(pos)
         if isinstance(action, tuple) and action[0] == 'replay':
           run_replay(screen, action[1], clock, settings=settings)
           records_page.reload()
+        continue
+      if page == 'profile':
+        profile_action = profile_page.click(pos)
+        if isinstance(profile_action, tuple) and profile_action[0] == 'saved':
+          default_name = (color_menu.selected.title()
+                          if color_menu.selected != 'random' else 'Player')
+          selection.name = profile_action[1] or default_name
         continue
       if page == 'settings':
         menus = (language_menu, model_config_menu)
