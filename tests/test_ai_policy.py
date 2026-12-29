@@ -305,6 +305,30 @@ class AiPolicyTests(unittest.TestCase):
     self.assertEqual(decision['move'], Move((1, 3), (0, 3)))
     self.assertIsNone(decision['skill'])
 
+  def test_recursion_defends_a_lethal_entry_instead_of_sand_boxing_the_attacker(self):
+    # Sand Box is legal on an enemy Link and removes its LB, but an
+    # unrevealed SB piece still moves two squares, so it does not stop the
+    # entry. The policy must pick an action that actually removes it.
+    ai = Recursion('modern', 'Null', 'yellow', 'llllvvvv',
+                   ('lb', 'fw', 'sb', 'za', '404'), depth=2)
+    game = Game(ai, Player('modern', None, 'blue', 'llllvvvv',
+                           ('lb', 'fw', 'sb', 'za', '404')))
+    for row in game.board.squares:
+      for square in row:
+        square.piece = None
+    self.put_piece(game, (8, 2), 'virus', 'yellow')
+    self.put_piece(game, (7, 0), 'link', 'yellow')
+    self.put_piece(game, (7, 1), 'link', 'yellow')
+    self.put_piece(game, (7, 3), 'link', 'blue', lb=True)
+    game.Blue.skills['lb'].used = True
+    game.Blue.link_enter = 3
+    game.Yellow.serverStack = [Link('blue', checked=True) for _ in range(3)]
+
+    decision = ai.decision(game)
+
+    self.assertEqual(decision['move'], Move((8, 2), (8, 3)))
+    self.assertIsNone(decision['skill'])
+
   def test_recursion_blocks_lethal_server_entry_instead_of_greedy_link_capture(self):
     ai = Recursion('modern', 'Null', 'yellow', 'llllvvvv', depth=1)
     game = Game(ai, Player('modern', None, 'blue', 'llllvvvv'))
