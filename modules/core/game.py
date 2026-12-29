@@ -20,6 +20,7 @@ class Game:
     self.turn = 1
     self.gamelog = {}
     self._move_history = []
+    self._action_history = []
 
     self.Yellow, self.Blue = ((yellow, blue) if yellow.color == 'yellow'
                               else (blue, yellow))
@@ -94,6 +95,8 @@ class Game:
     last_turn = next(reversed(self.gamelog))
     last_action = self.gamelog[last_turn]
     self.gamelog.pop(last_turn)
+    if self._action_history:
+      self._action_history.pop()
     self._revert_turn()
     if isinstance(last_action, Move):
       record = self._move_history.pop()
@@ -132,6 +135,13 @@ class Game:
     """Apply a move already returned by :meth:`legal_moves`."""
     record = self.board._apply_move(self, move)
     self._move_history.append(record)
+    self._action_history.append({
+      'turn': self.turn,
+      'color': self.player.color,
+      'type': 'move',
+      'start': [move.start_row, move.start_col],
+      'end': [move.end_row, move.end_col],
+    })
     self.message = f'{self.player.name} Moved: {record.move.row_col_label}'
     self.gamelog[self.turn] = record.move
     self.next_player()
@@ -160,8 +170,22 @@ class Game:
         targets = str(target0) if target1 is None else f'{target0} and {target1}'
       self.message = f'{self.player.name} Used: {which} in {targets}'
     self.gamelog[self.turn] = which
+    self._action_history.append({
+      'turn': self.turn,
+      'color': self.player.color,
+      'type': 'skill',
+      'skill': which,
+      'target0': [target0[0], target0[1]],
+      'target1': None if target1 is None else [target1[0], target1[1]],
+      'swap': swap,
+    })
     self.next_player()
     return True
+
+  @property
+  def action_history(self) -> list[dict]:
+    """Return a copy of the exact action sequence applied so far."""
+    return [dict(action) for action in self._action_history]
 
   def is_skill_legal(self, which, target0, target1=None, swap=None) -> bool:
     """Check a skill action without changing game state."""
@@ -238,6 +262,7 @@ class Game:
     # skill undo snapshots can retain the real kinds of now-hidden pieces.
     observed.gamelog = {}
     observed._move_history = []
+    observed._action_history = []
     observer = observed.Yellow if color == 'yellow' else observed.Blue
     for player in observed.players:
       for skill in player.skills.values():
