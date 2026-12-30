@@ -74,39 +74,54 @@ class RenderTests(unittest.TestCase):
                          175)
         pygame_stub.time.Clock.return_value.tick.assert_called_with(60)
 
-  def test_404_animation_hides_swap_choice_from_opponent_view(self):
+  def test_404_animation_hides_swap_choice_from_every_view(self):
     with patch.dict(sys.modules, {'pygame': types.ModuleType('pygame')}):
       render = importlib.import_module('modules.ui.render')
     RenderGame = render.RenderGame
 
-    traces = {}
-    for swap in (False, True):
-      game = RenderGame(Player('classic', None, 'yellow', 'vvvvllll'),
-                        Player('classic', None, 'blue', 'vvvvllll'),
-                        view='blue')
-      self.assertTrue(game.apply_skill('404', (8, 0), (8, 1), swap))
-      pygame_stub = MagicMock()
-      with (patch.object(game, 'DrawGameState'),
-            patch.object(game, 'drawPiece') as draw_piece,
-            patch.object(game, 'drawText'),
-            patch.object(render, 'present'),
-            patch.object(render, 'py', pygame_stub)):
-        game.animate404(object(), *game.skill_404_animation)
-      positions = [call.args[1:3] for call in draw_piece.call_args_list]
-      frames = [tuple(sorted(positions[i:i + 2]))
-                for i in range(0, len(positions), 2)]
-      traces[swap] = (
-        frames,
-        [call.args[3].texture for call in draw_piece.call_args_list],
-        [call.kwargs.get('drawStatus', False)
-         for call in draw_piece.call_args_list],
-        [call.args[1:] for call in pygame_stub.draw.circle.call_args_list],
-      )
+    for view in ('yellow', 'blue', 'god', 'god_blue'):
+      with self.subTest(view=view):
+        traces = {}
+        for swap in (False, True):
+          game = RenderGame(Player('classic', None, 'yellow', 'vvvvllll'),
+                            Player('classic', None, 'blue', 'vvvvllll'),
+                            view=view)
+          piece0 = game.board.squares[8][0].piece
+          piece0.checked = True
+          self.assertTrue(game.apply_skill('404', (8, 0), (8, 1), swap))
+          pygame_stub = MagicMock()
+          with (patch.object(game, 'DrawGameState'),
+                patch.object(game, 'drawPiece') as draw_piece,
+                patch.object(game, 'drawText'),
+                patch.object(render, 'present'),
+                patch.object(render, 'py', pygame_stub)):
+            game.animate404(object(), *game.skill_404_animation)
+          moving = draw_piece.call_args_list[240:]
+          pair_positions = [tuple(sorted((moving[i].args[1:3],
+                                          moving[i + 1].args[1:3])))
+                            for i in range(0, len(moving), 2)]
+          traces[swap] = (
+            pair_positions,
+            sorted(call.args[3].texture for call in moving),
+            [call.kwargs.get('drawStatus', False) for call in moving],
+            [call.args[1:] for call in pygame_stub.draw.circle.call_args_list],
+          )
 
-    self.assertEqual(traces[False], traces[True])
-    self.assertEqual(len(traces[False][0]), 175)
-    # Both pieces meet at the same center point before separating.
-    self.assertIn(2 * ((4.5, 4.0),), traces[False][0][:175])
+        self.assertEqual(traces[False], traces[True])
+        positions, textures, draw_status, circles = traces[False]
+        # Moving pieces are card backs with no status badges in every view.
+        self.assertTrue(all('unknown' in texture for texture in textures))
+        self.assertFalse(any(draw_status))
+        # Both pieces collapse onto the exact same center point and hold.
+        for frame in range(13, 20):
+          self.assertEqual(positions[frame],
+                           ((4.5, 4.0), (4.5, 4.0)))
+        # A short card shuffle orbits around the center, then they separate.
+        for frame in range(21, 34):
+          self.assertTrue(all(position != (4.5, 4.0)
+                              for position in positions[frame]))
+        row = 1 if view in ('blue', 'god_blue') else 8
+        self.assertEqual(positions[-1], ((row, 0), (row, 1)))
 
   def test_animation_draws_moving_piece_once_at_interpolated_position(self):
     with patch.dict(sys.modules, {'pygame': types.ModuleType('pygame')}):

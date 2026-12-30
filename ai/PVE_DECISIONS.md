@@ -169,3 +169,20 @@ depth 4（UI 預設）由 10.5s → 3 秒級。
 SB 技能，所以對 classic 玩家係 no-op；保留同步係為咗兩個檔案唔會分岔。
 
 詳細原因見 `modern-recursion` 嘅 `PVE_DECISIONS.md` 第 7 節。
+
+## 7. FormationBelief 嘅推論性質（結論）
+
+呢節記錄對 `ai/belief.py` 行為嘅實際量測結果，唔係改動。`ai/belief.py`
+同 `modern-recursion` 共用，所以兩邊結論一樣。
+
+（詳細版見 `modern-recursion` 嘅 `PVE_DECISIONS.md` 第 8 節。）
+
+**要點**：
+- 開局每個位置 Link 機率 = **0.5**，因為 70 個陣型（C(8,4) 全部組合）
+  均勻分佈，而 `C(n-1,k-1)/C(n,k) = k/n`。
+- 確認身份（VC 揭明、吃子計分器）**會排除陣型**：70 → 35。
+  但冇位置證據時剩餘棋仍然對稱，全部同一個值（3/7）。
+- 真正令機率唔均勻係**移動證據**：`_evidence` 按 identity 記錄，
+  `_positions` 令 identity 跟住棋走。實測連推三步 → 0.5 → 0.818。
+- **404 清空 evidence** → 回到 0.5（swap 係秘密，舊線索全部失效）。
+- 未用到：吃子行為、SB 標記、`lb` 只有 0.15 弱加成。
