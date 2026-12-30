@@ -185,7 +185,7 @@ class SearchPolicy:
     best_action = None
     best_score = float('-inf')
     for action in self._ordered_actions(player, observed, actions, self.depth):
-      cost = self._skill_cost(action)
+      cost = self._skill_cost(action, observed)
       score = self._action_score(
         player, observed, action, self.depth - 1,
         best_score + cost) - cost
@@ -313,9 +313,29 @@ class SearchPolicy:
     self.belief.update(observed, game.gamelog)
 
   @staticmethod
-  def _skill_cost(action):
-    # On an equal evaluation, keep the reusable skill available.
-    return 0.0 if action[0] == 'move' else 0.5
+  def _skill_cost(action, game=None):
+    """Step cost of an action, from the guide's step-difference table.
+
+    A move is the reference action.  Skills are priced by the step difference
+    the guide gives them: installing LB is zero, removing it costs two steps,
+    ZA usually gains one step, and the rest cost one.  One step equals three
+    points of ``score_board`` progress (a Link moving one square closer).
+
+    ``game`` is optional so callers that only need a rough ordering still
+    work; without it LB is treated as an install.
+    """
+    kind = action[0]
+    if kind == 'move':
+      return 0.0
+    if kind == 'lb':
+      if game is not None:
+        skill = game.player.skills.get('lb')
+        if skill is not None and skill.used:
+          return 2.0
+      return 0.0
+    if kind == 'za':
+      return -1.0
+    return 1.0
 
   def _ordered_actions(self, player, game, actions, depth):
     """Screen every legal action, then deepen the best from each action type."""
@@ -324,7 +344,7 @@ class SearchPolicy:
     ranked = []
     for index, action in enumerate(actions):
       score = self._action_score(player, game, action, 0)
-      ranked.append((score - self._skill_cost(action), -index, action))
+      ranked.append((score - self._skill_cost(action, game), -index, action))
     ranked.sort(reverse=True)
     kept = {}
     selected = []
@@ -349,7 +369,7 @@ class SearchPolicy:
       return self._position_score(game)
     best = float('-inf')
     for action in self._ordered_actions(game.player, game, actions, depth):
-      cost = self._skill_cost(action)
+      cost = self._skill_cost(action, game)
       score = self._action_score(
         game.player, game, action, depth - 1,
         alpha + cost, beta + cost,
@@ -359,6 +379,27 @@ class SearchPolicy:
       if alpha >= beta:
         break
     return best
+
+  @staticmethod
+  def _field_wind_weight(game, color):
+    """The guide's capture-versus-entry weight, from public counts only.
+
+    The step theory gives w:(1-w) = a(a+b) : x(8-a-b), where a is the enemy's
+    remaining Links, x is ours, and a+b is the enemy's on-board piece count.
+    Scores and piece counts reveal all three, so no hidden identity is read.
+    w is the weight on capturing an enemy Link, (1-w) on entering the server.
+    """
+    opponent = 'blue' if color == 'yellow' else 'yellow'
+    def remaining_links(owner, other):
+      player = next(p for p in game.players if p.color == owner)
+      enemy = next(p for p in game.players if p.color == other)
+      return max(0, 4 - enemy.link_eat - player.link_enter)
+    enemy_links = remaining_links(opponent, color)
+    own_links = remaining_links(color, opponent)
+    enemy_pieces = game.board.piece_mask(opponent).bit_count()
+    capture = enemy_links * enemy_pieces
+    entry = own_links * (8 - enemy_pieces)
+    return capture / (capture + entry) if capture + entry else 0.5
 
   def _position_score(self, game):
     """Evaluate a leaf with progress, mobility and defensive pressure.
@@ -382,7 +423,13 @@ class SearchPolicy:
     )
     pressure_weight = (300 if (potential_enter + game.player.link_eat >= 3)
                        else 45)
-    score += (attacker_pressure - defender_pressure) * pressure_weight
+    # The guide's wind: entering the server is worth (1-w), capturing an
+    # enemy Link is worth w.  Early in the game the enemy has all its Links
+    # and pieces, so w is near 1 and entry pressure is discounted; once the
+    # enemy has lost Links and pieces, w falls and entry pressure counts.
+    wind = self._field_wind_weight(game, attacker)
+    score += (attacker_pressure - defender_pressure) * pressure_weight * (
+      1.0 - wind)
 
     # A piece on the approach to the opponent's Exit can deny a route, while
     # the opponent's gate control denies ours.  This term makes the policy

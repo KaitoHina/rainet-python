@@ -413,6 +413,58 @@ class AiPolicyTests(unittest.TestCase):
     # A locked Virus keeps nothing, so its SB credit is only the unboosted part.
     self.assertGreater(sb_virus, 0)
 
+  def test_skill_cost_follows_the_guide_step_table(self):
+    from ai.search_policy import SearchPolicy
+    game = Game(Player('modern', None, 'yellow', 'llllvvvv',
+                       ('lb', 'fw', 'sb', 'za', '404')),
+                Player('modern', None, 'blue', 'llllvvvv',
+                       ('lb', 'fw', 'sb', 'za', '404')))
+    cost = SearchPolicy._skill_cost
+    self.assertEqual(cost(('move',), game), 0.0)
+    # Installing LB is a zero-step action in the guide.
+    self.assertEqual(cost(('lb', (8, 0)), game), 0.0)
+    game.Yellow.skills['lb'].used = True
+    # Removing it costs two steps.
+    self.assertEqual(cost(('lb', (8, 0)), game), 2.0)
+    self.assertEqual(cost(('fw', (8, 0)), game), 1.0)
+    self.assertEqual(cost(('vc', (1, 0)), game), 1.0)
+    # ZA usually gains a step.
+    self.assertEqual(cost(('za', (8, 0)), game), -1.0)
+
+  def test_field_wind_weight_uses_public_counts_only(self):
+    from ai.search_policy import SearchPolicy
+    game = Game(Player('modern', None, 'yellow', 'llllvvvv',
+                       ('lb', 'fw', 'sb', 'za', '404')),
+                Player('modern', None, 'blue', 'llllvvvv',
+                       ('lb', 'fw', 'sb', 'za', '404')))
+    # Opening: a=4, x=4, enemy pieces=8 -> capture dominates.
+    self.assertAlmostEqual(
+      SearchPolicy._field_wind_weight(game, 'yellow'), 1.0)
+    # Enemy loses Links and pieces -> entry weight grows.
+    game.Blue.link_enter = 2
+    for row in game.board.squares:
+      for square in row:
+        if square.piece is not None and square.piece.color == 'blue':
+          square.piece = None
+    game.board.squares[1][0].piece = Link('blue')
+    w = SearchPolicy._field_wind_weight(game, 'yellow')
+    self.assertLess(w, 1.0)
+    self.assertGreater(w, 0.0)
+
+  def test_field_wind_weight_does_not_read_hidden_identity(self):
+    from ai.search_policy import SearchPolicy
+    weights = []
+    for kind in (Link, Virus):
+      game = Game(Player('modern', None, 'yellow', 'llllvvvv'),
+                  Player('modern', None, 'blue', 'llllvvvv'))
+      for row in game.board.squares:
+        for square in row:
+          square.piece = None
+      game.board.squares[5][4].piece = kind('blue', checked=False)
+      game.board.squares[8][0].piece = Virus('yellow')
+      weights.append(SearchPolicy._field_wind_weight(game, 'yellow'))
+    self.assertEqual(weights[0], weights[1])
+
 
 if __name__ == '__main__':
   unittest.main()
