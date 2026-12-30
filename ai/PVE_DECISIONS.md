@@ -231,3 +231,83 @@ def _sandbox_credit(board, piece, position, boosted):
 
 **注意**：`classic-recursion` 嘅 `search_policy.py` 同本分支完全相同，
 所以改動亦同步過去（classic 冇 SB 技能，對 classic 玩家係 no-op）。
+
+## 8. FormationBelief 嘅推論性質（結論）
+
+呢節記錄對 `ai/belief.py` 行為嘅實際量測結果，唔係改動。
+
+### 開局係均勻 0.5，因為對稱
+
+規則只要求「4 Link + 4 Virus 任意排列」，冇規則偏袒任何陣型，所以最大熵
+先驗就係喺 70 個陣型（= C(8,4) 全部組合，`formations.txt` 已核對相等）
+上均勻分佈。
+
+均勻分佈喺每個陣型上，數學上必然導致每個位置嘅邊際機率 = k/n：
+
+    C(n-1, k-1) / C(n, k) = k / n
+
+| 未明棋 n | 剩餘 Link k | 每個位置 |
+|---|---|---|
+| 8 | 4 | 4/8 = 0.5 |
+| 7 | 3 | 3/7 = 0.4286 |
+| 5 | 2 | 2/5 = 0.4 |
+
+所以「開局 0.5」唔係 bug，係誠實：開局嗰刻真係唔知邊隻係 Link。
+
+### 確認身份會排除陣型
+
+`_update_probabilities()` 用 `combinations(unknown, required_links)` 列出
+所有可能分配：
+
+| 情況 | 可能分配數 |
+|---|---|
+| 開局 | 70 = C(8,4) |
+| VC 揭明一隻 Link | 35 = C(7,3) |
+| 吃掉一隻 Link（`link_eat=1`） | 35 = C(7,3) |
+
+即係**確實有陣型被排除**。但排除之後，如果冇位置證據，剩餘棋仍然
+對稱 → 全部同一個值（3/7），唔係「每隻唔同」。
+
+### 真正令機率唔均勻嘅係移動證據
+
+`_evidence` 係按**身份（identity）**記錄，唔係按位置。`_positions` 令
+identity 跟住棋走：
+
+    (4,1) -> (1,1)   evidence=0.750   ← 棋搬到 (4,1)，identity 仍係 (1,1)
+
+實測（藍方一路推進同一隻棋）：
+
+| 步 | 位置 | evidence | Link 機率 |
+|---|---|---|---|
+| 開局 | — | 0 | 0.5000 |
+| 1 | (2,1) | 0.250 | 0.6225 |
+| 2 | (3,1) | 0.500 | 0.7311 |
+| 3 | (4,1) | 0.750 | 0.8176 |
+
+手算核對：權重 `weight = exp(Σ evidence × (±1))`，
+「(4,1) 係 Link」嘅分配 `lw = +0.75` → `w = 2.117`；
+唔係 Link 嘅 `lw = -0.75` → `w = 0.472`。
+加總後 `74.10 / 90.63 = 0.8176`，同 belief 輸出一致。
+
+### 404 會清空 evidence（刻意保守）
+
+對方用 404 → swap 係秘密（唔知有冇換、換咗邊兩隻），舊嘅位置線索
+全部失效 → `_evidence` 清空，機率回到 0.5。
+
+如果保留舊 evidence，就會將「呢隻棋一路推進」嘅證據錯套落交換後嘅
+另一隻棋。所以清空係正確嘅。
+
+### 未用到嘅訊號（将来可改進）
+
+- **吃子行為**：一隻棋吃咗子 → 佢更可能係 Virus（Virus 嘅工作係吃 Link）。
+  而家只係用 `link_eat`／`link_enter` 做數量約束，冇用「呢隻棋剛吃子」
+  做直接推論。
+- **SB 標記**：`sb`／`sb_captured` 完全冇用於 belief。
+- **`lb` 標記**：只有 0.15 嘅弱加成。
+
+### 同其他部分嘅關係
+
+`StepRaceEvaluator`（`modules/rl/strategy.py`）嘅 `_role_weights()` 接受
+optional `belief`，所以入門壓力、移動路線評估、捕捉風險全部用 belief
+嘅 Link 機率而唔係均勻分佈。`modern-rl` 嘅 `ModernDuelEnv` 每個 step
+都 `update_belief()`。
