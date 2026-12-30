@@ -411,3 +411,45 @@ AI 揀咗 31 次 ZA，其中 **4 次**係咁浪費。
 
 **驗證**：修正後掃同一批位置，**33 次 ZA 選擇，0 次浪費**。
 新 test `test_za_cost_depends_on_what_it_reaches` 鎖住兩個方向。
+
+## 11. 未用技能嘅「期權價值」（`_skill_option_value`）
+
+**問題**（你提出）：ZA 係一次性技能。用咗就冇咗之後嘅「穿 FW 吃棋」同
+「逃脫追兵」兩個專用戰術。但 `_position_score` **完全唔計「未用技能」嘅
+價值**：
+
+```
+_position_score 有 ZA 未用 : 0.0
+_position_score 有 ZA 已用 : 0.0
+
+spend lb   -> delta +0.00
+spend fw   -> delta +0.00
+spend vc   -> delta +0.00
+spend 404  -> delta +0.00
+spend za   -> delta +0.00
+spend sb   -> delta +0.00
+```
+
+所以搜索比較「用 ZA」同「留住 ZA」時，兩邊都係 0 -> **機會成本睇唔到**，
+ZA 只要有少少收益就會被用（實測 turn 8 用 ZA 只贏最佳 move 0.4 分）。
+
+**決定**：`_skill_option_value()` 計「未用 ZA 而家最多可以換到幾多分」：
+
+- 只計**普通移動去唔到嘅格**（`destination in normal` 就跳過）
+- 嗰格有敵棋 -> 3.0 分（可以吃到普通移動吃唔到嘅棋）
+- 否則 -> 比最佳普通移動近 `k` 步 -> `k * 3` 分
+
+3 分／步係 `score_board` 嘅尺度（一個 Link 行近一格 = +3）。冇新數字：
+3 係量出嚟，唔係發明。
+
+**冇遞迴、冇模擬**：只讀盤面（`is_legal` + `_destination` + 距離）。
+成本 0.047ms，每次 depth-2 決策由 0.05s -> 0.06s。
+
+**效果**：
+- ZA 使用時機由 **turn 8/9 推遲到 turn 23/24**
+- **FW 由 20 次 PLACE/REMOVE 循環變成 4 次正常操作**
+- 239 tests 全 pass
+
+**未處理**：`_skill_option_value` 目前只計 ZA。LB／FW／VC／404／SB 都係
+`used = False` 時 `_position_score` 都係 0（複用型技能冇「一次性」問題，
+但 404 同 VC 都係一次性，同上原理可以計，未做）。
