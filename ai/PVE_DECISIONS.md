@@ -202,3 +202,10 @@ classic 冇 ZA / SB / RV，所以嗰幾個 entry 唔會觸發；LB / FW / VC / 4
 亦同步到本分支。文檔講「ZA 通常 +1 步」，但實測 28% 嘅 ZA 落點係普通
 移動都去到嘅格，flat -1 會令 AI 浪費一次性技能卡。詳細見
 `modern-recursion` 嘅 `PVE_DECISIONS.md` 第 10 節。
+
+## 10. 未用技能嘅「期權價值」（與 modern-recursion 共用）
+
+`ai/search_policy.py` 同 `modern-recursion` 相同，所以
+`_skill_option_value()` 亦同步到本分支。classic 冇 ZA，所以呢個 helper
+喺 classic 會回傳 0，但檔案保持同步。詳細見 `modern-recursion` 嘅
+`PVE_DECISIONS.md` 第 11 節。
