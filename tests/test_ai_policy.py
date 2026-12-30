@@ -498,6 +498,67 @@ class AiPolicyTests(unittest.TestCase):
       weights.append(SearchPolicy._field_wind_weight(game, 'yellow'))
     self.assertEqual(weights[0], weights[1])
 
+  def test_unused_za_has_option_value(self):
+    # ZA is one-use: using it early spends the option. Without a price for
+    # that, the policy spends it on any small gain and loses the two ZA-only
+    # uses (eating behind a firewall, escaping a chaser).
+    from ai.search_policy import SearchPolicy
+    from modules.core.piece import Link as L, Virus as V
+
+    game = Game(Player('modern', None, 'yellow', 'llllvvvv',
+                       ('lb', 'fw', 'sb', 'za', '404')),
+                Player('modern', None, 'blue', 'llllvvvv',
+                       ('lb', 'fw', 'sb', 'za', '404')))
+    policy = SearchPolicy(depth=1)
+    before = policy._skill_option_value(game, 'yellow')
+
+    game.Yellow.skills['za'].used = True
+    after = policy._skill_option_value(game, 'yellow')
+
+    self.assertGreater(before, 0.0)
+    self.assertEqual(after, 0.0)
+
+  def test_za_option_value_needs_a_new_square(self):
+    # If every ZA destination is also a normal move, the option is worth
+    # nothing: there is no future use that a normal move cannot do.
+    from ai.search_policy import SearchPolicy
+    from modules.core.piece import Link as L, Virus as V
+
+    game = Game(Player('modern', None, 'yellow', 'llllvvvv',
+                       ('lb', 'fw', 'sb', 'za', '404')),
+                Player('modern', None, 'blue', 'llllvvvv',
+                       ('lb', 'fw', 'sb', 'za', '404')))
+    for row in game.board.squares:
+      for square in row:
+        square.piece = None
+    # A Link at (1,3) right below the exit: ZA lands on (0,3), which a normal
+    # move also reaches, so ZA adds nothing.
+    game.board.squares[1][3].piece = L('yellow')
+    game.board.squares[1][7].piece = V('blue')
+    self.assertEqual(
+      SearchPolicy(depth=1)._skill_option_value(game, 'yellow'), 0.0)
+
+  def test_za_option_value_counts_a_reachable_capture(self):
+    # An enemy piece behind a firewall can only be reached by ZA.
+    from ai.search_policy import SearchPolicy
+    from modules.core.piece import Link as L, Virus as V
+    from modules.skills.firewall import FireWall
+
+    game = Game(Player('modern', None, 'yellow', 'llllvvvv',
+                       ('lb', 'fw', 'sb', 'za', '404')),
+                Player('modern', None, 'blue', 'llllvvvv',
+                       ('lb', 'fw', 'sb', 'za', '404')))
+    for row in game.board.squares:
+      for square in row:
+        square.piece = None
+    game.board.squares[5][3].piece = L('yellow')
+    game.board.squares[4][3].fw = FireWall('blue')
+    game.board.squares[3][3].piece = L('blue', checked=True)
+    game.board.squares[8][7].piece = V('yellow')
+    game.board.squares[1][7].piece = V('blue')
+    self.assertGreater(
+      SearchPolicy(depth=1)._skill_option_value(game, 'yellow'), 0.0)
+
 
 if __name__ == '__main__':
   unittest.main()

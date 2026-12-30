@@ -9,7 +9,7 @@ from weakref import ref
 
 from modules.core.const import WINNINGSCORE
 from modules.core.piece import Link, Virus
-from modules.core.utils import score_board
+from modules.core.utils import distance_to_exit, score_board
 from modules.tactics.server import (server_entry_pressure,
                                     server_gate_control)
 from .belief import FormationBelief
@@ -468,7 +468,49 @@ class SearchPolicy:
     # information is read here.
     score -= 24 * self._link_attack_risk(game, attacker, destinations)
     score += 24 * self._link_attack_risk(game, defender, destinations)
+    score += (
+      self._skill_option_value(game, attacker)
+      - self._skill_option_value(game, defender)
+    )
     return score
+
+  def _skill_option_value(self, game, color, skill='za'):
+    """What an unused one-use skill could still earn, in score_board units.
+
+    Using a skill early spends the option.  That cost is invisible to the
+    leaf score unless it is priced, so a skill would be spent on any small
+    gain.  For ZA the value is what it reaches that a normal move cannot:
+    eating a piece no move reaches, or getting closer to the exit than the
+    best normal move.  One step is three score_board points, as a Link
+    moving one square closer.
+    """
+    owner = next(player for player in game.players if player.color == color)
+    skill_obj = owner.skills.get(skill)
+    if skill_obj is None or skill_obj.used:
+      return 0.0
+    best = 0.0
+    for row in game.board.squares:
+      for square in row:
+        if not square.has_ally_piece(color):
+          continue
+        position = (square.row, square.col)
+        if not skill_obj.is_legal(game, position):
+          continue
+        destination = skill_obj._destination(game, position)
+        if destination is None:
+          continue
+        normal = {move.end for move in game.board.legal_moves_from(position)}
+        if destination in normal:
+          continue
+        target = game.board.squares[destination[0]][destination[1]].piece
+        if target is not None and target.color != color:
+          best = max(best, 3.0)
+          continue
+        d_za = distance_to_exit(color, destination)
+        d_best = min(
+          (distance_to_exit(color, end) for end in normal), default=d_za)
+        best = max(best, (d_best - d_za) * 3.0)
+    return best
 
   @staticmethod
   def _legal_destinations(game):
