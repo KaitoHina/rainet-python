@@ -444,6 +444,22 @@ class AiPolicyTests(unittest.TestCase):
       weights.append(SearchPolicy._field_wind_weight(game, 'yellow'))
     self.assertEqual(weights[0], weights[1])
 
+  def test_unused_za_has_option_value(self):
+    # ZA is one-use: using it early spends the option. Without a price for
+    # that, the policy spends it on any small gain and loses the two ZA-only
+    # uses (eating behind a firewall, escaping a chaser).
+    from ai.search_policy import SearchPolicy
+    game = Game(Player('modern', None, 'yellow', 'llllvvvv',
+                       ('lb', 'fw', 'sb', 'za', '404')),
+                Player('modern', None, 'blue', 'llllvvvv',
+                       ('lb', 'fw', 'sb', 'za', '404')))
+    policy = SearchPolicy(depth=1)
+    before = policy._skill_option_value(game, 'yellow')
+    game.Yellow.skills['za'].used = True
+    after = policy._skill_option_value(game, 'yellow')
+    self.assertGreater(before, 0.0)
+    self.assertEqual(after, 0.0)
+
 
 if __name__ == '__main__':
   unittest.main()
