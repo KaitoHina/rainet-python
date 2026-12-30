@@ -7,7 +7,7 @@ from itertools import combinations
 from math import copysign, isinf
 from weakref import ref
 
-from modules.core.const import WINNINGSCORE
+from modules.core.const import EXITPOS, WINNINGSCORE
 from modules.core.piece import Link, Virus
 from modules.core.utils import distance_to_exit, score_board
 from modules.tactics.server import (server_entry_pressure,
@@ -142,7 +142,7 @@ class SearchPolicy:
       return decisions
     observed = game.observe(player.color)
     self._update_belief(player, game, observed)
-    actions = self._legal_actions(observed)
+    actions = self._legal_actions(observed, self.depth)
     if not actions:
       return decisions
 
@@ -378,7 +378,7 @@ class SearchPolicy:
       raise SearchCancelled()
     if depth == 0 or game.winner() is not None:
       return self._position_score(game)
-    actions = (self._legal_actions(game) if skill_plies != 0 else
+    actions = (self._legal_actions(game, depth) if skill_plies != 0 else
                [('move', move) for move in game.legal_moves()])
     if not actions:
       return self._position_score(game)
@@ -636,8 +636,15 @@ class SearchPolicy:
     return risk
 
   @staticmethod
-  def _legal_actions(game):
-    """Enumerate legal moves and every selected skill, including removals."""
+  def _legal_actions(game, depth=0):
+    """Enumerate legal moves and every selected skill, including removals.
+
+    ZA is a one-use card.  Its rush is worth spending only when it changes
+    what the piece can do: enter the server within the search horizon, get
+    out of a threat, or eat a Link no normal move reaches.  A plain three
+    row advance is not worth the card, so those ZA actions are left out of
+    the candidate list instead of being priced with a constant.
+    """
     actions = [('move', move) for move in game.legal_moves()]
     positions = [(square.row, square.col)
                  for row in game.board.squares for square in row]
@@ -650,10 +657,81 @@ class SearchPolicy:
           for swap in (False, True):
             if game.is_skill_legal(skill, first, second, swap):
               actions.append((skill, first, second, swap))
+      elif skill == 'za':
+        actions.extend(
+          (skill, position) for position in positions
+          if game.is_skill_legal(skill, position)
+          and SearchPolicy._za_is_tactical(game, position, depth))
       else:
         actions.extend((skill, position) for position in positions
                        if game.is_skill_legal(skill, position))
     return actions
+
+  @staticmethod
+  def _za_is_tactical(game, position, depth=0):
+    """Whether a ZA from ``position`` has a purpose worth the one-use card.
+
+    See ``_legal_actions`` for the criteria.  All three read only the
+    observed board, never a hidden piece kind.
+    """
+    skill = game.player.skills.get('za')
+    if skill is None:
+      return False
+    destination = skill._destination(game, position)
+    if destination is None:
+      return False
+    color = game.player.color
+    enemy = 'blue' if color == 'yellow' else 'yellow'
+    exits = EXITPOS[color]
+    moves = [
+      move for row in game.board.squares for square in row
+      if square.has_ally_piece(color)
+      for move in game.board.legal_moves_from((square.row, square.col))
+    ]
+    if not moves:
+      # A blocked side (Sand Box locked) has nothing else to do: any ZA
+      # that keeps the piece acting is a candidate.
+      return True
+    target = game.board.squares[destination[0]][destination[1]].piece
+    if target is not None and target.color != color:
+      # ZA's payoff is eating a Link, and only a Link no normal move can
+      # reach (behind a firewall or three squares away).  An unrevealed
+      # target may be a Virus, so it does not qualify: the card is worth
+      # more than a guess.
+      if not (target.checked and target.name == 'link'):
+        return False
+      return destination not in {
+        move.end for move in game.board.legal_moves_from(position)}
+    if not game.board.squares[position[0]][position[1]].piece:
+      return False
+    piece = game.board.squares[position[0]][position[1]].piece
+    threatened = SearchPolicy._threatened(game, enemy, position)
+    safe = not SearchPolicy._threatened(game, enemy, destination)
+    can_enter = SearchPolicy._can_enter_within(
+      game, color, destination, depth)
+    return can_enter or (threatened and safe) or (
+      piece.lb or (piece.sb and not piece.sb_captured) and can_enter)
+
+  @staticmethod
+  def _can_enter_within(game, color, start, turns):
+    """Whether a piece on ``start`` reaches an exit within ``turns`` moves."""
+    exits = EXITPOS[color]
+    row, _ = start
+    distance = abs(row - exits[0][0])
+    piece = game.board.squares[start[0]][start[1]].piece
+    boosted = piece is not None and (
+      piece.lb or (piece.sb and not piece.sb_captured))
+    rate = 2 if boosted else 1
+    return -(-distance // rate) <= turns
+
+  @staticmethod
+  def _threatened(game, enemy_color, position):
+    """Whether an enemy piece can capture on ``position`` now."""
+    return any(
+      move.end == position
+      for row in game.board.squares for square in row
+      if square.piece is not None and square.piece.color == enemy_color
+      for move in game.board.legal_moves_from((square.row, square.col)))
 
   def _enemy_link_probability(self, game, position=None):
     """Estimate an unseen enemy identity from public captures and checks."""

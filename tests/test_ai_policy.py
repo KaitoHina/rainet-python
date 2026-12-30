@@ -158,23 +158,40 @@ class AiPolicyTests(unittest.TestCase):
     self.assertEqual(game.Yellow.link_eat, 1)
 
   def test_recursion_compares_all_selected_skills_with_moves(self):
+    # ZA is a one-use card: its rush is only a candidate when it has a
+    # purpose (enter within the horizon, escape, or eat a Link no move
+    # reaches).  An ordinary three-row advance is left out.
     first = Recursion('modern', 'AI', 'yellow', 'llllvvvv',
                       ('lb', 'fw', 'vc', 'rv', 'za'), depth=2)
     game = Game(first, Player('modern', 'Opp', 'blue', 'vvvvllll'))
-    first_actions = SearchPolicy._legal_actions(game.observe('yellow'))
+    first_actions = SearchPolicy._legal_actions(game.observe('yellow'), 2)
     self.assertEqual({action[0] for action in first_actions},
-                     {'move', 'lb', 'fw', 'vc', 'rv', 'za'})
+                     {'move', 'lb', 'fw', 'vc', 'rv'})
 
     second = Recursion('modern', 'AI', 'yellow', 'llllvvvv',
                        ('lb', 'fw', 'sb', 'za', '404'), depth=2)
     game = Game(second, Player('modern', 'Opp', 'blue', 'vvvvllll'))
     game.board.squares[1][0].piece.lb = True
-    second_actions = SearchPolicy._legal_actions(game.observe('yellow'))
+    second_actions = SearchPolicy._legal_actions(game.observe('yellow'), 2)
     self.assertEqual({action[0] for action in second_actions},
-                     {'move', 'lb', 'fw', 'sb', 'za', '404'})
+                     {'move', 'lb', 'fw', 'sb', '404'})
     self.assertIn(('sb', (1, 0)), second_actions)
     self.assertIn(('404', (8, 0), (8, 1), False), second_actions)
     self.assertIn(('404', (8, 0), (8, 1), True), second_actions)
+
+  def test_za_is_a_candidate_when_it_reaches_the_exit(self):
+    from modules.core.piece import Link as L
+    ai = Recursion('modern', 'AI', 'yellow', 'llllvvvv',
+                   ('lb', 'fw', 'sb', 'za', '404'), depth=2)
+    game = Game(ai, Player('modern', 'Opp', 'blue', 'vvvvllll'))
+    for row in game.board.squares:
+      for square in row:
+        square.piece = None
+    game.board.squares[3][3].piece = L('yellow')
+    game.board.squares[1][7].piece = L('blue')
+    # ZA from (3,3) lands next to the exit -> a purpose worth the card.
+    acts = SearchPolicy._legal_actions(game.observe('yellow'), 2)
+    self.assertIn(('za', (3, 3)), acts)
 
   def test_recursion_does_not_install_lb_on_immediately_exposed_link(self):
     ai = Recursion('classic', 'AI', 'yellow', 'llllvvvv', depth=2)
