@@ -186,3 +186,12 @@ SB 技能，所以對 classic 玩家係 no-op；保留同步係為咗兩個檔�
   `_positions` 令 identity 跟住棋走。實測連推三步 → 0.5 → 0.818。
 - **404 清空 evidence** → 回到 0.5（swap 係秘密，舊線索全部失效）。
 - 未用到：吃子行為、SB 標記、`lb` 只有 0.15 弱加成。
+
+## 8. 由步數理論導出嘅兩項改動（與 modern-recursion 共用）
+
+`ai/search_policy.py` 同 `modern-recursion` 完全相同，所以技能步數差
+（`_skill_cost`）同場風權重（`_field_wind_weight`）亦同步到本分支。
+
+classic 冇 ZA / SB / RV，所以嗰幾個 entry 唔會觸發；LB / FW / VC / 404
+用文檔嘅步數差。詳細原因同仍留低嘅魔術數字見 `modern-recursion` 嘅
+`PVE_DECISIONS.md` 第 9 節。
