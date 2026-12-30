@@ -195,3 +195,10 @@ SB 技能，所以對 classic 玩家係 no-op；保留同步係為咗兩個檔�
 classic 冇 ZA / SB / RV，所以嗰幾個 entry 唔會觸發；LB / FW / VC / 404
 用文檔嘅步數差。詳細原因同仍留低嘅魔術數字見 `modern-recursion` 嘅
 `PVE_DECISIONS.md` 第 9 節。
+
+## 9. ZA 步數差由「實際到達咩格」推導（與 modern-recursion 共用）
+
+`ai/search_policy.py` 同 `modern-recursion` 相同，所以 ZA 成本嘅修正
+亦同步到本分支。文檔講「ZA 通常 +1 步」，但實測 28% 嘅 ZA 落點係普通
+移動都去到嘅格，flat -1 會令 AI 浪費一次性技能卡。詳細見
+`modern-recursion` 嘅 `PVE_DECISIONS.md` 第 10 節。
