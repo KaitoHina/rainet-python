@@ -428,8 +428,41 @@ class AiPolicyTests(unittest.TestCase):
     self.assertEqual(cost(('lb', (8, 0)), game), 2.0)
     self.assertEqual(cost(('fw', (8, 0)), game), 1.0)
     self.assertEqual(cost(('vc', (1, 0)), game), 1.0)
-    # ZA usually gains a step.
-    self.assertEqual(cost(('za', (8, 0)), game), -1.0)
+
+  def test_za_cost_depends_on_what_it_reaches(self):
+    # The guide says ZA usually gains a step, but only when it reaches a
+    # square a normal move cannot: ZA stops at the first enemy piece and at
+    # three squares, so its destination is often just the normal advance.
+    from ai.search_policy import SearchPolicy
+    from modules.core.piece import Link as L, Virus as V
+    from copy import deepcopy
+
+    def game_with(enemy_at):
+      game = Game(Player('modern', None, 'yellow', 'llllvvvv',
+                         ('lb', 'fw', 'sb', 'za', '404')),
+                  Player('modern', None, 'blue', 'llllvvvv',
+                         ('lb', 'fw', 'sb', 'za', '404')))
+      for row in game.board.squares:
+        for square in row:
+          square.piece = None
+      game.board.squares[2][2].piece = L('yellow', lb=True)
+      game.board.squares[8][7].piece = V('yellow')
+      game.board.squares[1][7].piece = V('blue')
+      if enemy_at is not None:
+        game.board.squares[enemy_at[0]][enemy_at[1]].piece = L('blue', lb=True)
+      return game
+
+    # (2,2) with LB: ZA goes to (1,2), which a normal move also reaches.
+    blocked = game_with((2, 4))
+    self.assertEqual(
+      SearchPolicy._skill_cost(('za', (2, 2)), blocked), 1.0)
+    # Without the blocker ZA still lands on (1,2) -> still a normal move.
+    open_board = game_with(None)
+    self.assertEqual(
+      SearchPolicy._skill_cost(('za', (2, 2)), open_board), 1.0)
+    # From (8,7) ZA jumps to (5,7), which no normal move reaches.
+    self.assertEqual(
+      SearchPolicy._skill_cost(('za', (8, 7)), open_board), -1.0)
 
   def test_field_wind_weight_uses_public_counts_only(self):
     from ai.search_policy import SearchPolicy

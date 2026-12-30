@@ -318,11 +318,17 @@ class SearchPolicy:
 
     A move is the reference action.  Skills are priced by the step difference
     the guide gives them: installing LB is zero, removing it costs two steps,
-    ZA usually gains one step, and the rest cost one.  One step equals three
-    points of ``score_board`` progress (a Link moving one square closer).
+    and the rest cost one.  One step equals three points of ``score_board``
+    progress (a Link moving one square closer).
+
+    ZA is priced by what it actually buys.  The guide says it usually gains
+    a step, but that only holds when it reaches a square a normal move
+    cannot: ZA stops at the first enemy piece and at three squares, so its
+    destination is often just the square a normal advance would reach.  In
+    that case the one-use card is spent for nothing and must cost a step.
 
     ``game`` is optional so callers that only need a rough ordering still
-    work; without it LB is treated as an install.
+    work; without it LB is treated as an install and ZA as a gain.
     """
     kind = action[0]
     if kind == 'move':
@@ -334,7 +340,16 @@ class SearchPolicy:
           return 2.0
       return 0.0
     if kind == 'za':
-      return -1.0
+      if game is None:
+        return -1.0
+      skill = game.player.skills.get('za')
+      if skill is None:
+        return 1.0
+      destination = skill._destination(game, action[1])
+      reachable = {
+        move.end for move in game.board.legal_moves_from(action[1])
+      }
+      return -1.0 if destination not in reachable else 1.0
     return 1.0
 
   def _ordered_actions(self, player, game, actions, depth):
