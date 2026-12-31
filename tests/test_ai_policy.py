@@ -37,7 +37,13 @@ class AiPolicyTests(unittest.TestCase):
     ai = Recursion('classic', 'AI', 'yellow', 'llllvvvv', depth=3,
                    skill_scope='reply')
     game = Game(ai, Player('classic', 'Opp', 'blue', 'vvvvllll'))
-    game._apply_legal_move(game.legal_moves()[0])
+    game._apply_legal_move(Move((8, 0), (7, 0)))
+    # A fourth Virus would lose. Blue can check before deciding to take.
+    game.Blue.virus_eat = 3
+    for col in (5, 6, 7):
+      game.board.squares[8][col].piece = None
+    game.board.squares[3][3].piece = game.board.squares[7][3].piece
+    game.board.squares[7][3].piece = None
     observed = game.observe('yellow')
     policy = ai.policy
     self.assertEqual(policy.skill_scope, 'reply')
