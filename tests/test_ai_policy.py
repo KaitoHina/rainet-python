@@ -1,3 +1,5 @@
+import contextlib
+import io
 import random
 import unittest
 from unittest.mock import Mock, patch
@@ -415,6 +417,30 @@ class AiPolicyTests(unittest.TestCase):
                                  for call in expected.call_args_list))
             if target_kind == 'virus':
               self.assertLess(score, 0)
+
+  def test_recursion_does_not_move_h8_piece_into_adjacent_virus_capture(self):
+    ai = Recursion('modern', 'AI', 'blue', 'llllvvvv', depth=4)
+    human = Player('modern', 'Human', 'yellow', 'llllvvvv')
+    game = Game(human, ai)
+    for row in game.board.squares:
+      for square in row:
+        square.piece = None
+    for position in ((1, 4), (1, 5), (1, 6), (2, 2)):
+      self.put_piece(game, position, 'link', 'blue')
+    for position in ((1, 3), (2, 0), (1, 7), (4, 4)):
+      self.put_piece(game, position, 'virus', 'blue')
+    for position in ((8, 0), (8, 3), (8, 4), (8, 6)):
+      self.put_piece(game, position, 'link', 'yellow')
+    for position in ((8, 1), (8, 2), (8, 5)):
+      self.put_piece(game, position, 'virus', 'yellow')
+    game.board.squares[3][7].piece = Virus('yellow', lb=True)
+    game.Yellow.skills['lb'].used = True
+    game.next_player()
+
+    with contextlib.redirect_stdout(io.StringIO()):
+      decision = ai.decision(game)
+
+    self.assertNotEqual(decision['move'], Move((1, 7), (2, 7)))
 
   def test_exposed_virus_becomes_a_winning_deterrent_at_three_virus_losses(self):
     ai = Recursion('modern', 'AI', 'yellow', 'llllvvvv', depth=1)
