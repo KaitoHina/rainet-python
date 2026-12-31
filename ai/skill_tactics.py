@@ -80,7 +80,8 @@ class SkillTactics:
 
   def _shuffle(self, first, second, swap):
     a, b = self.ours[first], self.ours[second]
-    conceal = a.checked or b.checked
+    conceal = (self._urgent_conceal(first, a) or
+               self._urgent_conceal(second, b))
     if not swap:
       return conceal
     if {a.name, b.name} != {'link', 'virus'}:
@@ -100,8 +101,10 @@ class SkillTactics:
       return False
     if conceal or rescue:
       return True
-    if self.in_range(src, self.ours[src], self.turns) and (
-        self.policy._can_enter_within(self.game, self.us.color, src, self.turns)):
+    if any(piece.name == 'link' and self.in_range(position, piece, self.turns)
+           and self.policy._can_enter_within(
+             self.game, self.us.color, position, self.turns)
+           for position, piece in self.ours.items()):
       return False
     if not self.game.apply_skill('404', first, second, True):
       return False
@@ -110,6 +113,18 @@ class SkillTactics:
         self.game, self.us.color, dst, self.turns)
     finally:
       self.game.undo()
+
+  def _urgent_conceal(self, pos, piece):
+    """A reveal matters now only when the opponent can act on it."""
+    if not piece.checked or pos not in self.threatened:
+      return False
+    if piece.name == 'virus' and (
+        self.them.virus_eat + self.them.virus_enter == 3):
+      return True
+    if piece.name == 'link' and (
+        self.them.link_eat + self.them.link_enter == 3):
+      return True
+    return not self._can_escape(pos)
 
   def _can_escape(self, src):
     """Try ordinary exits first. Vacating the source can open a new attack."""
@@ -153,11 +168,12 @@ class SkillTactics:
                for kind, eaten, entered in (
                  ('virus', self.us.virus_eat, self.them.virus_enter),
                  ('link', self.us.link_eat, self.them.link_enter)))
-    za = self.us.skills.get('za')
-    snipe = za and not za.used and any(
-      za._destination(self.game, start) == pos for start in self.ours)
-    return unknown > 1 and ((last and pos in self.captures) or
-                            (snipe and pos not in self.captures))
+    confirmed_link_capture = any(
+      piece.checked and piece.name == 'link' and position in self.captures
+      for position, piece in self.theirs.items())
+    last_capture = (last and pos in self.captures and
+                    not confirmed_link_capture)
+    return unknown > 1 and last_capture
 
   def _sandbox(self, pos):
     if pos in self.ours:
