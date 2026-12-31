@@ -377,6 +377,8 @@ class RenderGame(Game):
 
   def drawSkills(self, surface, Yellow:object, Blue:object):
     self.setSkillAlpha()
+    # Successful skills advance the turn before their animation finishes.
+    selected_player = self.enemy if self.skillUsed else self.player
     for player in (Yellow, Blue):
       hidden = (self.ruleset.name == 'modern' and not is_cheat_view(self.view) and
                 player.color != perspective_color(self.view))
@@ -388,7 +390,7 @@ class RenderGame(Game):
           continue
         surface.blit(IMAGES[player.color + '_' + name],
                      (x, y))
-        border = (235, 53, 65) if (player is self.player and
+        border = (235, 53, 65) if (player is selected_player and
                                     self.useSkill and self.whichSkill == name) else None
         if border:
           py.draw.rect(surface, border, (x-3, y-3, PIECE_SIZE+6,

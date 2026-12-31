@@ -10,6 +10,62 @@ from modules.core.player import Player
 
 
 class RenderTests(unittest.TestCase):
+  def test_404_skill_border_stays_with_actor_after_turn_changes(self):
+    render = importlib.import_module('modules.ui.render')
+    from modules.core.const import IMAGES, PIECE_SIZE, SQ_SIZE
+    from modules.ui.battle.skill_slots import skill_slots
+
+    for ruleset in ('classic', 'modern'):
+      for color in ('yellow', 'blue'):
+        for view in ('yellow', 'blue', 'god', 'god_blue'):
+          for swap in (False, True):
+            with self.subTest(ruleset=ruleset, color=color, view=view, swap=swap):
+              yellow_skills = ('lb', 'fw', 'sb', 'za', '404')
+              blue_skills = ('404', 'vc', 'fw', 'lb', 'rv')
+              game = render.RenderGame(
+                Player(ruleset, 'Yellow', 'yellow', 'vvvvllll',
+                       yellow_skills if ruleset == 'modern' else None),
+                Player(ruleset, 'Blue', 'blue', 'vvvvllll',
+                       blue_skills if ruleset == 'modern' else None), view=view)
+              if color == 'blue':
+                game.next_player()
+              actor, opponent = game.player, game.enemy
+              # Reproduce the screenshot with the opponent's 404 visible.
+              opponent.skills['404'].used = True
+              game.revealed_skills[opponent.color].add('404')
+              game.whichSkill, game.useSkill = '404', True
+              row = next(row for row, name in skill_slots(actor).items()
+                         if name == '404')
+              screen_row = 9 - row if view in ('blue', 'god_blue') else row
+              expected = (38 + 9 * SQ_SIZE - 3,
+                          103 + screen_row * SQ_SIZE - 3,
+                          PIECE_SIZE + 6, PIECE_SIZE + 6)
+              fake_images = {
+                f'{p.color}_{name}': MagicMock()
+                for p in game.players for name in (*p.skills, 'skill_back')}
+              pygame_stub, surface = MagicMock(), MagicMock()
+              with patch.dict(IMAGES, fake_images), \
+                   patch.object(render, 'py', pygame_stub):
+                game.drawSkills(surface, game.Yellow, game.Blue)
+                if ruleset == 'modern' and view in ('yellow', 'blue') and color != view:
+                  pygame_stub.draw.rect.assert_not_called()
+                else:
+                  pygame_stub.draw.rect.assert_called_once()
+                  self.assertEqual(pygame_stub.draw.rect.call_args.args[2], expected)
+                start_row = 8 if color == 'yellow' else 1
+                game.skillUsed = game.apply_skill(
+                  '404', (start_row, 0), (start_row, 1), swap)
+                self.assertTrue(game.skillUsed)
+                self.assertIs(game.player, opponent)
+                pygame_stub.draw.rect.reset_mock()
+                game.drawSkills(surface, game.Yellow, game.Blue)
+                pygame_stub.draw.rect.assert_called_once()
+                self.assertEqual(pygame_stub.draw.rect.call_args.args[2], expected)
+                game.useSkill = False
+                pygame_stub.draw.rect.reset_mock()
+                game.drawSkills(surface, game.Yellow, game.Blue)
+                pygame_stub.draw.rect.assert_not_called()
+
   def test_404_swap_records_piece_paths_for_animation(self):
     with patch.dict(sys.modules, {'pygame': types.ModuleType('pygame')}):
       from modules.ui.render import RenderGame

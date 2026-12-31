@@ -193,6 +193,131 @@ class AiPolicyTests(unittest.TestCase):
     acts = SearchPolicy._legal_actions(game.observe('yellow'), 2)
     self.assertIn(('za', (3, 3)), acts)
 
+  def test_za_entry_route_uses_legal_moves_and_own_turns(self):
+    ai = Recursion('modern', 'AI', 'yellow', 'llllvvvv', depth=4)
+    game = Game(ai, Player('modern', 'Opp', 'blue', 'vvvvllll'))
+    for row in game.board.squares:
+      for square in row:
+        square.piece = None
+    game.board.squares[5][3].piece = Link('yellow')
+    game.board.squares[8][7].piece = Virus('blue')
+    observed = game.observe('yellow')
+    original = observed.board.squares[5][3].piece
+
+    # ZA lands at (2, 3). The Link needs two more own moves to enter.
+    self.assertFalse(SearchPolicy._za_is_tactical(observed, (5, 3), 2))
+    self.assertFalse(SearchPolicy._za_is_tactical(observed, (5, 3), 4))
+    self.assertTrue(SearchPolicy._za_is_tactical(observed, (5, 3), 5))
+    self.assertIs(observed.board.squares[5][3].piece, original)
+    self.assertFalse(observed.Yellow.skills['za'].used)
+
+    # A wall blocks the two-move route, although the row distance is the
+    # same. A longer search may find the detour through the other exit.
+    observed.board.squares[1][3].fw = FireWall('blue')
+    self.assertFalse(SearchPolicy._za_is_tactical(observed, (5, 3), 5))
+    self.assertTrue(SearchPolicy._za_is_tactical(observed, (5, 3), 7))
+
+  def test_za_escape_checks_the_board_after_the_rush(self):
+    game = Game(Player('modern', 'Y', 'yellow', 'llllvvvv'),
+                Player('modern', 'B', 'blue', 'vvvvllll'))
+    for row in game.board.squares:
+      for square in row:
+        square.piece = None
+    game.board.squares[7][0].piece = Link('yellow')
+    game.board.squares[7][1].piece = Virus('blue')
+    self.assertTrue(SearchPolicy._za_is_tactical(game.observe('yellow'),
+                                                 (7, 0), 1))
+    game.board.squares[4][1].piece = Virus('blue')
+    self.assertFalse(SearchPolicy._za_is_tactical(game.observe('yellow'),
+                                                  (7, 0), 1))
+
+  def test_za_capture_requires_a_revealed_link_unreachable_by_move(self):
+    game = Game(Player('modern', 'Y', 'yellow', 'llllvvvv'),
+                Player('modern', 'B', 'blue', 'vvvvllll'))
+    for row in game.board.squares:
+      for square in row:
+        square.piece = None
+    game.board.squares[6][3].piece = Virus('yellow', lb=True)
+    target = Link('blue', checked=True)
+    game.board.squares[3][3].piece = target
+    self.assertTrue(SearchPolicy._za_is_tactical(game.observe('yellow'),
+                                                 (6, 3), 1))
+    game.board.squares[3][3].piece = None
+    game.board.squares[5][3].piece = target
+    self.assertFalse(SearchPolicy._za_is_tactical(game.observe('yellow'),
+                                                  (6, 3), 1))
+    game.board.squares[5][3].fw = FireWall('blue')
+    self.assertTrue(SearchPolicy._za_is_tactical(game.observe('yellow'),
+                                                 (6, 3), 1))
+    target.checked = False
+    self.assertFalse(SearchPolicy._za_is_tactical(game.observe('yellow'),
+                                                  (6, 3), 1))
+
+  def test_za_safety_accounts_for_revealed_enemy_za(self):
+    game = Game(Player('modern', 'Y', 'yellow', 'llllvvvv'),
+                Player('modern', 'B', 'blue', 'vvvvllll'))
+    for row in game.board.squares:
+      for square in row:
+        square.piece = None
+    game.board.squares[7][3].piece = Link('yellow')
+    game.board.squares[7][4].piece = Virus('blue', checked=True)
+    game.board.squares[1][3].piece = Virus('blue', checked=True)
+    game.revealed_skills['blue'].add('za')
+    self.assertFalse(SearchPolicy._za_is_tactical(game.observe('yellow'),
+                                                  (7, 3), 5))
+
+  def test_za_entry_route_rejects_a_defender_that_can_chase(self):
+    game = Game(Player('modern', 'Y', 'yellow', 'llllvvvv'),
+                Player('modern', 'B', 'blue', 'vvvvllll'))
+    for row in game.board.squares:
+      for square in row:
+        square.piece = None
+    game.board.squares[6][3].piece = Link('yellow')
+    game.board.squares[1][3].piece = Virus('blue')
+    game.board.squares[1][4].piece = Virus('blue')
+    observed = game.observe('yellow')
+    before = observed.board.occupied_mask
+    # The landing (3,3) is not attacked now. Both exits are defended,
+    # and the defenders can chase before the Link reaches either gate.
+    self.assertFalse(SearchPolicy._za_is_tactical(observed, (6, 3), 7))
+    self.assertEqual(observed.board.occupied_mask, before)
+    self.assertEqual(observed.turn, 1)
+    self.assertFalse(observed.Yellow.skills['za'].used)
+
+  def test_za_entry_route_rejects_an_attacked_landing(self):
+    ai = Recursion('modern', 'AI', 'yellow', 'llllvvvv', depth=4)
+    game = Game(ai, Player('modern', 'Opp', 'blue', 'vvvvllll'))
+    for row in game.board.squares:
+      for square in row:
+        square.piece = None
+    game.board.squares[5][3].piece = Link('yellow')
+    game.board.squares[2][4].piece = Virus('blue')
+
+    self.assertFalse(SearchPolicy._za_is_tactical(game.observe('yellow'),
+                                                  (5, 3), 6))
+
+  def test_za_route_uses_the_rushing_pieces_boost_in_both_colors(self):
+    for color, source, defender in (
+        ('yellow', (5, 3), (8, 7)), ('blue', (4, 4), (1, 0))):
+      with self.subTest(color=color):
+        game = Game(Player('modern', 'Y', 'yellow', 'llllvvvv'),
+                    Player('modern', 'B', 'blue', 'vvvvllll'))
+        for row in game.board.squares:
+          for square in row:
+            square.piece = None
+        piece = Link(color, lb=True)
+        game.board.squares[source[0]][source[1]].piece = piece
+        enemy = 'blue' if color == 'yellow' else 'yellow'
+        game.board.squares[defender[0]][defender[1]].piece = Virus(enemy)
+        if color == 'blue':
+          game.next_player()
+        observed = game.observe(color)
+        before = observed.board.occupied_mask
+        # ZA leaves two rows to the server. LB needs only one own move.
+        self.assertTrue(SearchPolicy._za_is_tactical(observed, source, 3))
+        self.assertEqual(observed.board.occupied_mask, before)
+        self.assertTrue(observed.board.squares[source[0]][source[1]].piece.lb)
+
   def test_recursion_does_not_install_lb_on_immediately_exposed_link(self):
     ai = Recursion('classic', 'AI', 'yellow', 'llllvvvv', depth=2)
     game = Game(ai, Player('classic', 'Opp', 'blue', 'vvvvllll'))

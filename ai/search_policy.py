@@ -671,7 +671,7 @@ class SearchPolicy:
   def _za_is_tactical(game, position, depth=0):
     """Whether a ZA from ``position`` has a purpose worth the one-use card.
 
-    See ``_legal_actions`` for the criteria.  All three read only the
+    See ``_legal_actions`` for the criteria.  All four read only the
     observed board, never a hidden piece kind.
     """
     skill = game.player.skills.get('za')
@@ -681,8 +681,7 @@ class SearchPolicy:
     if destination is None:
       return False
     color = game.player.color
-    enemy = 'blue' if color == 'yellow' else 'yellow'
-    exits = EXITPOS[color]
+    enemy = game.enemy.color
     moves = [
       move for row in game.board.squares for square in row
       if square.has_ally_piece(color)
@@ -702,36 +701,141 @@ class SearchPolicy:
         return False
       return destination not in {
         move.end for move in game.board.legal_moves_from(position)}
-    if not game.board.squares[position[0]][position[1]].piece:
-      return False
     piece = game.board.squares[position[0]][position[1]].piece
     threatened = SearchPolicy._threatened(game, enemy, position)
-    safe = not SearchPolicy._threatened(game, enemy, destination)
-    can_enter = SearchPolicy._can_enter_within(
-      game, color, destination, depth)
-    return can_enter or (threatened and safe) or (
-      piece.lb or (piece.sb and not piece.sb_captured) and can_enter)
+    if not game.apply_skill('za', position):
+      return False
+    try:
+      landed = game.board.squares[destination[0]][destination[1]].piece
+      if landed is not piece:
+        # ZA can enter the server immediately; only a Link gains a point.
+        return piece.name == 'link' and destination in EXITPOS[color]
+      safe = not SearchPolicy._threatened(game, enemy, destination)
+      if threatened and safe:
+        return True
+      # The first ply spends ZA; two more plies allow one further own move.
+      return (piece.name == 'link' and safe and
+              SearchPolicy._can_enter_within(
+                game, color, destination, max(0, (depth - 1) // 2)))
+    finally:
+      game.undo()
 
   @staticmethod
   def _can_enter_within(game, color, start, turns):
-    """Whether a piece on ``start`` reaches an exit within ``turns`` moves."""
-    exits = EXITPOS[color]
-    row, _ = start
-    distance = abs(row - exits[0][0])
-    piece = game.board.squares[start[0]][start[1]].piece
-    boosted = piece is not None and (
-      piece.lb or (piece.sb and not piece.sb_captured))
-    rate = 2 if boosted else 1
-    return -(-distance // rate) <= turns
+    """Find an entry route that survives every ordinary chasing reply.
+
+    Only this Link advances on our turns; the enemy may move any piece.
+    The board supplies walls, LB/SB, RV and entry transitions. Known ZA
+    captures are threats too. Other skill replies remain in the main search.
+    """
+    if turns <= 0:
+      return False
+    board = game.board
+    piece = board.squares[start[0]][start[1]].piece
+    if piece is None or piece.color != color or piece.name != 'link':
+      return False
+    enemy = 'blue' if color == 'yellow' else 'yellow'
+    actor, opponent = game.player, game.enemy
+    owner = next(player for player in game.players if player.color == color)
+    other = next(player for player in game.players if player.color == enemy)
+    cache = {}
+
+    def state_key(position, remaining, defending):
+      pieces = tuple(
+        (square.row, square.col, id(square.piece), square.piece.lb,
+         square.piece.sb, square.piece.sb_captured, square.piece.checked,
+         square.piece.rv_unlocked)
+        for row in board.squares for square in row if square.piece is not None)
+      traps = tuple((square.row, square.col, square.rv.color)
+                    for row in board.squares for square in row
+                    if square.rv is not None)
+      scores = tuple((p.link_eat, p.virus_eat, p.link_enter, p.virus_enter,
+                      tuple((name, s.used) for name, s in p.skills.items()))
+                     for p in game.players)
+      return position, remaining, defending, pieces, traps, scores
+
+    def visit(position, remaining, defending):
+      flag = getattr(_search_cancel, 'flag', None)
+      if flag is not None and flag.cancelled:
+        raise SearchCancelled()
+      key = state_key(position, remaining, defending)
+      if key in cache:
+        return cache[key]
+      result = resolve(position, remaining, defending)
+      cache[key] = result
+      return result
+
+    def resolve(position, remaining, defending):
+      winner = game.winner()
+      if winner is not None:
+        return winner is owner
+      if defending:
+        if SearchPolicy._threatened(game, enemy, position):
+          return False
+        # A route is safe only if an entry continuation exists after each
+        # ordinary enemy reply, not just with the defenders left stationary.
+        for reply in game.legal_moves():
+          record = board._apply_move(game, reply)
+          game.player, game.enemy = owner, other
+          try:
+            if not visit(position, remaining, False):
+              return False
+          finally:
+            game.player, game.enemy = other, owner
+            board._undo_move(game, record)
+        return True
+
+      for move in board.legal_moves_from(position):
+        target = board.squares[move.end_row][move.end_col].piece
+        # An entry route must not depend on guessing an unknown capture.
+        if target is not None and (not target.checked or
+                                   target.name != 'link'):
+          continue
+        record = board._apply_move(game, move)
+        try:
+          if record.entered_server:
+            return True
+          if remaining > 1:
+            game.player, game.enemy = other, owner
+            if visit(record.move.end, remaining - 1, True):
+              return True
+        finally:
+          game.player, game.enemy = owner, other
+          board._undo_move(game, record)
+      return False
+
+    try:
+      game.player, game.enemy = other, owner
+      return visit(start, turns, True)
+    finally:
+      game.player, game.enemy = actor, opponent
 
   @staticmethod
   def _threatened(game, enemy_color, position):
-    """Whether an enemy piece can capture on ``position`` now."""
-    return any(
-      move.end == position
+    """Whether a visible move or an available, known ZA captures here."""
+    starts = [
+      (square.row, square.col)
       for row in game.board.squares for square in row
       if square.piece is not None and square.piece.color == enemy_color
-      for move in game.board.legal_moves_from((square.row, square.col)))
+    ]
+    if any(game.board._rabbit_redirect(move,
+               game.board.squares[start[0]][start[1]].piece).end == position
+           for start in starts for move in game.board.legal_moves_from(start)):
+      return True
+    owner = next(player for player in game.players
+                 if player.color == enemy_color)
+    za = owner.skills.get('za')
+    if za is None or za.used:
+      return False
+    actor, opponent = game.player, game.enemy
+    try:
+      game.player = owner
+      game.enemy = next(player for player in game.players
+                        if player.color != enemy_color)
+      return any(za.is_legal(game, start) and
+                 za._destination(game, start) == position for start in starts)
+    finally:
+      game.player, game.enemy = actor, opponent
 
   def _enemy_link_probability(self, game, position=None):
     """Estimate an unseen enemy identity from public captures and checks."""
