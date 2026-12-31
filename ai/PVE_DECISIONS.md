@@ -580,6 +580,32 @@ Link 暴露給 `(1,5)` LB 棋的局面。
 LB 技能卸下該 Virus 的 LB，避免它成為可被 VC→SB 鎖住的目標；卸下後
 仍保有第四顆 Virus 的勝利威懾。
 
+## 三場對戰紀錄揭露的搜尋問題
+
+檢查 `match_logs/20261231_135946_f76c7f.json`、
+`match_logs/20261231_140333_c39366.json` 和
+`match_logs/20261231_141803_6aba19.json`。三局都是 Yellow 勝出。
+
+- **13:59 對局**：Blue 已吃三顆 Virus，最後仍吃了 `(6,5)` 的未知棋，
+  實際是 Virus，直接讓 Blue 輸。FormationBelief 只把棋盤未知棋加入陣型，
+  漏掉已進入 Blue Server、仍未查明的 Yellow 棋，於是把三枚棋盤未知棋
+  錯算成必定都是 Link。現在機率分配會包括棋盤與隱藏 Server 棋，回放到
+  該步時 Recursion 選擇 `VC (6,5)`，不再把可能的第四顆 Virus 當成確定 Link。
+- **14:03 對局**：Yellow 在第 85 回合把最後一枚 Link 由 `(1,5)` 送入
+  Server，完成第四 Link 勝利。原搜尋將未知棋移入 Server 視為不計 Link
+  分數的 `Unknown`，所以深度內沒有正確辨認這條勝利線。現在搜尋會按
+  FormationBelief 的 Link 機率分別模擬未知棋進站，並把隱藏 Server Link
+  數的勝利機率計入葉節點。用新策略回放第 80 回合後，Blue 保留 `(1,3)`
+  的守棋，第 82 回合以 `(1,3) → (1,4)` 阻止 Yellow 進站。
+- **14:18 對局**：Yellow 第 67 回合吃掉 Blue 的 Link，和先前隱藏 Server
+  的 Link 進站合計完成第四 Link。新模型在第 64 回合改走防守位置，遇到
+  Yellow 第 65 回合推進後，第 66 回合撤走 `(3,7)` 的 Blue Link，回放中
+  Yellow 已沒有該手的直接吃子。
+
+隱藏 Server 的身份仍然以 FormationBelief 機率處理。已查明入站棋和當前
+未結束的勝負由遊戲核心精確處理；未知棋在 Server 的 Link 數會作為分布
+參與搜尋，避免將未知入站一律當成 Virus 或忽略它。
+
 ### RV：解除 SB 與末枚 Virus 出口陷阱
 
 RV 觸發於敵棋落到陷阱格之後，所以不能保護被吃的棋子。一般敵棋能吃到
@@ -596,7 +622,7 @@ RV 觸發於敵棋落到陷阱格之後，所以不能保護被吃的棋子。�
 末枚 Virus 出口陷阱、Virus 吃子方向、Link 回吃保護、缺少 404 時卸下
 末枚 Virus LB、對手吃子回應按實際棋子身份計分，以及 h8→h7 會把棋子
 送到相鄰 Virus 可吃格的 depth-4 回歸測試。
-`rainet-python` 環境下全套 273 項測試通過。
+`rainet-python` 環境下全套 278 項測試通過。
 
 ### 資料依據與限制
 

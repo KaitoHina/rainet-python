@@ -55,6 +55,30 @@ class FormationBeliefTests(unittest.TestCase):
     self.assertEqual(belief.link_probability((1, 0)), 1)
     self.assertAlmostEqual(sum(belief.probabilities().values()), 4)
 
+  def test_hidden_server_piece_remains_in_the_formation_probability_pool(self):
+    game = self.game()
+    for row in game.board.squares:
+      for square in row:
+        if square.piece is not None and square.piece.color == 'blue':
+          square.piece = None
+    game.board.squares[2][4].piece = Virus('blue')
+    game.board.squares[3][4].piece = Link('blue')
+    game.board.squares[4][4].piece = Virus('blue')
+    game.Yellow.serverStack.append(Link('blue'))
+    game.Yellow.link_eat = 1
+    belief = FormationBelief('yellow')
+
+    belief.update(game.observe('yellow'), game.gamelog)
+
+    # Three of the four unaccounted identities are Links. The hidden server
+    # entry remains the fourth formation slot instead of forcing each board
+    # Unknown to be a Link.
+    self.assertAlmostEqual(belief.link_probability((2, 4)), 0.75)
+    self.assertAlmostEqual(belief.link_probability((3, 4)), 0.75)
+    self.assertAlmostEqual(belief.link_probability((4, 4)), 0.75)
+    self.assertEqual(belief.server_link_count_probabilities(),
+                     {0: 0.25, 1: 0.75})
+
   def test_404_hides_previous_identity_evidence(self):
     game = self.game()
     belief = FormationBelief('yellow')
@@ -106,7 +130,7 @@ class FormationBeliefTests(unittest.TestCase):
 
     self.assertEqual(decision['move'].end, (4, 4))
 
-  def test_likely_link_is_captured_after_three_viruses(self):
+  def test_uncertain_likely_link_is_not_captured_at_three_viruses(self):
     game = self.game()
     for row in game.board.squares:
       for square in row:
@@ -127,9 +151,10 @@ class FormationBeliefTests(unittest.TestCase):
     with contextlib.redirect_stdout(io.StringIO()):
       decision = game.Yellow.decision(game)
 
-    self.assertGreater(game.Yellow.policy.belief.link_probability((6, 4)),
-                       0.7)
-    self.assertEqual(decision['move'].end, (6, 4))
+    probability = game.Yellow.policy.belief.link_probability((6, 4))
+    self.assertGreater(probability, 0.7)
+    self.assertLess(probability, 1.0)
+    self.assertNotEqual(decision['move'].end, (6, 4))
 
   def test_same_public_actions_yield_same_belief_for_different_secrets(self):
     beliefs = []

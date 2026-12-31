@@ -17,6 +17,9 @@ from .selection import choose_piece
 from .skill_tactics import SkillTactics
 
 
+EXPECTED_TERMINAL_SCORE = 1_000_000
+
+
 class SearchCancelled(Exception):
   """Raised inside a search when the UI cancels the in-flight decision."""
 
@@ -430,6 +433,7 @@ class SearchPolicy:
     score = score_board(game)
     if isinf(score):
       return score
+    score += self._hidden_server_win_score(game)
     attacker = game.player.color
     defender = game.enemy.color
     # score_board counts only Link/Virus for the side to move. On a masked
@@ -482,6 +486,25 @@ class SearchPolicy:
       - self._skill_option_value(game, defender)
     )
     return score
+
+  def _hidden_server_win_score(self, game):
+    """Estimate a hidden Link-entry win from the public formation belief."""
+    if self.belief is None:
+      return 0.0
+    color = self.belief.enemy_color
+    player = next(player for player in game.players if player.color == color)
+    needed_links = 4 - player.link_eat - player.link_enter
+    if needed_links <= 0:
+      return 0.0
+    probability = sum(
+      probability for server_links, probability in
+      self.belief.server_link_count_probabilities().items()
+      if server_links >= needed_links
+    )
+    if not probability:
+      return 0.0
+    sign = 1 if color == game.player.color else -1
+    return sign * EXPECTED_TERMINAL_SCORE * probability
 
   def _skill_option_value(self, game, color, skill='za'):
     """What an unused one-use skill could still earn, in score_board units.
@@ -964,14 +987,28 @@ class SearchPolicy:
       skill_plies = None if self.skill_scope == 'all' else 1
     name = action[0]
     target = None
+    entry_source = None
+    entry_start = None
     if name == 'vc':
       target = action[1]
     elif name == 'move':
       move = action[1]
       mover = game.board.squares[move.start_row][move.start_col].piece
       target = game.board._rabbit_redirect(move, mover).end
+      if mover.name == 'unknown' and target in EXITPOS[mover.color]:
+        entry_source = game.board.squares[move.start_row][move.start_col]
+        entry_start = move.start
     elif name == 'za':
-      target = game.player.skills['za']._destination(game, action[1])
+      entry_start = action[1]
+      entry_source = game.board.squares[entry_start[0]][entry_start[1]]
+      target = game.player.skills['za']._destination(game, entry_start)
+      if (entry_source.piece.name != 'unknown' or
+          target not in EXITPOS[entry_source.piece.color]):
+        entry_source = None
+        entry_start = None
+    if entry_source is not None:
+      return self._expected_action_score(
+        player, game, action, entry_source, entry_start, depth, skill_plies)
     if target is not None:
       square = game.board.squares[target[0]][target[1]]
       hidden = square.piece
@@ -990,6 +1027,13 @@ class SearchPolicy:
       opponent_targets_root_piece = (
         root_color is not None and game.player.color != root_color and
         hidden is not None and hidden.color == root_color)
+      if (name in ('move', 'za') and unseen and
+          not opponent_targets_root_piece and
+          game.player.virus_eat + game.player.virus_enter >= 3 and
+          self._enemy_link_probability(game, target) < 1.0):
+        # A possible fourth Virus capture loses immediately. Treat the move
+        # as losing so search can prefer a check or another safe action.
+        return -WINNINGSCORE
       if unseen and not opponent_targets_root_piece:
         return self._expected_action_score(
           player, game, action, square, target, depth, skill_plies)
@@ -1018,7 +1062,7 @@ class SearchPolicy:
           player, game, action, depth, float('-inf'), float('inf'),
           skill_plies)
         if isinf(score):
-          score = copysign(1_000_000, score)
+          score = copysign(EXPECTED_TERMINAL_SCORE, score)
         expected += probability * score
     finally:
       square.piece = hidden

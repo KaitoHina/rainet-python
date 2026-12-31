@@ -32,6 +32,7 @@ class FormationBelief:
     self._positions = {}
     self._evidence = {}
     self._probabilities = {}
+    self._server_link_count_probabilities = {0: 1.0}
     self._seen_actions = ()
     self._last_turn = None
 
@@ -39,6 +40,7 @@ class FormationBelief:
     self._positions = {}
     self._evidence = {}
     self._probabilities = {}
+    self._server_link_count_probabilities = {0: 1.0}
     self._seen_actions = ()
     self._last_turn = None
 
@@ -138,6 +140,8 @@ class FormationBelief:
       child = copy(self)
       child._positions = self._positions.copy()
       child._probabilities = self._probabilities.copy()
+      child._server_link_count_probabilities = (
+        self._server_link_count_probabilities.copy())
       start, end = record.move.start, record.move.end
       if by_enemy:
         identity = child._positions.pop(start, start)
@@ -151,9 +155,13 @@ class FormationBelief:
         child._positions.pop(end, None)
     elif kind == 'vc' and not by_enemy:
       child = copy(self)
+      child._server_link_count_probabilities = (
+        self._server_link_count_probabilities.copy())
     elif kind == '404' and by_enemy:
       child = copy(self)
       child._evidence = {}
+      child._server_link_count_probabilities = (
+        self._server_link_count_probabilities.copy())
     else:
       return self
     child._update_probabilities(view)
@@ -186,33 +194,49 @@ class FormationBelief:
     known_viruses = {position for position, piece in visible.items()
                      if piece.checked and piece.name == 'virus'}
     unknown = sorted(set(visible) - known_links - known_viruses)
+    unknown_server = sum(
+      piece.color == self.enemy_color and piece.name == 'unknown'
+      for piece in observer.serverStack)
     required_links = remaining_links - len(known_links)
+    unknown_slots = len(unknown) + unknown_server
 
-    if not 0 <= required_links <= len(unknown):
+    if not 0 <= required_links <= unknown_slots:
       # Some manually constructed positions may not match public scores.
-      required_links = max(0, min(len(unknown), required_links))
+      required_links = max(0, min(unknown_slots, required_links))
 
     weights = []
-    for link_positions in combinations(unknown, required_links):
-      link_set = set(link_positions)
+    for link_indices in combinations(range(unknown_slots), required_links):
+      link_indices = set(link_indices)
+      link_positions = {position for index, position in enumerate(unknown)
+                        if index in link_indices}
+      server_links = sum(index >= len(unknown) for index in link_indices)
       log_weight = sum(
         (self._evidence.get(self._positions[position], 0.0) +
          (0.15 if visible[position].lb else 0.0)) *
-        (1 if position in link_set else -1)
+        (1 if position in link_positions else -1)
         for position in unknown
       )
-      weights.append((link_set, exp(log_weight)))
-    total_weight = sum(weight for _, weight in weights)
+      weights.append((link_positions, server_links, exp(log_weight)))
+    total_weight = sum(weight for _, _, weight in weights)
     self._probabilities = {position: 1.0 for position in known_links}
     self._probabilities.update({position: 0.0 for position in known_viruses})
     for position in unknown:
       self._probabilities[position] = (
-        sum(weight for links, weight in weights if position in links) /
+        sum(weight for links, _, weight in weights if position in links) /
         total_weight if total_weight else 0.5
       )
+    self._server_link_count_probabilities = {}
+    for _, server_links, weight in weights:
+      self._server_link_count_probabilities[server_links] = (
+        self._server_link_count_probabilities.get(server_links, 0.0) +
+        weight / total_weight if total_weight else 0.0)
 
   def link_probability(self, position):
     return self._probabilities.get(tuple(position), 0.5)
 
   def probabilities(self):
     return dict(self._probabilities)
+
+  def server_link_count_probabilities(self):
+    """Probability distribution for Link identities in hidden server slots."""
+    return dict(self._server_link_count_probabilities)

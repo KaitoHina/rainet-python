@@ -11,6 +11,7 @@ from ai.recursion import Recursion
 from ai.search_policy import SearchPolicy
 from modules.core.game import Game
 from modules.core.move import Move
+from modules.core.const import WINNINGSCORE
 from modules.core.player import Player
 from modules.core.piece import Link, Virus
 from modules.skills.firewall import FireWall
@@ -396,8 +397,7 @@ class AiPolicyTests(unittest.TestCase):
         self.put_piece(game, (1, 6), target_kind, 'blue')
         self.put_piece(game, (1, 7), 'link', 'blue')
         self.put_piece(game, (1, 5), 'link', 'yellow', lb=True)
-        if target_kind == 'virus':
-          game.Yellow.virus_eat = 3
+        game.Yellow.virus_eat = 3
         game.next_player()
         self.assertTrue(game.apply_move(Move((1, 7), (2, 7))))
         observed = game.observe('blue')
@@ -417,6 +417,135 @@ class AiPolicyTests(unittest.TestCase):
                                  for call in expected.call_args_list))
             if target_kind == 'virus':
               self.assertLess(score, 0)
+            else:
+              self.assertNotEqual(score, -WINNINGSCORE)
+
+  def test_three_virus_captures_block_an_uncertain_fourth_capture(self):
+    ai = Recursion('modern', 'AI', 'blue', 'llllvvvv', depth=2)
+    human = Player('modern', 'Human', 'yellow', 'llllvvvv')
+    game = Game(human, ai)
+    for row in game.board.squares:
+      for square in row:
+        square.piece = None
+    self.put_piece(game, (6, 3), 'link', 'blue', lb=True)
+    for position, kind in (
+        ((6, 5), 'virus'), ((7, 0), 'link'), ((7, 1), 'virus'),
+        ((7, 2), 'link'), ((7, 3), 'virus'), ((8, 0), 'link'),
+        ((8, 1), 'virus'), ((8, 2), 'link')):
+      self.put_piece(game, position, kind, 'yellow')
+    game.Blue.virus_eat = 3
+    game.Blue.skills['lb'].used = True
+    game.next_player()
+    observed = game.observe('blue')
+    ai.policy._update_belief(ai, game, observed)
+    risky_capture = Move((6, 3), (6, 5))
+    self.assertIn(risky_capture, observed.legal_moves())
+
+    score = ai.policy._action_score(
+      ai, observed, ('move', risky_capture), depth=1)
+    self.assertEqual(score, -WINNINGSCORE)
+
+    observed.board.squares[6][5].piece = Link('yellow', checked=True)
+    safe_capture = ai.policy._action_score(
+      ai, observed, ('move', risky_capture), depth=1)
+    self.assertNotEqual(safe_capture, -WINNINGSCORE)
+
+  def test_hidden_server_piece_prevents_false_certain_link_capture(self):
+    ai = Recursion('modern', 'AI', 'blue', 'llllvvvv',
+                   ('lb', 'fw', 'vc', 'sb', '404'), depth=2)
+    human = Player('modern', 'Human', 'yellow', 'llllvvvv',
+                   ('lb', 'fw', 'za', 'sb', '404'))
+    game = Game(human, ai)
+    for row in game.board.squares:
+      for square in row:
+        square.piece = None
+    self.put_piece(game, (6, 3), 'link', 'blue', lb=True)
+    self.put_piece(game, (6, 5), 'virus', 'yellow')
+    self.put_piece(game, (8, 3), 'link', 'yellow')
+    self.put_piece(game, (8, 4), 'virus', 'yellow')
+    game.Blue.virus_eat = 3
+    game.Blue.link_eat = 1
+    game.Blue.skills['lb'].used = True
+    game.Blue.serverStack.append(Link('yellow'))
+    game.next_player()
+
+    observed = game.observe('blue')
+    ai.policy._update_belief(ai, game, observed)
+    self.assertAlmostEqual(
+      ai.policy.belief.link_probability((6, 5)), 0.75)
+    capture = Move((6, 3), (6, 5))
+    self.assertIn(capture, observed.legal_moves())
+
+    score = ai.policy._action_score(ai, observed,
+                                    ('move', capture), depth=1)
+    self.assertEqual(score, -WINNINGSCORE)
+
+  def test_hidden_link_entry_is_simulated_as_a_possible_server_win(self):
+    ai = Recursion('modern', 'AI', 'blue', 'llllvvvv',
+                   ('lb', 'fw', 'vc', 'sb', '404'), depth=2)
+    human = Player('modern', 'Human', 'yellow', 'llllvvvv',
+                   ('lb', 'fw', 'za', 'sb', '404'))
+    game = Game(human, ai)
+    for row in game.board.squares:
+      for square in row:
+        square.piece = None
+    self.put_piece(game, (1, 5), 'link', 'yellow', lb=True)
+    self.put_piece(game, (8, 3), 'virus', 'blue')
+    game.Yellow.link_eat = 3
+    game.Blue.link_eat = 3
+    game.Yellow.skills['lb'].used = True
+    game.next_player()
+
+    observed = game.observe('blue')
+    ai.policy._update_belief(ai, game, observed)
+    observed.next_player()
+    observed._search_root_color = 'blue'
+    self.assertEqual(ai.policy.belief.link_probability((1, 5)), 1.0)
+    entry = Move((1, 5), (0, 4))
+    self.assertIn(entry, observed.legal_moves())
+
+    for remaining_depth in range(4):
+      with self.subTest(remaining_depth=remaining_depth):
+        score = ai.policy._action_score(
+          observed.player, observed, ('move', entry),
+          depth=remaining_depth)
+        self.assertGreater(score, 0)
+
+  def test_capture_can_complete_a_win_with_a_hidden_link_server_entry(self):
+    ai = Recursion('modern', 'AI', 'blue', 'llllvvvv',
+                   ('lb', 'fw', 'vc', 'sb', '404'), depth=2)
+    human = Player('modern', 'Human', 'yellow', 'llllvvvv',
+                   ('lb', 'fw', 'za', 'sb', '404'))
+    game = Game(human, ai)
+    for row in game.board.squares:
+      for square in row:
+        square.piece = None
+    self.put_piece(game, (3, 7), 'link', 'blue')
+    self.put_piece(game, (4, 6), 'link', 'yellow', lb=True)
+    self.put_piece(game, (8, 3), 'link', 'yellow')
+    self.put_piece(game, (8, 4), 'virus', 'yellow')
+    game.Blue.link_eat = 1
+    game.Yellow.link_eat = 2
+    game.Blue.serverStack.append(Virus('yellow'))
+    game.next_player()
+
+    observed = game.observe('blue')
+    ai.policy._update_belief(ai, game, observed)
+    observed.next_player()
+    observed._search_root_color = 'blue'
+    server_link_probability = (
+      ai.policy.belief.server_link_count_probabilities()[1])
+    self.assertGreater(server_link_probability, 0.7)
+    self.assertLess(server_link_probability, 0.8)
+    capture = Move((4, 6), (3, 7))
+    self.assertIn(capture, observed.legal_moves())
+
+    for remaining_depth in range(4):
+      with self.subTest(remaining_depth=remaining_depth):
+        score = ai.policy._action_score(
+          observed.player, observed, ('move', capture),
+          depth=remaining_depth)
+        self.assertGreater(score, 500_000)
 
   def test_recursion_does_not_move_h8_piece_into_adjacent_virus_capture(self):
     ai = Recursion('modern', 'AI', 'blue', 'llllvvvv', depth=4)
