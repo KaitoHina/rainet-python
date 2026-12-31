@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from copy import copy
 from itertools import combinations
 from math import exp
 
@@ -82,6 +83,41 @@ class FormationBelief:
     self._seen_actions = actions
     self._last_turn = view.turn
     self._update_probabilities(view)
+
+  def after_action(self, view, action):
+    """Branch the public belief after a simulated action, without replaying
+    the live game's history. The actor is now view.enemy.
+    """
+    kind = action[0]
+    by_enemy = view.enemy.color == self.enemy_color
+    if kind in ('move', 'za'):
+      record = (view._move_history[-1] if kind == 'move'
+                else view.enemy.skills['za'].log[-1])
+      if not by_enemy and record.captured_piece is None:
+        return self
+      child = copy(self)
+      child._positions = self._positions.copy()
+      child._probabilities = self._probabilities.copy()
+      start, end = record.move.start, record.move.end
+      if by_enemy:
+        identity = child._positions.pop(start, start)
+        probability = child._probabilities.pop(start, 0.5)
+        if not record.entered_server:
+          child._positions[end] = identity
+          child._probabilities[end] = probability
+          if not record.moved_piece.checked:
+            return child
+      else:
+        child._positions.pop(end, None)
+    elif kind == 'vc' and not by_enemy:
+      child = copy(self)
+    elif kind == '404' and by_enemy:
+      child = copy(self)
+      child._evidence = {}
+    else:
+      return self
+    child._update_probabilities(view)
+    return child
 
   def _record_enemy_move(self, move):
     identity = self._positions.pop(move.start, None)

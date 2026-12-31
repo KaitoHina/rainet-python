@@ -37,7 +37,13 @@ class AiPolicyTests(unittest.TestCase):
     ai = Recursion('classic', 'AI', 'yellow', 'llllvvvv', depth=3,
                    skill_scope='reply')
     game = Game(ai, Player('classic', 'Opp', 'blue', 'vvvvllll'))
-    game._apply_legal_move(game.legal_moves()[0])
+    game._apply_legal_move(Move((8, 0), (7, 0)))
+    # A fourth Virus would lose. Blue can check before deciding to take.
+    game.Blue.virus_eat = 3
+    for col in (5, 6, 7):
+      game.board.squares[8][col].piece = None
+    game.board.squares[3][3].piece = game.board.squares[7][3].piece
+    game.board.squares[7][3].piece = None
     observed = game.observe('yellow')
     policy = ai.policy
     self.assertEqual(policy.skill_scope, 'reply')
@@ -163,7 +169,7 @@ class AiPolicyTests(unittest.TestCase):
     game = Game(first, Player('modern', 'Opp', 'blue', 'vvvvllll'))
     first_actions = SearchPolicy._legal_actions(game.observe('yellow'))
     self.assertEqual({action[0] for action in first_actions},
-                     {'move', 'lb', 'fw', 'vc', 'rv', 'za'})
+                     {'move', 'lb', 'fw', 'vc', 'rv'})
 
     second = Recursion('modern', 'AI', 'yellow', 'llllvvvv',
                        ('lb', 'fw', 'sb', 'za', '404'), depth=2)
@@ -171,7 +177,7 @@ class AiPolicyTests(unittest.TestCase):
     game.board.squares[1][0].piece.lb = True
     second_actions = SearchPolicy._legal_actions(game.observe('yellow'))
     self.assertEqual({action[0] for action in second_actions},
-                     {'move', 'lb', 'fw', 'sb', 'za', '404'})
+                     {'move', 'lb', 'fw', 'sb', '404'})
     self.assertIn(('sb', (1, 0)), second_actions)
     self.assertIn(('404', (8, 0), (8, 1), False), second_actions)
     self.assertIn(('404', (8, 0), (8, 1), True), second_actions)
