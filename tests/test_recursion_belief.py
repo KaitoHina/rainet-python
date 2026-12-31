@@ -43,6 +43,25 @@ class FormationBeliefTests(unittest.TestCase):
     self.assertLess(belief.link_probability((1, 1)), 0.5)
     self.assertAlmostEqual(sum(belief.probabilities().values()), 4)
 
+  def test_accumulated_forward_evidence_is_calibrated(self):
+    game = self.game()
+    for row in game.board.squares:
+      for square in row:
+        square.piece = None
+    game.board.squares[2][2].piece = Virus('blue')
+    game.board.squares[8][4].piece = Link('blue')
+    game.Yellow.link_eat = 3
+    belief = FormationBelief('yellow')
+    view = game.observe('yellow')
+    belief.update(view, game.gamelog)
+    belief._evidence = {(2, 2): 1.5, (8, 4): 0.0}
+
+    belief._update_probabilities(view)
+
+    probability = belief.link_probability((2, 2))
+    self.assertGreater(probability, 0.6)
+    self.assertLess(probability, 0.7)
+
   def test_reveal_and_public_score_constrain_all_unknown_pieces(self):
     game = self.game()
     belief = FormationBelief('yellow')
@@ -152,7 +171,7 @@ class FormationBeliefTests(unittest.TestCase):
       decision = game.Yellow.decision(game)
 
     probability = game.Yellow.policy.belief.link_probability((6, 4))
-    self.assertGreater(probability, 0.7)
+    self.assertGreater(probability, 0.5)
     self.assertLess(probability, 1.0)
     self.assertNotEqual(decision['move'].end, (6, 4))
 

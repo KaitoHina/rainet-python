@@ -15,6 +15,7 @@ from modules.core.utils import distance_to_exit
 # three Virus captures is modest Virus evidence. A Link can still bluff, so
 # this is a 2:1 likelihood shift rather than a hard identity deduction.
 LATE_GAME_BAIT_LOG_EVIDENCE = 0.35
+MOVEMENT_EVIDENCE_SCALE = 0.2
 
 
 class FormationBelief:
@@ -211,7 +212,8 @@ class FormationBelief:
                         if index in link_indices}
       server_links = sum(index >= len(unknown) for index in link_indices)
       log_weight = sum(
-        (self._evidence.get(self._positions[position], 0.0) +
+        (MOVEMENT_EVIDENCE_SCALE *
+         self._evidence.get(self._positions[position], 0.0) +
          (0.15 if visible[position].lb else 0.0)) *
         (1 if position in link_positions else -1)
         for position in unknown
