@@ -402,14 +402,19 @@ class AiPolicyTests(unittest.TestCase):
         observed._search_root_color = 'blue'
         capture = next(move for move in observed.legal_moves()
                        if move.start == (1, 5) and move.end == (1, 6))
+        capture_action = ('move', capture)
+        for remaining_depth in range(4):
+          with self.subTest(remaining_depth=remaining_depth):
+            expected_method = ai.policy._expected_action_score
+            with patch.object(ai.policy, '_expected_action_score',
+                              wraps=expected_method) as expected:
+              score = ai.policy._action_score(
+                human, observed, capture_action, depth=remaining_depth)
 
-        with patch.object(ai.policy, '_expected_action_score') as expected:
-          score = ai.policy._action_score(
-            human, observed, ('move', capture), depth=0)
-
-        expected.assert_not_called()
-        if target_kind == 'virus':
-          self.assertLess(score, 0)
+            self.assertFalse(any(call.args[2] == capture_action
+                                 for call in expected.call_args_list))
+            if target_kind == 'virus':
+              self.assertLess(score, 0)
 
   def test_exposed_virus_becomes_a_winning_deterrent_at_three_virus_losses(self):
     ai = Recursion('modern', 'AI', 'yellow', 'llllvvvv', depth=1)
