@@ -365,6 +365,34 @@ class AiPolicyTests(unittest.TestCase):
     game.board.squares[5][3].piece = None
     self.assertEqual(ai.policy._link_attack_risk(game, 'yellow'), 0.0)
 
+  def test_exposed_virus_becomes_a_winning_deterrent_after_three_captures(self):
+    ai = Recursion('modern', 'AI', 'yellow', 'llllvvvv', depth=1)
+    game = Game(ai, Player('modern', 'Opp', 'blue', 'vvvvllll'))
+    for row in game.board.squares:
+      for square in row:
+        square.piece = None
+    self.put_piece(game, (6, 3), 'virus', 'yellow')
+    self.put_piece(game, (5, 3), 'link', 'blue')
+
+    game.Blue.virus_eat = 2
+    self.assertLess(ai.policy._virus_capture_pressure(game), 0)
+    game.Blue.virus_eat = 3
+    self.assertGreater(ai.policy._virus_capture_pressure(game), 250)
+
+  def test_fourth_virus_capture_is_penalized_and_exposed_enemy_virus_is_valued(self):
+    ai = Recursion('modern', 'AI', 'yellow', 'llllvvvv', depth=1)
+    game = Game(ai, Player('modern', 'Opp', 'blue', 'vvvvllll'))
+    for row in game.board.squares:
+      for square in row:
+        square.piece = None
+    self.put_piece(game, (6, 3), 'link', 'yellow')
+    self.put_piece(game, (5, 3), 'virus', 'blue')
+
+    game.Yellow.virus_eat = 2
+    self.assertGreater(ai.policy._virus_capture_pressure(game), 0)
+    game.Yellow.virus_eat = 3
+    self.assertLess(ai.policy._virus_capture_pressure(game), -250)
+
   def test_recursion_cannot_see_unchecked_enemy_formation(self):
     def decision_against(formation):
       ai = Recursion('classic', 'AI', 'yellow', 'llllvvvv', depth=2)

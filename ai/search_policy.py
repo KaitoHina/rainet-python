@@ -475,6 +475,7 @@ class SearchPolicy:
     # information is read here.
     score -= 24 * self._link_attack_risk(game, attacker, destinations)
     score += 24 * self._link_attack_risk(game, defender, destinations)
+    score += self._virus_capture_pressure(game, destinations)
     score += (
       self._skill_option_value(game, attacker)
       - self._skill_option_value(game, defender)
@@ -655,6 +656,48 @@ class SearchPolicy:
                 (source_square.row, source_square.col)]
         risk += link_probability * max(0.0, attackers - 0.5 * supporters)
     return risk
+
+  def _virus_attack_risk(self, game, color, destinations=None):
+    """Count legal attacks on a side's known Virus pieces."""
+    if destinations is None:
+      destinations = self._legal_destinations(game)
+    enemy = 'blue' if color == 'yellow' else 'yellow'
+    risk = 0.0
+    for row in game.board.squares:
+      for target_square in row:
+        target = target_square.piece
+        if target is None or target.color != color or target.name != 'virus':
+          continue
+        target_position = (target_square.row, target_square.col)
+        attackers = 0
+        supporters = 0
+        for source_row in game.board.squares:
+          for source_square in source_row:
+            piece = source_square.piece
+            if piece is None:
+              continue
+            source = (source_square.row, source_square.col)
+            if piece.color == enemy:
+              attackers += target_position in destinations[source]
+            elif piece.color == color and source_square is not target_square:
+              supporters += target_position in destinations[source]
+        risk += max(0.0, attackers - 0.5 * supporters)
+    return risk
+
+  def _virus_capture_pressure(self, game, destinations=None):
+    """Value Virus captures, reversing their value at the fourth-capture loss."""
+    if destinations is None:
+      destinations = self._legal_destinations(game)
+    own_virus_risk = self._virus_attack_risk(
+      game, game.player.color, destinations)
+    enemy_virus_risk = self._virus_attack_risk(
+      game, game.enemy.color, destinations)
+    enemy_capture_pressure = (
+      300 if game.enemy.virus_eat + game.enemy.virus_enter >= 3 else -24)
+    own_capture_pressure = (
+      -300 if game.player.virus_eat + game.player.virus_enter >= 3 else 24)
+    return (enemy_capture_pressure * own_virus_risk +
+            own_capture_pressure * enemy_virus_risk)
 
   def _candidates(self, game, depth):
     """Apply the same tactical tests before shortcuts and at every skill ply."""
