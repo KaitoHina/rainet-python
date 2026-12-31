@@ -365,7 +365,53 @@ class AiPolicyTests(unittest.TestCase):
     game.board.squares[5][3].piece = None
     self.assertEqual(ai.policy._link_attack_risk(game, 'yellow'), 0.0)
 
-  def test_exposed_virus_becomes_a_winning_deterrent_after_three_captures(self):
+  def test_adjacent_link_protection_counts_a_recapture_after_capture(self):
+    ai = Recursion('modern', 'AI', 'blue', 'llllvvvv', depth=2)
+    human = Player('modern', 'Human', 'yellow', 'llllvvvv')
+    game = Game(human, ai)
+    for row in game.board.squares:
+      for square in row:
+        square.piece = None
+    self.put_piece(game, (1, 6), 'link', 'blue')
+    self.put_piece(game, (1, 7), 'link', 'blue')
+    self.put_piece(game, (1, 5), 'link', 'yellow', lb=True)
+
+    self.assertEqual(ai.policy._link_attack_risk(game, 'blue'), 0.0)
+    protector = game.board.squares[1][7].piece
+    game.board.squares[1][7].piece = None
+    game.board.squares[2][7].piece = protector
+    self.assertEqual(ai.policy._link_attack_risk(game, 'blue'), 1.0)
+
+  def test_opponent_capture_of_root_piece_uses_actual_piece_identity(self):
+    for target_kind in ('link', 'virus'):
+      with self.subTest(target_kind=target_kind):
+        ai = Recursion('modern', 'AI', 'blue', 'llllvvvv', depth=2)
+        human = Player('modern', 'Human', 'yellow', 'llllvvvv')
+        game = Game(human, ai)
+        for row in game.board.squares:
+          for square in row:
+            square.piece = None
+        self.put_piece(game, (1, 6), target_kind, 'blue')
+        self.put_piece(game, (1, 7), 'link', 'blue')
+        self.put_piece(game, (1, 5), 'link', 'yellow', lb=True)
+        if target_kind == 'virus':
+          game.Yellow.virus_eat = 3
+        game.next_player()
+        self.assertTrue(game.apply_move(Move((1, 7), (2, 7))))
+        observed = game.observe('blue')
+        observed._search_root_color = 'blue'
+        capture = next(move for move in observed.legal_moves()
+                       if move.start == (1, 5) and move.end == (1, 6))
+
+        with patch.object(ai.policy, '_expected_action_score') as expected:
+          score = ai.policy._action_score(
+            human, observed, ('move', capture), depth=0)
+
+        expected.assert_not_called()
+        if target_kind == 'virus':
+          self.assertLess(score, 0)
+
+  def test_exposed_virus_becomes_a_winning_deterrent_at_three_virus_losses(self):
     ai = Recursion('modern', 'AI', 'yellow', 'llllvvvv', depth=1)
     game = Game(ai, Player('modern', 'Opp', 'blue', 'vvvvllll'))
     for row in game.board.squares:
@@ -376,7 +422,8 @@ class AiPolicyTests(unittest.TestCase):
 
     game.Blue.virus_eat = 2
     self.assertLess(ai.policy._virus_capture_pressure(game), 0)
-    game.Blue.virus_eat = 3
+    game.Blue.virus_eat = 2
+    game.Blue.virus_enter = 1
     self.assertGreater(ai.policy._virus_capture_pressure(game), 250)
 
   def test_fourth_virus_capture_is_penalized_and_exposed_enemy_virus_is_valued(self):

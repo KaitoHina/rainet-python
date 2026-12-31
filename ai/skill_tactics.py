@@ -65,11 +65,23 @@ class SkillTactics:
     piece = self.ours[pos]
     if piece.lb:
       # Releasing a revealed boost can prevent an immediate SB lock.
-      return piece.checked or not self._extra_moves(pos)
+      return (piece.checked or not self._extra_moves(pos) or
+              self._remove_last_virus_boost(piece))
     if piece.name == 'link' and self.policy._threatened(
         self.game, self.them.color, pos):
       return False
     return bool(self._extra_moves(pos))
+
+  def _remove_last_virus_boost(self, piece):
+    """Uninstall LB if it leaves the last Virus exposed to VC→SB."""
+    if piece.name != 'virus':
+      return False
+    if self.game.ruleset.name != 'modern':
+      return False
+    if self.them.virus_eat + self.them.virus_enter < 3:
+      return False
+    counter = self.us.skills.get('404')
+    return counter is None or counter.used
 
   def _extra_moves(self, pos):
     piece = self.ours[pos]

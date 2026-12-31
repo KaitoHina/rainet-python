@@ -254,6 +254,29 @@ class SkillTacticsTests(unittest.TestCase):
     tactics = SkillTactics(policy, g, 4)
     self.assertTrue(tactics.useful(('vc', (4, 3))))
 
+  def test_last_boosted_virus_is_unboosted_if_no_404_can_clear_vc(self):
+    g = self.game(('lb', 'fw', 'vc', 'sb', 'rv'))
+    piece = Virus('yellow', lb=True)
+    g.board.squares[6][3].piece = piece
+    g.board.squares[5][3].piece = Link('blue')
+    g.Yellow.skills['lb'].used = True
+    g.Blue.virus_eat = 3
+    self.assertIn(('lb', (6, 3)), self.options(g))
+    self.assertLess(g.Yellow.policy._virus_capture_pressure(g), 0)
+
+    piece.lb = False
+    g.Yellow.skills['lb'].used = False
+    self.assertGreater(g.Yellow.policy._virus_capture_pressure(g), 250)
+
+  def test_404_allows_boosted_last_virus_to_remain_a_capture_deterrent(self):
+    g = self.game(('lb', 'fw', 'vc', 'sb', '404'))
+    g.board.squares[6][3].piece = Virus('yellow', lb=True)
+    g.board.squares[5][3].piece = Link('blue')
+    g.Yellow.skills['lb'].used = True
+    g.Blue.virus_eat = 3
+    self.assertNotIn(('lb', (6, 3)), self.options(g))
+    self.assertGreater(g.Yellow.policy._virus_capture_pressure(g), 250)
+
   def test_late_game_bait_is_weak_virus_evidence_after_404(self):
     g = self.game()
     b = g.board.squares

@@ -142,6 +142,7 @@ class SearchPolicy:
     if game.winner() is not None:
       return decisions
     observed = game.observe(player.color)
+    observed._search_root_color = player.color
     self._update_belief(player, game, observed)
     actions = self._candidates(observed, self.depth)
     if not actions:
@@ -642,7 +643,6 @@ class SearchPolicy:
         if not link_probability:
           continue
         attackers = 0
-        supporters = 0
         for source_row in game.board.squares:
           for source_square in source_row:
             piece = source_square.piece
@@ -651,53 +651,75 @@ class SearchPolicy:
             if piece.color == enemy:
               attackers += target_position in destinations[
                 (source_square.row, source_square.col)]
-            elif piece.color == color and source_square is not target_square:
-              supporters += target_position in destinations[
-                (source_square.row, source_square.col)]
-        risk += link_probability * max(0.0, attackers - 0.5 * supporters)
+        if attackers and not self._has_recapture_move(
+            game, color, target_position):
+          risk += link_probability * attackers
     return risk
 
-  def _virus_attack_risk(self, game, color, destinations=None):
-    """Count legal attacks on a side's known Virus pieces."""
-    if destinations is None:
-      destinations = self._legal_destinations(game)
+  @staticmethod
+  def _piece_attack_count(game, color, target_position, destinations):
     enemy = 'blue' if color == 'yellow' else 'yellow'
-    risk = 0.0
-    for row in game.board.squares:
-      for target_square in row:
-        target = target_square.piece
-        if target is None or target.color != color or target.name != 'virus':
-          continue
-        target_position = (target_square.row, target_square.col)
-        attackers = 0
-        supporters = 0
-        for source_row in game.board.squares:
-          for source_square in source_row:
-            piece = source_square.piece
-            if piece is None:
-              continue
-            source = (source_square.row, source_square.col)
-            if piece.color == enemy:
-              attackers += target_position in destinations[source]
-            elif piece.color == color and source_square is not target_square:
-              supporters += target_position in destinations[source]
-        risk += max(0.0, attackers - 0.5 * supporters)
-    return risk
+    attackers = sum(
+      target_position in destinations[(square.row, square.col)]
+      for row in game.board.squares for square in row
+      if square.piece is not None and square.piece.color == enemy)
+    if attackers and SearchPolicy._has_recapture_move(
+        game, color, target_position):
+      return 0
+    return attackers
+
+  @staticmethod
+  def _has_recapture_move(game, color, target_position):
+    """Whether an ally can take the target square after an enemy captures it."""
+    board = game.board
+    target_square = board.squares[target_position[0]][target_position[1]]
+    target_piece = target_square.piece
+    target_square.piece = None
+    try:
+      for row in board.squares:
+        for square in row:
+          piece = square.piece
+          if piece is None or piece.color != color:
+            continue
+          start = (square.row, square.col)
+          for move in board.legal_moves_from(start):
+            if board._rabbit_redirect(move, piece).end == target_position:
+              return True
+      return False
+    finally:
+      target_square.piece = target_piece
 
   def _virus_capture_pressure(self, game, destinations=None):
-    """Value Virus captures, reversing their value at the fourth-capture loss."""
+    """Value Virus captures and their fourth-capture loss condition."""
     if destinations is None:
       destinations = self._legal_destinations(game)
-    own_virus_risk = self._virus_attack_risk(
-      game, game.player.color, destinations)
-    enemy_virus_risk = self._virus_attack_risk(
-      game, game.enemy.color, destinations)
-    enemy_capture_pressure = (
-      300 if game.enemy.virus_eat + game.enemy.virus_enter >= 3 else -24)
-    own_capture_pressure = (
-      -300 if game.player.virus_eat + game.player.virus_enter >= 3 else 24)
-    return (enemy_capture_pressure * own_virus_risk +
-            own_capture_pressure * enemy_virus_risk)
+    return (self._virus_side_pressure(game, game.player, destinations) -
+            self._virus_side_pressure(game, game.enemy, destinations))
+
+  def _virus_side_pressure(self, game, owner, destinations):
+    """Score attacks on ``owner``'s Viruses from that owner's perspective."""
+    captor = game.enemy if owner is game.player else game.player
+    captor_has_three_virus_losses = (
+      captor.virus_eat + captor.virus_enter >= 3)
+    counter = owner.skills.get('404')
+    can_clear_vc = (game.ruleset.name != 'modern' or
+                    (counter is not None and not counter.used))
+    value = 0
+    for row in game.board.squares:
+      for square in row:
+        piece = square.piece
+        if piece is None or piece.color != owner.color or piece.name != 'virus':
+          continue
+        position = (square.row, square.col)
+        attackers = self._piece_attack_count(
+          game, owner.color, position, destinations)
+        if not attackers:
+          continue
+        if captor_has_three_virus_losses and (not piece.lb or can_clear_vc):
+          value += 300 * attackers
+        else:
+          value -= 24 * attackers
+    return value
 
   def _candidates(self, game, depth):
     """Apply the same tactical tests before shortcuts and at every skill ply."""
@@ -964,7 +986,11 @@ class SearchPolicy:
             player, game, action, source, start, depth, skill_plies)
       unseen = (hidden is not None and hidden.color != game.player.color
                 and not hidden.checked)
-      if unseen:
+      root_color = getattr(game, '_search_root_color', None)
+      opponent_targets_root_piece = (
+        root_color is not None and game.player.color != root_color and
+        hidden is not None and hidden.color == root_color)
+      if unseen and not opponent_targets_root_piece:
         return self._expected_action_score(
           player, game, action, square, target, depth, skill_plies)
     return self._apply_and_score(player, game, action, depth, alpha, beta,
