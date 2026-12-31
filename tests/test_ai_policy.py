@@ -231,8 +231,9 @@ class AiPolicyTests(unittest.TestCase):
         square.piece = None
     game.board.squares[7][0].piece = Link('yellow')
     game.board.squares[7][1].piece = Virus('blue')
-    self.assertTrue(SearchPolicy._za_is_tactical(game.observe('yellow'),
-                                                 (7, 0), 1))
+    # A safe rush that only escapes capture has no server continuation here.
+    self.assertFalse(SearchPolicy._za_is_tactical(game.observe('yellow'),
+                                                  (7, 0), 1))
     game.board.squares[4][1].piece = Virus('blue')
     self.assertFalse(SearchPolicy._za_is_tactical(game.observe('yellow'),
                                                   (7, 0), 1))

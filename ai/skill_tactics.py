@@ -10,6 +10,10 @@ from modules.skills.rabbit_virus import RabbitTrap
 class SkillTactics:
   """Facts shared by candidates at one search node. Never retain across turns."""
 
+  # VC-to-SB preparation requires at least 3:1 posterior odds that the
+  # enemy's LB piece is a Virus. A bare majority is too weak for a one-use VC.
+  VC_SB_MAX_LINK_PROBABILITY = 0.25
+
   def __init__(self, policy, game, depth):
     self.policy = policy
     self.game = game
@@ -154,9 +158,9 @@ class SkillTactics:
                        for p in self.attacks[pos] & self.ours.keys())
     # A check can enable a lock even if public counts imply Virus already.
     probability = self.policy._enemy_link_probability(self.game, pos)
-    if piece.lb and sb and not sb.used and probability < 1 and (
-        targets_link or (probability < 1 - probability and
-                         self.in_range(pos, piece, 2))):
+    high_confidence_virus = probability <= self.VC_SB_MAX_LINK_PROBABILITY
+    if piece.lb and sb and not sb.used and high_confidence_virus and (
+        targets_link or self.in_range(pos, piece, 2)):
       return True
     if not 0 < probability < 1:
       return False
@@ -219,22 +223,33 @@ class SkillTactics:
     return (1 - link) * len(ends) > gift
 
   def _trap(self, pos):
-    # RV fires *after* the capture. A trap on our Link cannot save it,
-    # and absorbing an SB attacker would hand it a free unlock.
+    # RV fires after an enemy lands on the trapped square. Do not spend it
+    # merely because an ordinary enemy can capture the Virus: that does not
+    # save the piece. Prefer a concrete SB interaction or the last-Virus exit
+    # blockade, where capturing the Virus loses the game for the opponent.
     if self.ours[pos].name != 'virus':
       return False
     square = self.board.squares[pos[0]][pos[1]]
-    attacks = self.attacks
     square.rv = RabbitTrap(self.us.color)
     try:
-      for start, piece in self.theirs.items():
-        if piece.sb and (pos in attacks[start] or pos in self._ends(start)):
-          return False
-      for start, piece in self.theirs.items():
-        if piece.sb or (piece.checked and not piece.lb):
-          continue
-        if pos in attacks[start] or pos in self._ends(start):
-          return True
+      # Counterplay against an enemy SB is a distinct RV purpose. The
+      # opponent's SB is public, and entering this square clears it.
+      if any(piece.sb and pos in self.attacks[start]
+             for start, piece in self.theirs.items()):
+        return True
+
+      # A trapped Virus on the enemy's exit is a deterrent only in the last-Virus
+      # race, and only if a likely Link can currently take that square.
+      if (pos in EXITPOS[self.them.color] and
+          self.us.virus_enter + self.them.virus_eat == 3):
+        for start, piece in self.theirs.items():
+          if pos not in self.attacks[start]:
+            continue
+          link_probability = self.policy._enemy_link_probability(
+            self.game, start)
+          if ((piece.checked and piece.name == 'link') or
+              (not piece.checked and link_probability >= 0.5)):
+            return True
       return False
     finally:
       square.rv = None

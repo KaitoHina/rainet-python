@@ -3,8 +3,13 @@
 import contextlib
 import io
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 
+from ai.belief import FormationBelief
 from ai.recursion import Recursion
+from ai.search_policy import SearchPolicy
+from ai.skill_tactics import SkillTactics
 from modules.core.game import Game
 from modules.core.move import Move
 from modules.core.piece import Link, Virus
@@ -126,7 +131,7 @@ class SkillTacticsTests(unittest.TestCase):
         b[4][3].piece = Virus('blue', lb=True)
         g.Blue.skills['lb'].used = True
         for r, c in ((4, 7), (1, 2), (1, 0)):
-          b[r][c].piece = Link('blue')
+          b[r][c].piece = Link('blue', checked=True)
         g.Yellow.link_eat, g.Yellow.virus_eat = 1, 3
         self.assertIn(('vc', (4, 3)), self.options(g))
         self.assertTrue(g.apply_skill('vc', (4, 3)))
@@ -190,7 +195,7 @@ class SkillTacticsTests(unittest.TestCase):
     self.assertEqual(p._skill_option_value(g, 'yellow'), value)
     self.assertIs(g.player, g.Blue)
 
-  def test_rv_targets_an_interception_and_avoids_releasing_sb(self):
+  def test_rv_targets_sb_unlock_not_generic_piece_protection(self):
     g = self.game(('lb', 'fw', 'rv', 'sb', 'za'))
     b = g.board.squares
     b[6][3].piece = Virus('yellow')
@@ -199,10 +204,21 @@ class SkillTacticsTests(unittest.TestCase):
     g.Blue.skills['lb'].used = True
     for r, c in ((4, 7), (1, 2), (1, 0)):
       b[r][c].piece = Link('blue')
-    self.assertEqual(self.choose(g)['skill'], ['rv', (6, 3)])
-    b[4][3].piece = Virus('blue', sb=True)
+    # RV does not protect a Virus that an ordinary enemy piece can take.
     self.assertNotIn('rv', {a[0] for a in self.options(g)})
-    self.assertFalse(g.board.rv_candidates['yellow'])
+    # A reachable enemy SB is a concrete RV interaction.
+    b[4][3].piece = Virus('blue', sb=True)
+    self.assertIn(('rv', (6, 3)), self.options(g))
+
+  def test_rv_exit_trap_is_candidate_for_last_virus_against_link_entry(self):
+    g = self.game(('lb', 'fw', 'rv', 'sb', 'za'))
+    b = g.board.squares
+    # Blue's exit is an ordinary square for Yellow, so a Yellow Virus can
+    # occupy it. The last Virus makes a capture there lose immediately.
+    b[9][3].piece = Virus('yellow')
+    b[8][3].piece = Link('blue')
+    g.Blue.virus_eat = 3
+    self.assertIn(('rv', (9, 3)), self.options(g))
 
   def test_za_kept_if_another_piece_can_take_the_checked_link(self):
     g = self.game(('lb', 'fw', 'za', 'sb', '404'))
@@ -213,3 +229,45 @@ class SkillTacticsTests(unittest.TestCase):
     b[1][7].piece = Virus('blue')
     self.assertNotIn(('za', (6, 3)), self.options(g))
     self.assertEqual(self.choose(g)['move'], Move((3, 2), (3, 3)))
+
+  def test_za_escape_requires_a_safe_server_route(self):
+    g = self.game(('lb', 'fw', 'za', 'sb', '404'), depth=5)
+    b = g.board.squares
+    b[6][3].piece = Link('yellow', lb=True)
+    b[6][4].piece = Virus('blue')
+    # The Link is under attack and ZA moves it to a safe square. A safe
+    # square alone is not enough to spend the one-use skill.
+    with patch.object(SearchPolicy, '_can_enter_within', return_value=False):
+      self.assertFalse(SearchPolicy._za_is_tactical(g, (6, 3), 5))
+    with patch.object(SearchPolicy, '_can_enter_within', return_value=True):
+      self.assertTrue(SearchPolicy._za_is_tactical(g, (6, 3), 5))
+
+  def test_vc_to_sb_requires_three_to_one_virus_odds(self):
+    g = self.game()
+    b = g.board.squares
+    b[5][3].piece = Link('yellow')
+    b[4][3].piece = Virus('blue', lb=True)
+    policy = SimpleNamespace(_enemy_link_probability=lambda game, pos: 0.4)
+    tactics = SkillTactics(policy, g, 4)
+    self.assertFalse(tactics.useful(('vc', (4, 3))))
+    policy._enemy_link_probability = lambda game, pos: 0.25
+    tactics = SkillTactics(policy, g, 4)
+    self.assertTrue(tactics.useful(('vc', (4, 3))))
+
+  def test_late_game_bait_is_weak_virus_evidence_after_404(self):
+    g = self.game()
+    b = g.board.squares
+    b[4][3].piece = Link('yellow')
+    b[3][3].piece = Virus('blue')
+    b[2][5].piece = Virus('blue')
+    # Publicly record a recent 404 and a move that places an unknown enemy
+    # piece in a capturable square while Virus capture would end the game.
+    g.Yellow.virus_eat = 3
+    g.Yellow.link_eat = 3
+    g.gamelog = {2: '404', 4: Move((4, 4), (3, 3))}
+    view = g.observe('yellow')
+    view.board.squares[3][3].piece.name = 'unknown'
+    belief = FormationBelief('yellow')
+    belief.update(view, g.gamelog)
+    self.assertLess(belief.link_probability((3, 3)), 0.5)
+    self.assertGreater(belief.link_probability((3, 3)), 0.0)

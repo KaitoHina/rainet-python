@@ -669,10 +669,10 @@ class SearchPolicy:
     """Enumerate legal moves and every selected skill, including removals.
 
     ZA is a one-use card.  Its rush is worth spending only when it changes
-    what the piece can do: enter the server within the search horizon, get
-    out of a threat, or eat a Link no normal move reaches.  A plain three
-    row advance is not worth the card, so those ZA actions are left out of
-    the candidate list instead of being priced with a constant.
+    what the piece can do: enter the server within the search horizon, leave
+    a threat while preserving a safe entry route, or eat a Link no normal
+    move reaches. A plain three row advance or non-scoring escape is not
+    worth the card, so those actions are left out of the candidate list.
     """
     actions = [('move', move) for move in game.legal_moves()]
     positions = [(square.row, square.col)
@@ -732,7 +732,6 @@ class SearchPolicy:
         return False
       return not any(reaches(move) for move in moves)
     piece = game.board.squares[position[0]][position[1]].piece
-    threatened = SearchPolicy._threatened(game, enemy, position)
     if not game.apply_skill('za', position):
       return False
     try:
@@ -741,8 +740,9 @@ class SearchPolicy:
         # ZA can enter the server immediately; only a Link gains a point.
         return piece.name == 'link' and destination in EXITPOS[color]
       safe = not SearchPolicy._threatened(game, enemy, destination)
-      if threatened and safe:
-        return True
+      # An escape alone does not justify ZA. The rushed Link must remain safe
+      # and have an entry route within the continuation horizon. This keeps
+      # defensive-looking but non-scoring rushes out of the candidate set.
       # The first ply spends ZA; two more plies allow one further own move.
       return (piece.name == 'link' and safe and
               SearchPolicy._can_enter_within(

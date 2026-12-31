@@ -11,6 +11,12 @@ from modules.core.move import Move
 from modules.core.utils import distance_to_exit
 
 
+# Moving an unknown piece into a capturable square after the opponent has
+# three Virus captures is modest Virus evidence. A Link can still bluff, so
+# this is a 2:1 likelihood shift rather than a hard identity deduction.
+LATE_GAME_BAIT_LOG_EVIDENCE = 0.35
+
+
 class FormationBelief:
   """Track plausible Link/Virus assignments for the opponent's pieces.
 
@@ -51,7 +57,8 @@ class FormationBelief:
       self._evidence = {identity: 0.0 for identity in self._positions.values()}
       self._seen_actions = ()
 
-    for turn, action in actions[len(self._seen_actions):]:
+    new_actions = actions[len(self._seen_actions):]
+    for turn, action in new_actions:
       actor = 'yellow' if turn % 2 else 'blue'
       if action == '404' and actor == self.enemy_color:
         # The two targets and swap decision are secret.  All surviving pieces
@@ -80,9 +87,42 @@ class FormationBelief:
       self._positions[position] = position
       self._evidence[position] = 0.0
 
+    # Public behavior can add weak evidence after 404. If the opponent moves
+    # an unknown piece into an available capture while three Viruses have
+    # already been eaten, it may be bait. Keep the Link-bluff possibility by
+    # using a likelihood update, never a forced classification.
+    if new_actions:
+      turn, action = new_actions[-1]
+      actor = 'yellow' if turn % 2 else 'blue'
+      if actor == self.enemy_color and isinstance(action, Move):
+        observer = next(player for player in view.players
+                        if player.color == self.color)
+        enemy = next(player for player in view.players
+                     if player.color == self.enemy_color)
+        target = view.board.squares[action.end[0]][action.end[1]].piece
+        if (target is not None and target.name == 'unknown' and
+            observer.virus_eat + enemy.virus_enter >= 3 and
+            self._is_capturable(view, action.end)):
+          identity = self._positions.get(action.end, action.end)
+          self._evidence[identity] = (
+            self._evidence.get(identity, 0.0) -
+            LATE_GAME_BAIT_LOG_EVIDENCE)
+
     self._seen_actions = actions
     self._last_turn = view.turn
     self._update_probabilities(view)
+
+  def _is_capturable(self, view, position):
+    board = view.board
+    for row in board.squares:
+      for square in row:
+        piece = square.piece
+        if piece is None or piece.color != self.color:
+          continue
+        if any(board._rabbit_redirect(move, piece).end == position
+               for move in board.legal_moves_from((square.row, square.col))):
+          return True
+    return False
 
   def after_action(self, view, action):
     """Branch the public belief after a simulated action, without replaying
