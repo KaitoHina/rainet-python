@@ -239,7 +239,22 @@ class SkillTactics:
     # merely because an ordinary enemy can capture the Virus: that does not
     # save the piece. Prefer a concrete SB interaction or the last-Virus exit
     # blockade, where capturing the Virus loses the game for the opponent.
-    if self.ours[pos].name != 'virus':
+    piece = self.ours[pos]
+    if piece.sb and not piece.checked:
+      for move in self.board.legal_moves_from(pos):
+        record = self.board._apply_move(self.game, move)
+        try:
+          if (record.entered_server or record.captured_piece is not None or
+              self.policy._threatened(self.game, self.them.color,
+                                      record.move.end)):
+            continue
+          if any(
+              self.board._rabbit_redirect(back, piece).end == pos
+              for back in self.board.legal_moves_from(record.move.end)):
+            return True
+        finally:
+          self.board._undo_move(self.game, record)
+    if piece.name != 'virus':
       return False
     square = self.board.squares[pos[0]][pos[1]]
     square.rv = RabbitTrap(self.us.color)

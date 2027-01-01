@@ -220,6 +220,32 @@ class SkillTacticsTests(unittest.TestCase):
     g.Blue.virus_eat = 3
     self.assertIn(('rv', (9, 3)), self.options(g))
 
+  def test_rv_can_prepare_to_unlock_own_unrevealed_sandbox_piece(self):
+    g = self.game(('lb', 'fw', 'rv', 'sb', 'za'), depth=4)
+    g.board.squares[6][3].piece = Virus('yellow', sb=True)
+    g.board.squares[8][0].piece = Link('yellow')
+    g.board.squares[1][7].piece = Link('blue')
+
+    self.assertIn(('rv', (6, 3)), self.options(g))
+    self.assertTrue(g.apply_skill('rv', (6, 3)))
+    self.assertTrue(g.apply_move(Move((1, 7), (2, 7))))
+    self.assertTrue(g.apply_move(Move((6, 3), (5, 3))))
+    self.assertTrue(g.apply_move(Move((2, 7), (1, 7))))
+    self.assertTrue(g.apply_move(Move((5, 3), (6, 3))))
+    piece = g.board.squares[6][3].piece
+    self.assertFalse(piece.sb)
+    self.assertTrue(piece.rv_unlocked)
+    self.assertTrue(piece.checked)
+
+  def test_rv_does_not_assume_a_locked_virus_can_leave_its_square(self):
+    g = self.game(('lb', 'fw', 'rv', 'sb', 'za'), depth=4)
+    g.board.squares[6][3].piece = Virus(
+      'yellow', sb=True, checked=True, sb_captured=True)
+    g.board.squares[8][0].piece = Link('yellow')
+    g.board.squares[1][7].piece = Link('blue')
+
+    self.assertNotIn(('rv', (6, 3)), self.options(g))
+
   def test_za_kept_if_another_piece_can_take_the_checked_link(self):
     g = self.game(('lb', 'fw', 'za', 'sb', '404'))
     b = g.board.squares
