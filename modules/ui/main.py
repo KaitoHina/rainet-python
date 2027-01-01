@@ -58,6 +58,7 @@ class Main:
     self._root_match_id = None
     self._branch_from_turn = None
     self._undo_batches = []
+    self._model_log = {}
     self._ai_task = None
     if setup:
       if not self._choose_openings(yellow, blue, auto_ai_skills):
@@ -223,6 +224,25 @@ class Main:
     return next((player for player in self.game.players
                  if player.color == self._model_color), None)
 
+  @staticmethod
+  def _model_log_snapshot(opponent):
+    if isinstance(opponent, Recursion):
+      return {
+        'type': 'recursion',
+        'color': opponent.color,
+        'options': {
+          'depth': int(opponent.DEPTH),
+          'skill_deduction': 1 if opponent.skill_scope == 'all' else 0,
+        },
+      }
+    kind = 'model' if hasattr(opponent, 'model') else 'random'
+    return {'type': kind, 'color': opponent.color, 'options': {}}
+
+  def _record_current_model_config(self):
+    opponent = self._configured_opponent()
+    if opponent is not None and not opponent.isHuman and not self.game.gameOver:
+      self._model_log[self.game.turn] = self._model_log_snapshot(opponent)
+
   def _turn_is_human(self):
     """Whether the selected perspective controls the current turn."""
     return self.game.player.color == self._control_color
@@ -318,6 +338,7 @@ class Main:
       skill_scope=self._model_skill_scope,
       model_paths=available_models(), model_path=self._model_path,
       ai_color=self._model_color)
+    self._record_current_model_config()
 
   def _switch_model(self, kind, model_path):
     """Replace the AI policy while retaining the current match state."""
@@ -386,6 +407,7 @@ class Main:
       resigned_color=resigned_color,
       parent_id=parent_id,
       branch_from_turn=branch_turn,
+      model_configs=self._model_log,
     )
     save_match_record(record)
     if self._root_match_id is None:
@@ -431,6 +453,9 @@ class Main:
             self._branch_from_turn = game.turn
         elif self._root_match_id is not None and self._branch_from_turn is not None:
           self._branch_from_turn = min(self._branch_from_turn, game.turn)
+        self._model_log = {turn: model for turn, model in self._model_log.items()
+                           if turn < game.turn}
+        self._record_current_model_config()
       self._reset_transient_action_state()
       return False
     if key == py.K_x:
@@ -455,6 +480,7 @@ class Main:
         self._set_view(view)
         self._pre_result_display = None
       game.reset(game.Yellow, game.Blue)
+      self._model_log.clear()
       self._root_match_id = None
       self._branch_from_turn = None
       self._undo_batches.clear()
