@@ -148,6 +148,7 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m unittest discover -s tests
 
 ## Version History
 
+- v2.2.0：加入共用 PvE 戰術分析與反作弊基礎、AI 背景執行緒搜尋與取消、介面翻譯拆分為 JSON、對局紀錄記錄 AI 設定變更，以及 404 遮罩與悔棋揭示修正。
 - v2.1.0：新增對局紀錄與逐步重播、玩家檔案（含對 Random／Recursion 勝率）、重做（X）、文字輸入框編輯，以及視角／模型子選單與模型設定保存。
 - v2.0.0：重整遊戲核心與介面，加入 `classic`／`modern` 規則、PvE／PvP 開局選單、Recursion 對手及 English／CHT／CHS 介面。
 - 1.3：新增 `animateMove` 動畫。
