@@ -175,15 +175,19 @@ class LanguageTests(unittest.TestCase):
 
   def test_translations_are_loaded_from_assets_json_and_cover_every_key(self):
     import json
-    from modules.core.translations import TRANSLATIONS_PATH, load_translations
+    from modules.core.translations import TRANSLATIONS_DIR, load_translations
     from modules.ui.i18n import STRINGS, TEMPLATES
 
-    data = json.loads(TRANSLATIONS_PATH.read_text(encoding='utf-8'))
+    data = load_translations()
     self.assertEqual(set(data['strings']), {'en', 'cht', 'chs'})
     languages = set(STRINGS['en'])
     for language in ('cht', 'chs'):
       self.assertEqual(set(STRINGS[language]), languages)
     for language in ('en', 'cht', 'chs'):
+      source = json.loads((TRANSLATIONS_DIR / f'{language}.json').read_text(encoding='utf-8'))
+      self.assertEqual(source['name'], data['languages'][language])
+      for section in ('strings', 'templates', 'opponent_names'):
+        self.assertEqual(source[section], data[section][language])
       self.assertEqual(set(TEMPLATES[language]), set(TEMPLATES['en']))
       self.assertEqual(set(data['opponent_names'][language]),
                        {'random', 'recursion', 'model'})
@@ -214,7 +218,7 @@ class LanguageTests(unittest.TestCase):
           used_templates.add(node.args[1].value)
     self.assertEqual(used_templates - template_keys, set())
     # Missing or broken files fall back safely instead of crashing the UI.
-    self.assertEqual(load_translations(TRANSLATIONS_PATH.with_name('missing.json')), {})
+    self.assertEqual(load_translations(TRANSLATIONS_DIR / 'missing'), {})
 
   def test_opponent_names_come_from_translation_json(self):
     from ai.catalog import opponent_name
