@@ -30,7 +30,7 @@ python Rai-Net.py
 
 主選單可選規則（`classic`／`modern`）與對手（Human、Random、Recursion；有模型時也可選 Trained PPO）。Recursion 可設定搜尋深度，PPO 可選模型。`Rai-Net.py` 的 `GAME_MODE` 只決定首次顯示的規則版本。
 
-主選單底部的「設定／Settings」頁可切換 English、繁體中文（CHT）或简体中文（CHS）。先在「Model config」選擇要設定的模型類型，再調整該類型的設定；這不會改變 Play 頁選定的對手。選擇 Recursion 時可設定搜尋深度和技能推演範圍：「每一層可使用技能」讓雙方在整棵搜尋樹使用技能；「僅對手下一手可使用技能」讓下一手回應可用技能，之後只推演走棋。前者較慢。Random 與 PPO 暫無其他設定。設定儲存在專案根目錄的 `user_data/user_settings.json`，下次啟動會讀取；指令列明確指定的深度或技能推演範圍優先。介面文字、訊息模板與 AI 對手中英文名稱都集中在 `assets/i18n/translations.json`，修改 JSON 即可調整翻譯。
+主選單底部的「設定／Settings」頁可切換 English、繁體中文（CHT）或简体中文（CHS）。先在「Model config」選擇要設定的模型類型，再調整該類型的設定；這不會改變 Play 頁選定的對手。選擇 Recursion 時可設定搜尋深度和技能推演範圍：「每一層可使用技能」讓雙方在整棵搜尋樹使用技能；「僅對手下一手可使用技能」讓下一手回應可用技能，之後只推演走棋。前者較慢。Random 與 PPO 暫無其他設定。設定儲存在專案根目錄的 `user_data/user_settings.json`，下次啟動會讀取；指令列明確指定的深度或技能推演範圍優先。介面文字、訊息模板與 AI 對手中英文名稱都集中在 `assets/i18n/en.json`、`assets/i18n/cht.json`、`assets/i18n/chs.json`，修改 JSON 即可調整翻譯。
 
 開局時點起始格設定棋子：第一次是 Link，第二次是 Virus，再點一次清空；每種棋各選四顆。點「Random Formation」可產生隨機陣型，點「NAME」可輸入對局名稱（所有文字輸入框皆支援方向鍵與 `Home`/`End` 移動游標、滑鼠或 `Shift`／`Ctrl`/`Cmd+A` 選取、複製／剪下／貼上與復原／重做）。名稱欄下方可選擇黃方、藍方或隨機顏色；換成藍方時，畫面上的起始格也會換成藍方位置。PvP 的第二位玩家使用另一個顏色。
 
@@ -152,6 +152,7 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m unittest discover -s tests
 
 ## Version History
 
+- v2.2.0：加入共用 PvE 戰術分析與反作弊基礎、AI 背景執行緒搜尋與取消、介面翻譯拆分為 JSON、對局紀錄記錄 AI 設定變更，以及 404 遮罩與悔棋揭示修正。
 - v2.1.0：新增對局紀錄與逐步重播、玩家檔案（含對 Random／Recursion 勝率）、重做（X）、文字輸入框編輯，以及視角／模型子選單與模型設定保存。
 - v2.0.0：重整遊戲核心與介面，加入 `classic`／`modern` 規則、PvE／PvP 開局選單、Recursion 對手及 English／CHT／CHS 介面。
 - 1.3：新增 `animateMove` 動畫。
