@@ -8,11 +8,13 @@ from math import copysign, isinf
 from weakref import ref
 
 from modules.core.const import EXITPOS, PIECEVALUE, WINNINGSCORE
+from modules.core.move import Move
 from modules.core.piece import Link, Virus
 from modules.core.utils import distance_to_exit, score_board
 from modules.tactics.server import (server_entry_pressure,
                                     server_gate_control)
 from .belief import FormationBelief
+from .outcome_calibration import OutcomeCalibration
 from .selection import choose_piece
 from .skill_tactics import SkillTactics
 
@@ -80,6 +82,7 @@ class SearchPolicy:
     self.counter = 0
     self.belief = None
     self._belief_game_ref = None
+    self.outcome_calibration = OutcomeCalibration.load()
     # Optional CancelFlag owned by the UI: when set, the running search
     # aborts at its next node instead of hogging the game loop until done.
     self.cancel_flag = None
@@ -185,15 +188,40 @@ class SearchPolicy:
       self.best_move = decisions['move']
       return decisions
 
+    # SkillTactics only admits VC/SB when they change a concrete continuation
+    # such as avoiding a fourth-Virus capture or locking a checked Virus. Keep
+    # those defensive resources ahead of routine movement evaluation.
+    tactical_skill = next(
+      (action for action in actions if action[0] == 'sb'),
+      next((action for action in actions if action[0] == 'vc'), None),
+    )
+    if tactical_skill is not None:
+      decisions['skill'] = list(tactical_skill)
+      self.best_move = None
+      return decisions
+
     self.counter = 0
     start = timeit.default_timer()
+    game_last_move = game.gamelog.get(game.turn - 2)
     best_action = None
     best_score = float('-inf')
     for action in self._ordered_actions(player, observed, actions, self.depth):
-      cost = self._skill_cost(action, observed)
-      score = self._action_score(
-        player, observed, action, self.depth - 1,
-        best_score + cost) - cost
+      cost = self._skill_cost_utility(action, observed)
+      raw_score = self._root_action_score(
+        player, observed, action, self.depth)
+      score = self._raw_score_to_utility(raw_score, observed) - cost
+      risk_probability = self._fourth_virus_capture_probability(
+        observed, action)
+      if risk_probability is not None:
+        # A fourth Virus capture is an immediate loss. Require a higher Link
+        # probability before accepting that irreversible risk.
+        loss_weight = (player.virus_eat + player.virus_enter)
+        score = ((loss_weight + 1.0) * risk_probability -
+                 loss_weight - cost)
+      if (action[0] == 'move' and isinstance(game_last_move, Move) and
+          action[1].start == game_last_move.end and
+          action[1].end == game_last_move.start):
+        score -= self._skill_cost_utility(('rv',), observed)
       if best_action is None or score > best_score:
         best_action, best_score = action, score
     # A search cancelled after its last node must not print a report that a
@@ -273,11 +301,9 @@ class SearchPolicy:
       elif not game.apply_skill(*action):
         continue
       try:
-        remaining = self._entry_pressure(
-          game, game.player.color, horizon=1)
-        if remaining > 0:
+        if self._has_lethal_entry(game, game.player):
           continue
-        score = self._position_score(game)
+        score = -self._position_score(game)
       finally:
         game.undo()
       if best_remaining is None or score > best_remaining:
@@ -295,20 +321,21 @@ class SearchPolicy:
     elif action[0] != 'noop' and not game.apply_skill(*action):
       return True
     try:
-      if action[0] == 'noop':
-        enemy = game.enemy
-      else:
-        enemy = game.player
-      potential_enter = max(
-        enemy.link_enter,
-        sum(piece.name != 'virus' for piece in game.enemy.serverStack),
-      )
-      if potential_enter + enemy.link_eat < 3:
-        return False
-      return self._entry_pressure(game, enemy.color, horizon=1) > 0
+      enemy = game.enemy if action[0] == 'noop' else game.player
+      return self._has_lethal_entry(game, enemy)
     finally:
       if action[0] != 'noop':
         game.undo()
+
+  def _has_lethal_entry(self, game, attacker):
+    return (self._potential_link_score(game, attacker) >= 3 and
+            self._entry_pressure(game, attacker.color, horizon=1) > 0)
+
+  @staticmethod
+  def _potential_link_score(game, attacker):
+    host = game.enemy if attacker is game.player else game.player
+    possible_entries = sum(piece.name != 'virus' for piece in host.serverStack)
+    return attacker.link_eat + max(attacker.link_enter, possible_entries)
 
   def _update_belief(self, player, game, observed):
     """Track only public evidence from the current live match."""
@@ -358,6 +385,22 @@ class SearchPolicy:
       return -1.0 if destination not in reachable else 1.0
     return 1.0
 
+  def _skill_cost_utility(self, action, game):
+    """Convert the guide's step cost into calibrated outcome utility."""
+    cost = self._skill_cost(action, game)
+    if not cost:
+      return 0.0
+    score = self._position_score(game, include_hidden_server=False)
+    if isinf(score):
+      return 0.0
+    hidden_win_utility = (
+      self._hidden_server_win_score(game) / EXPECTED_TERMINAL_SCORE)
+    before = self.outcome_calibration.utility(
+      score, hidden_win_utility=hidden_win_utility)
+    after = self.outcome_calibration.utility(
+      score - cost, hidden_win_utility=hidden_win_utility)
+    return before - after
+
   def _ordered_actions(self, player, game, actions, depth):
     """Screen every legal action, then deepen the best from each action type."""
     if depth == 1:
@@ -365,7 +408,8 @@ class SearchPolicy:
     ranked = []
     for index, action in enumerate(actions):
       score = self._action_score(player, game, action, 0)
-      ranked.append((score - self._skill_cost(action, game), -index, action))
+      ranked.append((score - self._skill_cost(action, game),
+                     -index, action))
     ranked.sort(reverse=True)
     kept = {}
     selected = []
@@ -375,6 +419,39 @@ class SearchPolicy:
         selected.append(action)
         kept[kind] = kept.get(kind, 0) + 1
     return selected
+
+  def _root_action_score(self, player, game, action, depth=None):
+    """Return the root action score at the configured search horizon."""
+    depth = self.depth if depth is None else depth
+    return self._action_score(player, game, action, depth - 1)
+
+  def _raw_score_to_utility(self, score, game):
+    """Map a legacy search score onto calibrated P(win)-P(loss) utility."""
+    if isinf(score):
+      return copysign(1.0, score)
+    if abs(score) >= EXPECTED_TERMINAL_SCORE * 0.01:
+      return max(-1.0, min(1.0, score / EXPECTED_TERMINAL_SCORE))
+    return self.outcome_calibration.utility(score)
+
+  def _fourth_virus_capture_probability(self, game, action):
+    """Return Link probability for an uncertain capture after three Viruses."""
+    if action[0] not in ('move', 'za'):
+      return None
+    if game.player.virus_eat + game.player.virus_enter < 3:
+      return None
+    if action[0] == 'move':
+      move = action[1]
+      piece = game.board.squares[move.start_row][move.start_col].piece
+      target = game.board._rabbit_redirect(move, piece).end
+    else:
+      target = game.player.skills['za']._destination(game, action[1])
+    square = game.board.squares[target[0]][target[1]]
+    if (square.piece is None or square.piece.color == game.player.color or
+        square.piece.name != 'unknown' or square.piece.checked):
+      return None
+    if self.belief is not None and square.piece.color == self.belief.enemy_color:
+      return self.belief.link_probability(target)
+    return self._enemy_link_probability(game, target)
 
   def _search_actions(self, player, game, depth, alpha, beta,
                       skill_plies=None):
@@ -422,7 +499,7 @@ class SearchPolicy:
     entry = own_links * (8 - enemy_pieces)
     return capture / (capture + entry) if capture + entry else 0.5
 
-  def _position_score(self, game):
+  def _position_score(self, game, *, include_hidden_server=True):
     """Evaluate a leaf with progress, mobility and defensive pressure.
 
     ``score_board`` is deliberately kept as the base score.  The additional
@@ -433,7 +510,8 @@ class SearchPolicy:
     score = score_board(game)
     if isinf(score):
       return score
-    score += self._hidden_server_win_score(game)
+    if include_hidden_server:
+      score += self._hidden_server_win_score(game)
     attacker = game.player.color
     defender = game.enemy.color
     # score_board counts only Link/Virus for the side to move. On a masked
@@ -1027,13 +1105,6 @@ class SearchPolicy:
       opponent_targets_root_piece = (
         root_color is not None and game.player.color != root_color and
         hidden is not None and hidden.color == root_color)
-      if (name in ('move', 'za') and unseen and
-          not opponent_targets_root_piece and
-          game.player.virus_eat + game.player.virus_enter >= 3 and
-          self._enemy_link_probability(game, target) < 1.0):
-        # A possible fourth Virus capture loses immediately. Treat the move
-        # as losing so search can prefer a check or another safe action.
-        return -WINNINGSCORE
       if unseen and not opponent_targets_root_piece:
         return self._expected_action_score(
           player, game, action, square, target, depth, skill_plies)

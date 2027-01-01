@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "temperature": 92.5449550705601,
+  "draw_probability": 0.0,
+  "games_total": 44,
+  "games_attempted": 54,
+  "games_training": 35,
+  "games_validation": 9,
+  "logged_games": 14,
+  "selfplay_games_attempted": 40,
+  "selfplay_games_completed": 30,
+  "censored_games": 10,
+  "depth": 1,
+  "seed": 20261231,
+  "max_actions": 180,
+  "holdout_fraction": 0.2,
+  "baseline_decided_win_probability": 0.5054325800254756,
+  "validation_metrics": {
+    "calibrated": {
+      "brier": 0.4270727484131617,
+      "log_loss": 0.636112539901631
+    },
+    "baseline": {
+      "brier": 0.4999815379208642,
+      "log_loss": 0.6931287189157207
+    }
+  }
+}

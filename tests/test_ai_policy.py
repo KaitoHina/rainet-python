@@ -420,7 +420,7 @@ class AiPolicyTests(unittest.TestCase):
             else:
               self.assertNotEqual(score, -WINNINGSCORE)
 
-  def test_three_virus_captures_block_an_uncertain_fourth_capture(self):
+  def test_three_virus_capture_branches_over_unknown_piece_identity(self):
     ai = Recursion('modern', 'AI', 'blue', 'llllvvvv', depth=2)
     human = Player('modern', 'Human', 'yellow', 'llllvvvv')
     game = Game(human, ai)
@@ -441,9 +441,15 @@ class AiPolicyTests(unittest.TestCase):
     risky_capture = Move((6, 3), (6, 5))
     self.assertIn(risky_capture, observed.legal_moves())
 
-    score = ai.policy._action_score(
-      ai, observed, ('move', risky_capture), depth=1)
-    self.assertEqual(score, -WINNINGSCORE)
+    expected_method = ai.policy._expected_action_score
+    with patch.object(ai.policy, '_expected_action_score',
+                      wraps=expected_method) as expected:
+      score = ai.policy._action_score(
+        ai, observed, ('move', risky_capture), depth=1)
+    self.assertTrue(any(call.args[4] == (6, 5)
+                        for call in expected.call_args_list))
+    self.assertLess(score, 0)
+    self.assertNotEqual(score, -WINNINGSCORE)
 
     observed.board.squares[6][5].piece = Link('yellow', checked=True)
     safe_capture = ai.policy._action_score(
@@ -478,7 +484,8 @@ class AiPolicyTests(unittest.TestCase):
 
     score = ai.policy._action_score(ai, observed,
                                     ('move', capture), depth=1)
-    self.assertEqual(score, -WINNINGSCORE)
+    self.assertLess(score, 0)
+    self.assertNotEqual(score, -WINNINGSCORE)
 
   def test_hidden_link_entry_is_simulated_as_a_possible_server_win(self):
     ai = Recursion('modern', 'AI', 'blue', 'llllvvvv',
@@ -545,7 +552,7 @@ class AiPolicyTests(unittest.TestCase):
         score = ai.policy._action_score(
           observed.player, observed, ('move', capture),
           depth=remaining_depth)
-        self.assertGreater(score, 500_000)
+        self.assertGreater(score, 0.5)
 
   def test_recursion_does_not_move_h8_piece_into_adjacent_virus_capture(self):
     ai = Recursion('modern', 'AI', 'blue', 'llllvvvv', depth=4)
@@ -662,13 +669,39 @@ class AiPolicyTests(unittest.TestCase):
     self.put_piece(game, (7, 3), 'link', 'blue', lb=True)
     game.Blue.skills['lb'].used = True
     game.Blue.link_enter = 3
-    game.Yellow.serverStack = [Link('blue') for _ in range(3)]
+    game.Yellow.serverStack = [Link('blue', checked=True) for _ in range(3)]
 
     decision = ai.decision(game)
 
     self.assertEqual(decision['move'], Move((8, 2), (8, 3)))
     self.assertIsNone(decision['skill'])
     self.assertTrue(game.apply_move(decision['move']))
+
+  def test_defense_counts_the_opponents_hidden_server_entry(self):
+    ai = Recursion('modern', 'AI', 'blue', 'llllvvvv',
+                   ('lb', 'fw', 'za', 'sb', '404'), depth=2)
+    game = Game(Player('modern', 'Human', 'yellow', 'llllvvvv'), ai)
+    for row in game.board.squares:
+      for square in row:
+        square.piece = None
+    self.put_piece(game, (1, 4), 'link', 'yellow', lb=True)
+    self.put_piece(game, (2, 4), 'virus', 'blue')
+    self.put_piece(game, (6, 3), 'link', 'blue')
+    game.Yellow.link_eat = 2
+    game.Yellow.link_enter = 1
+    game.Blue.serverStack = [Link('yellow')]
+    game.next_player()
+
+    observed = game.observe('blue')
+    observed._search_root_color = 'blue'
+    ai.policy._update_belief(ai, game, observed)
+    self.assertEqual(observed.Blue.serverStack[0].name, 'unknown')
+    self.assertTrue(ai.policy._opponent_has_lethal_entry(observed, ('noop',)))
+    self.assertTrue(ai.policy._opponent_has_lethal_entry(
+      observed, ('move', Move((6, 3), (5, 3)))))
+    self.assertFalse(ai.policy._opponent_has_lethal_entry(
+      observed, ('move', Move((2, 4), (1, 4)))))
+    self.assertEqual(ai.decision(game)['move'], Move((2, 4), (1, 4)))
 
   def test_recursion_takes_immediate_win_before_guarding_server(self):
     ai = Recursion('modern', 'Null', 'yellow', 'llllvvvv', depth=1)
@@ -681,7 +714,7 @@ class AiPolicyTests(unittest.TestCase):
     self.put_piece(game, (7, 3), 'link', 'blue', lb=True)
     game.Blue.skills['lb'].used = True
     game.Blue.link_enter = 3
-    game.Yellow.serverStack = [Link('blue') for _ in range(3)]
+    game.Blue.serverStack = [Link('blue') for _ in range(3)]
     game.Yellow.link_enter = 3
 
     decision = ai.decision(game)
@@ -726,11 +759,15 @@ class AiPolicyTests(unittest.TestCase):
     self.put_piece(game, (7, 3), 'link', 'blue', lb=True)
     game.Blue.skills['lb'].used = True
     game.Blue.link_enter = 3
-    game.Yellow.serverStack = [Link('blue') for _ in range(3)]
+    game.Blue.serverStack = [Link('blue') for _ in range(3)]
 
     decision = ai.decision(game)
 
-    self.assertEqual(decision['move'], Move((8, 2), (8, 3)))
+    # Three entered Links plus the publicly checked Link leave the hidden
+    # boosted piece as a Virus by formation count, so taking the checked Link
+    # is safe. The old fixture treated that inconsistent position as an
+    # uncertain fifth Link and expected an unnecessary server block.
+    self.assertEqual(decision['move'], Move((6, 7), (5, 7)))
     self.assertIsNone(decision['skill'])
 
   def test_recursion_does_not_sand_box_its_own_boosted_virus(self):
