@@ -980,6 +980,118 @@ class AiPolicyTests(unittest.TestCase):
     self.assertGreater(
       SearchPolicy(depth=1)._skill_option_value(game, 'yellow'), 0.0)
 
+  def test_reversal_penalty_crosses_intervening_skills(self):
+    # A piece walked out and back wastes two steps (Slose = -2). The previous
+    # move may be separated from this turn by a skill and an enemy reply,
+    # which is exactly what happened in a real match. The helper must find it
+    # from the live gamelog and price the return on the utility scale.
+    from ai.search_policy import SearchPolicy
+
+    policy = SearchPolicy(depth=1)
+    game = Game(Player('modern', None, 'yellow', 'llllvvvv'),
+                Player('modern', None, 'blue', 'llllvvvv'))
+    # Odd turns are Yellow, even turns are Blue. Blue's move at turn 2 is
+    # followed by its own skill (turn 4) and Yellow replies in between.
+    game.gamelog = {2: Move((6, 3), (6, 4)), 3: 'lb', 4: 'fw',
+                    5: Move((8, 7), (6, 7))}
+    game.turn = 6
+    self.assertEqual(policy._last_own_move(game, 'blue'),
+                     Move((6, 3), (6, 4)))
+    self.assertEqual(policy._last_own_move(game, 'yellow'),
+                     Move((8, 7), (6, 7)))
+
+    # One step is 1/DECISIVE_STEP_MARGIN of the win-loss utility; the guide
+    # puts a return trip at two wasted steps.
+    self.assertEqual(policy.REVERSAL_STEPS, 2)
+    self.assertEqual(policy.DECISIVE_STEP_MARGIN, 24)
+    self.assertAlmostEqual(policy._reversal_cost_utility(), 2 / 24)
+
+  def test_root_screen_demotes_a_reversal_out_of_the_deep_pass(self):
+    # The deep pass keeps ACTION_LIMITS['move'] moves. A straight return that
+    # screens first must not push the forward alternatives out of that pass.
+    from ai.search_policy import SearchPolicy
+
+    policy = SearchPolicy(depth=2)
+    forward = [('move', Move((6, 4), (6, 5))),
+               ('move', Move((6, 4), (7, 4))),
+               ('move', Move((6, 4), (5, 4))),
+               ('move', Move((6, 4), (7, 3))),
+               ('move', Move((6, 4), (5, 3)))]
+    reversal = ('move', Move((6, 4), (6, 3)))
+    actions = [reversal] + forward
+    # The reversal screens first on the raw static score; every other move
+    # scores lower and would be cut after the first slot.
+    scores = {reversal: 100.0,
+              forward[0]: 50.0, forward[1]: 40.0, forward[2]: 30.0,
+              forward[3]: 20.0, forward[4]: 10.0}
+    with patch.object(policy, '_action_score',
+                      side_effect=lambda player, game, action, *a:
+                      scores[action]):
+      kept = policy._root_screen(
+        None, None, actions, Move((6, 3), (6, 4)))
+    self.assertEqual(len([a for a in kept if a[0] == 'move']),
+                     policy.ACTION_LIMITS['move'])
+    self.assertNotIn(reversal, kept)
+    self.assertEqual(kept, forward[:policy.ACTION_LIMITS['move']])
+
+  def test_reversal_penalty_avoids_walking_back_across_a_skill(self):
+    # A piece walked (6,3)->(6,4), then skills and a reply happened. With the
+    # reversal priced on the utility scale and every move equal on its own
+    # search score, the return must lose to a forward move.
+    from ai.search_policy import SearchPolicy
+
+    ai = Recursion('modern', 'AI', 'blue', 'llllvvvv', depth=2)
+    game = Game(Player('modern', 'Human', 'yellow', 'llllvvvv'), ai)
+    for move in (Move((8, 0), (7, 0)), Move((2, 3), (3, 3)),
+                 Move((7, 0), (6, 0)), Move((3, 3), (4, 3)),
+                 Move((8, 2), (7, 2)), Move((4, 3), (5, 3)),
+                 Move((6, 0), (5, 0)), Move((5, 3), (6, 3)),
+                 Move((5, 0), (4, 0)), Move((6, 3), (6, 4)),
+                 Move((7, 2), (6, 2))):
+      self.assertTrue(game.apply_move(move))
+    for player in game.players:
+      player.skills.clear()
+    self.assertEqual(game.player.color, 'blue')
+    self.assertEqual(game.turn, 12)
+    self.assertIn(Move((6, 4), (6, 3)), game.legal_moves())
+    self.assertEqual(ai.policy._last_own_move(game, 'blue'),
+                     Move((6, 3), (6, 4)))
+
+    with patch.object(SearchPolicy, '_root_action_score', return_value=0.0):
+      decision = ai.decision(game)
+    self.assertIsNotNone(decision['move'])
+    self.assertNotEqual(decision['move'], Move((6, 4), (6, 3)))
+
+  def test_reversal_penalty_accepts_the_return_when_no_other_move_exists(self):
+    # The penalty is a preference, not a ban: with only the return left, the
+    # policy still plays it instead of stalling.
+    from ai.search_policy import SearchPolicy
+
+    ai = Recursion('modern', 'AI', 'blue', 'llllvvvv', depth=2)
+    game = Game(Player('modern', 'Human', 'yellow', 'llllvvvv'), ai)
+    for move in (Move((8, 0), (7, 0)), Move((2, 3), (3, 3)),
+                 Move((7, 0), (6, 0)), Move((3, 3), (4, 3)),
+                 Move((8, 2), (7, 2)), Move((4, 3), (5, 3)),
+                 Move((6, 0), (5, 0)), Move((5, 3), (6, 3)),
+                 Move((5, 0), (4, 0)), Move((6, 3), (6, 4)),
+                 Move((7, 2), (6, 2))):
+      self.assertTrue(game.apply_move(move))
+    for player in game.players:
+      player.skills.clear()
+    # Leave only the Blue Link at (6,4) and wall its three forward neighbours
+    # so the return to (6,3) is the only move available.
+    for row in game.board.squares:
+      for square in row:
+        square.piece = None
+        square.fw = None
+    game.board.squares[6][4].piece = Link('blue', checked=True)
+    game.board.squares[8][0].piece = Virus('yellow')
+    for row, col in ((5, 4), (7, 4), (6, 5)):
+      game.board.squares[row][col].fw = FireWall('yellow')
+
+    decision = ai.decision(game)
+    self.assertEqual(decision['move'], Move((6, 4), (6, 3)))
+
 
 if __name__ == '__main__':
   unittest.main()

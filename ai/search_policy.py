@@ -73,6 +73,12 @@ class SearchPolicy:
   ACTION_LIMITS = {'move': 4, 'lb': 3, 'fw': 2, 'vc': 2,
                    '404': 2, 'sb': 2, 'za': 3, 'rv': 2}
 
+  # 步数理论（docs/步数理论-枫毓霜.docx）：棋子「走出又回到原地」Slose = -2，
+  # 即浪費兩步；同一文檔以 ΔS ≈ 24 作為勝勢判定，由 0 差距到必勝約等於由
+  # 和局效用 0 到勝局效用 1，所以一步 ≈ 1/24 的效用，反走 = 2/24。
+  REVERSAL_STEPS = 2
+  DECISIVE_STEP_MARGIN = 24
+
   SKILL_SCOPES = ('all', 'reply')
 
   def __init__(self, depth=7, skill_scope='all'):
@@ -202,10 +208,10 @@ class SearchPolicy:
 
     self.counter = 0
     start = timeit.default_timer()
-    game_last_move = game.gamelog.get(game.turn - 2)
+    last_own_move = self._last_own_move(game, player.color)
     best_action = None
     best_score = float('-inf')
-    for action in self._ordered_actions(player, observed, actions, self.depth):
+    for action in self._root_screen(player, observed, actions, last_own_move):
       cost = self._skill_cost_utility(action, observed)
       raw_score = self._root_action_score(
         player, observed, action, self.depth)
@@ -218,10 +224,10 @@ class SearchPolicy:
         loss_weight = (player.virus_eat + player.virus_enter)
         score = ((loss_weight + 1.0) * risk_probability -
                  loss_weight - cost)
-      if (action[0] == 'move' and isinstance(game_last_move, Move) and
-          action[1].start == game_last_move.end and
-          action[1].end == game_last_move.start):
-        score -= self._skill_cost_utility(('rv',), observed)
+      if (action[0] == 'move' and last_own_move is not None and
+          action[1].start == last_own_move.end and
+          action[1].end == last_own_move.start):
+        score -= self._reversal_cost_utility()
       if best_action is None or score > best_score:
         best_action, best_score = action, score
     # A search cancelled after its last node must not print a report that a
@@ -337,6 +343,34 @@ class SearchPolicy:
     possible_entries = sum(piece.name != 'virus' for piece in host.serverStack)
     return attacker.link_eat + max(attacker.link_enter, possible_entries)
 
+  @staticmethod
+  def _last_own_move(game, color):
+    """Return this side's most recent Move, across any intervening skills.
+
+    ``gamelog`` keys are turn numbers and ``turn % 2`` picks the actor, so a
+    skill played between two moves does not hide the move we need to compare
+    against. ``observe()`` clears ``gamelog``; this reads the live game.
+    """
+    for turn in sorted(game.gamelog, reverse=True):
+      if turn >= game.turn:
+        continue
+      action = game.gamelog[turn]
+      if (isinstance(action, Move) and
+          ('yellow' if turn % 2 else 'blue') == color):
+        return action
+    return None
+
+  @classmethod
+  def _reversal_cost_utility(cls):
+    """Utility cost of walking a piece straight back to its previous square.
+
+    The guide puts a return trip at Slose = -2 (two wasted steps) and puts a
+    winning advantage at about 24 steps. Mapping that spread onto the utility
+    range [0, 1] makes one step 1/24, so the two-step return costs 2/24. This
+    is derived from the same document as ``_skill_cost`` rather than tuned.
+    """
+    return cls.REVERSAL_STEPS / cls.DECISIVE_STEP_MARGIN
+
   def _update_belief(self, player, game, observed):
     """Track only public evidence from the current live match."""
     if (self.belief is None or self.belief.color != player.color or
@@ -410,6 +444,36 @@ class SearchPolicy:
       score = self._action_score(player, game, action, 0)
       ranked.append((score - self._skill_cost(action, game),
                      -index, action))
+    ranked.sort(reverse=True)
+    kept = {}
+    selected = []
+    for _, _, action in ranked:
+      kind = action[0]
+      if kept.get(kind, 0) < self.ACTION_LIMITS[kind]:
+        selected.append(action)
+        kept[kind] = kept.get(kind, 0) + 1
+    return selected
+
+  def _root_screen(self, player, game, actions, last_own_move):
+    """Order root candidates, demoting a straight return before the cut.
+
+    The screen keeps only ``ACTION_LIMITS['move']`` moves for the deep pass.
+    A straight return wastes two steps by the guide (Slose = -2); if its raw
+    screening score edges a forward move it can push that move out of the
+    deep pass. Demote it to the end of the ranking so the forward alternatives
+    get evaluated first, while it still fills a slot if nothing else is left.
+    """
+    if self.depth == 1:
+      return actions
+    ranked = []
+    for index, action in enumerate(actions):
+      score = self._action_score(player, game, action, 0)
+      score -= self._skill_cost(action, game)
+      if (action[0] == 'move' and last_own_move is not None and
+          action[1].start == last_own_move.end and
+          action[1].end == last_own_move.start):
+        score = float('-inf')
+      ranked.append((score, -index, action))
     ranked.sort(reverse=True)
     kept = {}
     selected = []
