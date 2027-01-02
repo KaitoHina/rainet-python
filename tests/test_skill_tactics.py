@@ -303,6 +303,27 @@ class SkillTacticsTests(unittest.TestCase):
     self.assertNotIn(('lb', (6, 3)), self.options(g))
     self.assertGreater(g.Yellow.policy._virus_capture_pressure(g), 250)
 
+  def test_last_virus_keeps_lb_when_sb_is_ruled_out_by_the_posterior(self):
+    ai = Recursion('modern', 'Y', 'yellow', 'lvvllvvl',
+                   ('lb', 'fw', 'vc', 'sb', 'rv'), depth=3)
+    g = Game(ai, Player('modern', 'B', 'blue', 'vllvvllv',
+                        ('lb', 'fw', 'vc', '404', 'za')))
+    for row in g.board.squares:
+      for square in row:
+        square.piece = None
+    g.board.squares[6][3].piece = Virus('yellow', lb=True)
+    g.board.squares[5][3].piece = Link('blue')
+    g.Yellow.skills['lb'].used = True
+    g.Blue.virus_eat = 3
+    # Five revealed skills leave no room for SB: VC->SB is impossible, so the
+    # LB on the last Virus is not a liability and stays.
+    g.revealed_skills['blue'] = {'lb', 'fw', 'vc', '404', 'za'}
+    self.assertNotIn(('lb', (6, 3)), self.options(g))
+    self.assertTrue(g.board.squares[6][3].piece.lb)
+    # With SB back in the possible pool, the same position exposes the Virus.
+    g.revealed_skills['blue'] = set()
+    self.assertIn(('lb', (6, 3)), self.options(g))
+
   def test_late_game_bait_is_weak_virus_evidence_after_404(self):
     g = self.game()
     b = g.board.squares

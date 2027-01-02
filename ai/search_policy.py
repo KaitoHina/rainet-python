@@ -16,6 +16,7 @@ from modules.tactics.server import (server_entry_pressure,
 from .belief import FormationBelief
 from .outcome_calibration import OutcomeCalibration
 from .selection import choose_piece
+from .skill_belief import create_skill, skill_posterior
 from .skill_tactics import SkillTactics
 
 
@@ -529,6 +530,59 @@ class SearchPolicy:
                [('move', move) for move in game.legal_moves()])
     if not actions:
       return self._position_score(game)
+    best = self._search_action_list(
+      game, actions, depth, alpha, beta, skill_plies)
+    if skill_plies == 0 or best >= beta:
+      return best
+    # The opponent may hold skills that have not been revealed yet.  Their
+    # action list only contains revealed skills, so evaluate each unknown
+    # skill as a hypothesis and weight the opponent's best reply by the
+    # public posterior over skill sets (ai/skill_belief.py).  Our own side
+    # has every selected skill present, so its posterior has no unknowns.
+    posterior = self._skill_posterior(game, game.player)
+    unknown = [skill for skill in posterior.unknown()
+               if skill not in game.player.skills]
+    if not unknown:
+      return best
+    per_skill = self._search_hypothetical_skills(
+      game, unknown, depth, best, float('inf'), skill_plies)
+    return posterior.expected_max(best, per_skill)
+
+  def _search_hypothetical_skills(self, game, skills, depth, alpha, beta,
+                                  skill_plies):
+    """Search each unknown skill as a public hypothesis for ``game.player``.
+
+    Each skill is installed with a fresh unused object only while its own
+    candidates and reply are evaluated, then removed.  The live opponent's
+    hidden selection is never read.
+    """
+    actor = game.player
+    per_skill = {}
+    for skill in skills:
+      if skill in actor.skills:
+        continue
+      skill_obj = create_skill(skill)
+      if skill_obj is None:
+        continue
+      actor.skills[skill] = skill_obj
+      actor.selected_skills = tuple(sorted(actor.skills))
+      try:
+        actions = [action for action in self._candidates(game, depth)
+                   if action[0] == skill]
+        if not actions:
+          continue
+        value = self._search_action_list(
+          game, actions, depth, alpha, beta, skill_plies)
+      finally:
+        actor.skills.pop(skill, None)
+        actor.selected_skills = tuple(sorted(actor.skills))
+      if value != float('-inf'):
+        per_skill[skill] = value
+    return per_skill
+
+  def _search_action_list(self, game, actions, depth, alpha, beta,
+                          skill_plies):
+    """Return the best value over ``actions`` for the side to move."""
     best = float('-inf')
     for action in self._ordered_actions(game.player, game, actions, depth):
       cost = self._skill_cost(action, game)
@@ -541,6 +595,21 @@ class SearchPolicy:
       if alpha >= beta:
         break
     return best
+
+  def _skill_posterior(self, game, owner):
+    """Public posterior over ``owner``'s selected skill set.
+
+    ``owner.skills`` holds exactly the public evidence: every own skill for
+    our side, and only revealed or already-used skills for the opponent.
+    """
+    return skill_posterior(game.ruleset.name, tuple(sorted(owner.skills)))
+
+  def _skill_available_probability(self, game, owner, skill):
+    """Probability that ``owner`` can still use ``skill`` this game."""
+    skill_obj = owner.skills.get(skill)
+    if skill_obj is not None:
+      return 0.0 if skill_obj.used else 1.0
+    return self._skill_posterior(game, owner).probability(skill)
 
   @staticmethod
   def _field_wind_weight(game, color):
@@ -657,17 +726,31 @@ class SearchPolicy:
     eating a piece no move reaches, or getting closer to the exit than the
     best normal move.  One step is three score_board points, as a Link
     moving one square closer.
+
+    An opponent skill that has not been revealed yet is weighted by its
+    public posterior probability, so a hidden ZA is an expected option worth
+    ``P(za has it)`` times the visible value.  Our own skills are always
+    known, so the weight is 1 there.
     """
     owner = next(player for player in game.players if player.color == color)
     skill_obj = owner.skills.get(skill)
-    if skill_obj is None or skill_obj.used:
-      return 0.0
+    if skill_obj is not None:
+      if skill_obj.used:
+        return 0.0
+      weight = 1.0
+    else:
+      weight = self._skill_available_probability(game, owner, skill)
+      if not weight:
+        return 0.0
+      skill_obj = create_skill(skill)
+      if skill_obj is None:
+        return 0.0
     # ZA resolves its direction from game.player, including at opponent leaves.
     actor, opponent = game.player, game.enemy
     try:
       if owner is not actor:
         game.player, game.enemy = opponent, actor
-      return self._za_option(game, skill_obj)
+      return weight * self._za_option(game, skill_obj)
     finally:
       game.player, game.enemy = actor, opponent
 
@@ -867,8 +950,14 @@ class SearchPolicy:
     captor_has_three_virus_losses = (
       captor.virus_eat + captor.virus_enter >= 3)
     counter = owner.skills.get('404')
-    can_clear_vc = (game.ruleset.name != 'modern' or
-                    (counter is not None and not counter.used))
+    if game.ruleset.name != 'modern':
+      can_clear_probability = 1.0
+    elif counter is None:
+      # A hidden 404 is an expected defence, not a certainty.
+      can_clear_probability = self._skill_available_probability(
+        game, owner, '404')
+    else:
+      can_clear_probability = 0.0 if counter.used else 1.0
     value = 0
     for row in game.board.squares:
       for square in row:
@@ -880,8 +969,11 @@ class SearchPolicy:
           game, owner.color, position, destinations)
         if not attackers:
           continue
-        if captor_has_three_virus_losses and (not piece.lb or can_clear_vc):
-          value += 300 * attackers
+        if captor_has_three_virus_losses:
+          # A boosted Virus needs a 404 to clear its reveal; an unboosted
+          # one is safe from the fourth-capture loss regardless.
+          protected = 1.0 if not piece.lb else can_clear_probability
+          value += (300 * protected - 24 * (1 - protected)) * attackers
         else:
           value -= 24 * attackers
     return value
@@ -1077,7 +1169,13 @@ class SearchPolicy:
 
   @staticmethod
   def _threatened(game, enemy_color, position):
-    """Whether a visible move or an available, known ZA captures here."""
+    """Whether a visible move or a possible ZA can capture here.
+
+    A ZA that has been revealed and used is gone.  A ZA that is still hidden
+    is only possible when the public skill posterior allows it
+    (ai/skill_belief.py); classic has no ZA, and modern may or may not have
+    chosen it.
+    """
     starts = [
       (square.row, square.col)
       for row in game.board.squares for square in row
@@ -1090,8 +1188,15 @@ class SearchPolicy:
     owner = next(player for player in game.players
                  if player.color == enemy_color)
     za = owner.skills.get('za')
-    if za is None or za.used:
-      return False
+    if za is not None:
+      if za.used:
+        return False
+    else:
+      posterior = skill_posterior(
+        game.ruleset.name, tuple(sorted(owner.skills)))
+      if not posterior.probability('za'):
+        return False
+      za = create_skill('za')
     actor, opponent = game.player, game.enemy
     try:
       game.player = owner

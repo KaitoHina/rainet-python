@@ -1092,6 +1092,154 @@ class AiPolicyTests(unittest.TestCase):
     decision = ai.decision(game)
     self.assertEqual(decision['move'], Move((6, 4), (6, 3)))
 
+  def test_hidden_za_option_is_weighted_by_public_skill_posterior(self):
+    # Blue's ZA reach from (0,7) is worth 3 score_board points; when ZA is
+    # hidden, only its posterior probability (5/7) should count.
+    def build(blue_skills, revealed):
+      game = Game(Player('modern', 'Y', 'yellow', 'llllvvvv',
+                         ('lb', 'fw', 'sb', 'za', '404')),
+                  Player('modern', 'B', 'blue', 'llllvvvv', blue_skills))
+      for row in game.board.squares:
+        for square in row:
+          square.piece = None
+      game.board.squares[7][3].piece = Link('blue')
+      game.board.squares[0][7].piece = Virus('yellow')
+      game.revealed_skills['blue'] = set(revealed)
+      return game
+
+    policy = SearchPolicy(depth=1)
+    hidden = build(('lb', 'fw', 'sb', 'za', '404'), ())
+    view = hidden.observe('yellow')
+    self.assertAlmostEqual(
+      policy._skill_option_value(view, 'blue'), 3.0 * 5 / 7)
+    ruled_out = build(('lb', 'fw', 'vc', 'sb', '404'),
+                      ('lb', 'fw', 'vc', 'sb', '404'))
+    self.assertEqual(
+      policy._skill_option_value(ruled_out.observe('yellow'), 'blue'), 0.0)
+    revealed = build(('lb', 'fw', 'sb', 'za', '404'), ('za',))
+    self.assertEqual(
+      policy._skill_option_value(revealed.observe('yellow'), 'blue'), 3.0)
+
+  def test_hidden_404_is_an_expected_defence_not_a_certainty(self):
+    def build(blue_skills, revealed=()):
+      game = Game(Player('modern', 'Y', 'yellow', 'llllvvvv',
+                         ('lb', 'fw', 'sb', 'za', '404')),
+                  Player('modern', 'B', 'blue', 'llllvvvv', blue_skills))
+      for row in game.board.squares:
+        for square in row:
+          square.piece = None
+      game.board.squares[5][4].piece = Virus('blue', lb=True, checked=True)
+      game.board.squares[5][5].piece = Link('yellow')
+      game.Yellow.virus_eat = 3
+      game.revealed_skills['blue'] = set(revealed)
+      return game
+
+    policy = SearchPolicy(depth=1)
+    hidden = build(('lb', 'fw', 'vc', 'sb', '404'))
+    view = hidden.observe('yellow')
+    pressure = policy._virus_side_pressure(
+      view, view.Blue, policy._legal_destinations(view))
+    probability = 5 / 7
+    self.assertAlmostEqual(
+      pressure, 300 * probability - 24 * (1 - probability))
+    revealed = build(('lb', 'fw', 'vc', 'sb', '404'), ('404',))
+    view = revealed.observe('yellow')
+    self.assertEqual(policy._virus_side_pressure(
+      view, view.Blue, policy._legal_destinations(view)), 300.0)
+    ruled_out = build(('lb', 'fw', 'vc', 'sb', 'za'),
+                      ('lb', 'fw', 'vc', 'sb', 'za'))
+    view = ruled_out.observe('yellow')
+    self.assertEqual(policy._virus_side_pressure(
+      view, view.Blue, policy._legal_destinations(view)), -24.0)
+
+  def test_hidden_za_is_a_possible_threat_only_when_the_posterior_allows(self):
+    def build(ruleset, revealed=(), blue_skills=None):
+      game = Game(Player(ruleset, 'Y', 'yellow', 'llllvvvv'),
+                  Player(ruleset, 'B', 'blue', 'vvvvllll',
+                         blue_skills))
+      for row in game.board.squares:
+        for square in row:
+          square.piece = None
+      game.board.squares[6][3].piece = Link('yellow')
+      game.board.squares[3][3].piece = Virus('blue')
+      if revealed:
+        game.revealed_skills['blue'] = set(revealed)
+      return game
+
+    modern = build('modern')
+    view = modern.observe('yellow')
+    self.assertTrue(SearchPolicy._threatened(view, 'blue', (6, 3)))
+    # 5 revealed skills can exclude ZA: the Virus at (3,3) cannot reach (6,3).
+    ruled_out = build('modern', ('lb', 'fw', 'vc', 'sb', '404'),
+                      ('lb', 'fw', 'vc', 'sb', '404'))
+    self.assertFalse(SearchPolicy._threatened(
+      ruled_out.observe('yellow'), 'blue', (6, 3)))
+    used = build('modern', ('za',), ('lb', 'fw', 'sb', 'za', '404'))
+    used.Blue.skills['za'].used = True
+    self.assertFalse(SearchPolicy._threatened(
+      used.observe('yellow'), 'blue', (6, 3)))
+    classic = build('classic')
+    self.assertFalse(SearchPolicy._threatened(
+      classic.observe('yellow'), 'blue', (6, 3)))
+
+  def test_skill_posterior_only_reads_revealed_enemy_skills(self):
+    first = Game(Player('modern', 'Y', 'yellow', 'llllvvvv',
+                        ('lb', 'fw', 'vc', 'sb', '404')),
+                 Player('modern', 'B', 'blue', 'vvvvllll',
+                        ('lb', 'fw', 'rv', 'za', '404')))
+    second = Game(Player('modern', 'Y', 'yellow', 'llllvvvv',
+                         ('lb', 'fw', 'vc', 'sb', '404')),
+                  Player('modern', 'B', 'blue', 'vvvvllll',
+                         ('lb', 'fw', 'vc', 'sb', '404')))
+    policy = SearchPolicy(depth=2)
+    for game in (first, second):
+      view = game.observe('yellow')
+      posterior = policy._skill_posterior(view, view.Blue)
+      self.assertEqual(len(posterior.hypotheses), 21)
+      self.assertEqual(posterior.unknown(), tuple(sorted(
+        ('lb', 'fw', 'vc', 'sb', '404', 'rv', 'za'))))
+      self.assertAlmostEqual(policy._skill_available_probability(
+        view, view.Blue, 'za'), 5 / 7)
+
+  def test_recursion_keeps_lb_off_the_checked_virus_while_sb_may_answer(self):
+    def build(revealed_set):
+      ai = Recursion('modern', 'B', 'blue', 'vllvvllv',
+                     ('lb', 'fw', 'vc', 'sb', 'rv'), depth=4)
+      rest = [skill for skill in
+              ('lb', 'fw', 'vc', 'sb', '404', 'rv', 'za')
+              if skill not in revealed_set]
+      actual = tuple(list(revealed_set) + rest[:5 - len(revealed_set)])
+      human = Player('modern', 'Y', 'yellow', 'lvvllvvl', actual)
+      game = Game(human, ai)
+      for row in game.board.squares:
+        for square in row:
+          square.piece = None
+      board = game.board.squares
+      board[6][3].piece = Virus('blue', lb=True)
+      board[8][1].piece = Virus('blue')
+      board[8][6].piece = Link('blue')
+      board[1][2].piece = Link('yellow')
+      board[0][4].piece = Virus('yellow')
+      ai.skills['lb'].used = True
+      human.virus_eat = 3
+      game.revealed_skills['yellow'] = set(revealed_set)
+      self.assertTrue(game.apply_skill('vc', (6, 3)))
+      return ai, game
+
+    # SB hidden: Blue cannot know SB is absent, so it moves the checked Virus
+    # out of Sand Box range instead of installing LB on it.
+    ai, game = build(('vc',))
+    with contextlib.redirect_stdout(io.StringIO()):
+      hidden = ai.decision(game)
+    self.assertIsNotNone(hidden['move'])
+    self.assertIsNone(hidden['skill'])
+
+    # SB revealed: the one-use Sand Box is certain, so LB (6,3) is chosen.
+    ai, game = build(('vc', 'sb'))
+    with contextlib.redirect_stdout(io.StringIO()):
+      known = ai.decision(game)
+    self.assertEqual(known['skill'], ['lb', (6, 3)])
+
 
 if __name__ == '__main__':
   unittest.main()

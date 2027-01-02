@@ -71,6 +71,37 @@ class PvEAntiCheatTests(unittest.TestCase):
           results.append((decision, ai.counter))
         self.assertEqual(results[0], results[1])
 
+  def test_skill_posterior_is_invariant_to_hidden_opponent_skills(self):
+    """Hidden skill selection must not change the posterior or own decision."""
+    results = []
+    for skills in (
+      ('lb', 'fw', 'rv', 'za', '404'),
+      ('lb', 'fw', 'vc', 'sb', '404'),
+    ):
+      human = Player('modern', 'Human', 'yellow', 'llllvvvv', skills)
+      ai = Recursion('modern', 'AI', 'blue', 'vvvvllll',
+                     ('lb', 'fw', 'vc', 'sb', 'rv'), depth=2)
+      game = Game(human, ai)
+      game.revealed_skills['yellow'] = {'fw'}
+      observed = game.observe('blue')
+      posterior = ai.policy._skill_posterior(observed, observed.Yellow)
+      random.seed(21)
+      with contextlib.redirect_stdout(io.StringIO()):
+        decision = ai.decision(game)
+      results.append((
+        tuple(posterior.hypotheses),
+        posterior.unknown(),
+        [(skill, posterior.probability(skill))
+         for skill in ('lb', 'fw', 'vc', 'sb', '404', 'rv', 'za')],
+        ai.counter,
+        decision,
+      ))
+    self.assertEqual(results[0], results[1])
+    # One revealed skill (fw) in modern: choose 4 of the remaining 6 => 15
+    # hypotheses, each unknown skill has marginal probability 4/6 = 2/3.
+    self.assertEqual(len(results[0][0]), 15)
+    self.assertAlmostEqual(results[0][2][2][1], 4 / 6)
+
 
 if __name__ == '__main__':
   unittest.main()

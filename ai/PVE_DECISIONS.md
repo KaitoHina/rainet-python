@@ -721,3 +721,100 @@ RV 觸發於敵棋落到陷阱格之後，所以不能保護被吃的棋子。�
 - 新版未公開的敵技能與 RV 位置仍然未知。VC 後只有當前局面仍符合條件
   才會考慮 SB，對方可拆 LB 或以 404 消除查明。鎖住一顆 V 仍可能吃到
   第四顆 V，SB 不改變勝負條件，鎖住的棋也可能用 ZA。
+
+## 敵方未揭示技能嘅公開後驗（`ai/skill_belief.py`）
+
+**問題**：`game.observe()` 對敵方只保留已揭示／已用過嘅技能
+（`modules/core/game.py` 的 `observe()`），所以未揭示技能一律等同「對方
+冇帶」。例如：
+- 敵方 SB 未揭示 -> `_virus_side_pressure` 當作冇 404 保護；
+- 敵方 ZA 未揭示 -> `_skill_option_value` 完全 0，`_threatened` 唔當係威脅；
+- 敵方未知技能 -> 搜尋根本唔會考慮敵方用佢作為應手；
+- `SkillTactics._remove_last_virus_boost` 只要己方冇 404 就當對面一定有 SB。
+
+但現代規則係 7 選 5。只憑公開資訊（`ruleset.available_skills`、
+`selected_count`、`revealed_skills`／已用技能）可以做後驗：
+每個與已知技能一致嘅 5 技能組等可能。
+
+**後驗模型**（`SkillBelief(ruleset, present)`）：
+- `present` = 已揭示或已用嘅技能名（對己方就係全部已選技能）。
+- 未揭示技能數 `missing = selected_count - |present|`，由剩餘池
+  `available - present` 均勻抽 `missing` 個，每個組合權重
+  `1 / C(|pool|, missing)`。
+- modern：0 個揭示 -> C(7,5)=21 個假設，P(每技能)=5/7≈0.7143；
+  1 個（例如 `fw`）-> 15 個假設，P(每個未揭示技能)=4/6≈0.667；
+  2 個 -> 10 個假設（P=0.6）；5 個 -> 1 個確定假設。
+- classic：`selected_count == available`，池抽空 -> 單一確定集合（4 技能），
+  `unknown()` 為空，所有機會率 0/1。
+- `SkillBelief.probability(skill)` 邊際、`probability_all(skills)` 聯合、
+  `unknown()`（0<p<1）、`expected_max(base, per_skill)` 期望最佳值。
+- `skill_posterior(ruleset_name, present)` 以 `lru_cache` 快取；
+  `create_skill(name)` 造一個暫時嘅新鮮未用技能物件。
+
+**接入位置**（全部只用公開證據 `owner.skills`，作弊測試不變）：
+1. `SearchPolicy._search_actions`：先搜已知動作得 `best`；如果仍有
+   `skill_plies` 同未到尾，對 `game.player` 嘅每個未知技能（己方冇未知，
+   所以只作用於敵方節點）用 `create_skill` 暫時裝入、只取該技能嘅候選，
+   用 `_search_action_list` 求該技能下嘅最佳值 `per_skill[s]`，再以
+   `posterior.expected_max(best, per_skill)` 加權。只係「逐個未知技能
+   搜一次」，唔係 21 次全搜。模擬完會 `pop` 返技能並還原
+   `selected_skills`。
+2. `SearchPolicy._skill_option_value`：敵方 ZA 未揭示時用
+   `P(za 有帶且未用)` 乘 `_za_option`；己方或已揭示 = 權重 1。
+3. `SearchPolicy._virus_side_pressure`：敵方未揭示 404 用
+   `P(404 可用)`；已揭示用 `used` 判定；classic 當 1。保護值 =
+   `1.0 if not piece.lb else can_clear_probability`，分數
+   `(300*protected - 24*(1-protected)) * attackers`（即 404 機率令
+   「300 保護」同「-24 風險」線性混合）。
+4. `SearchPolicy._threatened`：敵方 ZA 未揭示時若後驗仍容許（P>0）就當
+   可能威脅；已揭示且 `used` 就唔算；classic 冇 ZA。
+5. `SkillTactics._remove_last_virus_boost`：只有當敵方 SB 仍可能有
+   （`_skill_available_probability(game, them, 'sb') > 0`）才考慮拆 LB；
+   若已揭示 5 個技能而唔包 SB，就保留 LB。
+6. `_skill_available_probability(game, owner, skill)`：已有技能物件就
+   用 `used`（1/0），否則用後驗 `probability`。
+
+**效能**（開局 Blue depth-2/3/4 決策，counter 係節點數）：
+
+| depth | 接入前 | 接入後 | counter 前→後 |
+|---|---|---|---|
+| 2 | 0.04s | 0.08s | 148 → 204 |
+| 3 | 0.19s | 0.37s | 670 → 1068 |
+| 4 | 0.37s | 1.23s | 1344 → 3219 |
+
+倍數約 2–3 倍，主要來自 unknown 技能假設（開局有 7 個未知技能）。
+Decision 結果在該局面相同（`lb` 位置相同）。之前 turn 44 實測 depth
+2/4/6 = 0.09s/1.36s/16.84s，可接受。
+
+**反事實（VC→SB）**：Blue 啱啱用 VC 查明自己嘅 LB Virus
+`(6,3)`，Yellow 已食 3 粒 Virus：
+- Yellow 只揭示 `vc`（SB 仍可能，P(SB)=2/3）：Blue 揀 `(8,6)→(8,5)`
+  （utility -0.0039）而唔係 `lb (6,3)`（-0.0900）。
+- Yellow 揭示 `vc`+`sb`（SB 確定）：Blue 揀 `lb (6,3)`（-0.0624）。
+- Yellow 已揭示 5 個技能但冇 SB（SB 排除）：Blue 揀 move（+0.1515）。
+即係「未知 SB」唔係當 0，而係當「可能」，足以令 Blue 唔將已查明
+Virus 送入 SB 範圍。
+
+**測試**：
+- `tests/test_skill_belief.py`：modern 21/15/10/1 假設數、classic 單一
+  確定集合、`probability`/`probability_all`/`unknown`/`expected_max`、
+  cache identity、`create_skill` 新鮮物件。
+- `tests/test_ai_policy.py`：`_skill_option_value` 乘後驗（5/7、0、1）、
+  `_virus_side_pressure` 404 機率（5/7 混合、揭示 404=300、排除=-24）、
+  `_threatened` 對未揭示 ZA 為可能、揭示 5 技能排除 ZA、ZA 已用、classic；
+  `_skill_posterior` 只讀公開技能（兩個隱藏技能組產生同一後驗）；
+  VC→SB 未揭示 SB 時 Blue 避開、已揭示 SB 時揀 `lb (6,3)`。
+- `tests/test_skill_tactics.py`：末枚 Virus 在 SB 被排除時保留 LB，
+  在 SB 可能時拆 LB。
+- `tests/test_pve_anticheat.py`：隱藏敵方技能組唔影響後驗、節點數、
+  決策同 counter。
+
+**限制**：
+- 假設每個一致技能組等可能（冇用對手習慣或對局紀錄加權）。
+- 只計「是否帶咗」；冇計對手在該局面用該技能嘅意願（戰術篩選仍由
+  `SkillTactics`／`_candidates` 做）。
+- `_threatened` 係布林值：未知 ZA 當「可能」唔係機率加權，會偏保守；
+  只在影響候選篩選與安全到站判斷時使用。
+- `_search_hypothetical_skills` 對每個未知技能分開搜尋，唔會模擬
+  「對手同時帶兩個未知技能」嘅組合效應（`expected_max` 以逐技能最佳值
+  近似聯合分佈），換取效能。

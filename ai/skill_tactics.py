@@ -81,7 +81,13 @@ class SkillTactics:
     if self.them.virus_eat + self.them.virus_enter < 3:
       return False
     counter = self.us.skills.get('404')
-    return counter is None or counter.used
+    if counter is not None and not counter.used:
+      return False
+    # The opponent's SB may not have been revealed yet.  Only uninstall when
+    # it is still possible under the public skill posterior
+    # (ai/skill_belief.py); if the revealed set rules SB out, keep LB.
+    return self.policy._skill_available_probability(
+      self.game, self.them, 'sb') > 0.0
 
   def _extra_moves(self, pos):
     piece = self.ours[pos]
